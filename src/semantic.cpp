@@ -1,11 +1,51 @@
 #include "semantic.hpp"
 
+#include <utility>
+
 std::vector<EroareSemantica> VerificatorSemantic::verifica(
     const Program& program) {
     scopuri_.clear();
     erori_.clear();
     functii_.clear();
+    structuri_.clear();
+    tipReturn_.reset();
+    areReturneaza_ = false;
     intraInBloc();
+
+    for (const auto& structura : program.structuri) {
+        InfoStructura info;
+        for (const auto& camp : structura->campuri) {
+            if (!info.campuri.insert(
+                    {camp.nume, camp.tip}).second) {
+                adaugaEroare(
+                    "campul '" + camp.nume +
+                        "' este declarat de doua ori",
+                    camp.pozitie);
+            } else {
+                info.ordineaCampurilor.push_back(camp.nume);
+            }
+        }
+        if (!structuri_.insert(
+                {structura->nume, std::move(info)}).second) {
+            adaugaEroare(
+                "structura '" + structura->nume +
+                    "' este declarata de doua ori",
+                structura->pozitie);
+        }
+    }
+
+    for (const auto& structura : program.structuri) {
+        for (const auto& camp : structura->campuri) {
+            if (!camp.tip.tipStructura.empty() &&
+                structuri_.find(camp.tip.tipStructura) ==
+                    structuri_.end()) {
+                adaugaEroare(
+                    "structura '" + camp.tip.tipStructura +
+                        "' nu este declarata",
+                    camp.pozitie);
+            }
+        }
+    }
 
     for (const auto& functie : program.functii) {
         SemnaturaFunctie semnatura{
@@ -35,51 +75,96 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
 
 void VerificatorSemantic::verificaInstructiune(
     const Instructiune& instructiune) {
-    if (const auto* declarare = dynamic_cast<const Declarare*>(
-            &instructiune)) {
+    if (const auto* declarare =
+            dynamic_cast<const Declarare*>(&instructiune)) {
         if (!declara(declarare->nume, declarare->tip)) {
             adaugaEroare(
                 "variabila '" + declarare->nume +
                     "' este declarata de doua ori",
                 declarare->pozitie);
         }
-        const TipData tipValoare =
-            verificaExpresie(*declarare->valoare, declarare->pozitie);
-        if (!suntCompatibile(declarare->tip, tipValoare)) {
+
+        if (!declarare->tip.tipStructura.empty() &&
+            structuri_.find(declarare->tip.tipStructura) ==
+                structuri_.end()) {
             adaugaEroare(
-                "variabila '" + declarare->nume +
-                    "' este de tip " + numeTip(declarare->tip) +
-                    ", nu " + numeTip(tipValoare),
+                "structura '" + declarare->tip.tipStructura +
+                    "' nu este declarata",
                 declarare->pozitie);
         }
+
+        if (!declarare->tip.tipStructura.empty() &&
+            !declarare->tip.esteTablou &&
+            !declarare->tip.estePointer &&
+            dynamic_cast<const ExpresieLista*>(
+                declarare->valoare.get()) != nullptr) {
+            verificaInitializareStructura(
+                declarare->tip,
+                *dynamic_cast<const ExpresieLista*>(
+                    declarare->valoare.get()),
+                declarare->pozitie);
+        } else {
+            const TipValoare tipValoare =
+                verificaExpresie(
+                    *declarare->valoare, declarare->pozitie);
+            if (!suntCompatibile(declarare->tip, tipValoare)) {
+                adaugaEroare(
+                    "variabila '" + declarare->nume +
+                        "' este de tip " + numeTip(declarare->tip) +
+                        ", nu " + numeTip(tipValoare),
+                    declarare->pozitie);
+            }
+        }
         return;
     }
 
-    if (const auto* atribuire = dynamic_cast<const Atribuire*>(
-            &instructiune)) {
-        const auto tipVariabila = this->tipVariabila(atribuire->nume);
-        if (!tipVariabila.has_value()) {
+    if (const auto* atribuire =
+            dynamic_cast<const Atribuire*>(&instructiune)) {
+        if (!esteLValue(*atribuire->destinatie)) {
             adaugaEroare(
-                "variabila '" + atribuire->nume +
-                    "' nu este declarata",
+                "destinatia atribuirii nu este o variabila",
                 atribuire->pozitie);
         }
-        const TipData tipValoare =
-            verificaExpresie(*atribuire->valoare, atribuire->pozitie);
-        if (tipVariabila.has_value() &&
-            !suntCompatibile(*tipVariabila, tipValoare)) {
-            adaugaEroare(
-                "variabila '" + atribuire->nume +
-                    "' este de tip " + numeTip(*tipVariabila) +
-                    ", nu " + numeTip(tipValoare),
+
+        const TipValoare tipDestinatie =
+            verificaExpresie(
+                *atribuire->destinatie, atribuire->pozitie);
+
+        if (!tipDestinatie.tipStructura.empty() &&
+            !tipDestinatie.esteTablou &&
+            !tipDestinatie.estePointer &&
+            dynamic_cast<const ExpresieLista*>(
+                atribuire->valoare.get()) != nullptr) {
+            verificaInitializareStructura(
+                tipDestinatie,
+                *dynamic_cast<const ExpresieLista*>(
+                    atribuire->valoare.get()),
                 atribuire->pozitie);
+        } else {
+            const TipValoare tipValoare =
+                verificaExpresie(
+                    *atribuire->valoare, atribuire->pozitie);
+            if (!suntCompatibile(tipDestinatie, tipValoare)) {
+                adaugaEroare(
+                    "destinatia atribuirii este de tip " +
+                        numeTip(tipDestinatie) +
+                        ", nu " + numeTip(tipValoare),
+                    atribuire->pozitie);
+            }
+
         }
         return;
     }
 
-    if (const auto* afisare = dynamic_cast<const Afisare*>(
-            &instructiune)) {
-        verificaExpresie(*afisare->expresie, afisare->pozitie);
+    if (const auto* afisare =
+            dynamic_cast<const Afisare*>(&instructiune)) {
+        const TipValoare tip =
+            verificaExpresie(*afisare->expresie, afisare->pozitie);
+        if (tip.tip == TipData::Nimic) {
+            adaugaEroare(
+                "nu se poate afisa o functie nimic",
+                afisare->pozitie);
+        }
         return;
     }
 
@@ -89,10 +174,34 @@ void VerificatorSemantic::verificaInstructiune(
         return;
     }
 
-    if (const auto* returneaza = dynamic_cast<const Returneaza*>(
-            &instructiune)) {
-        const TipData tipValoare =
-            verificaExpresie(*returneaza->expresie, returneaza->pozitie);
+    if (const auto* returneaza =
+            dynamic_cast<const Returneaza*>(&instructiune)) {
+        areReturneaza_ = true;
+        if (tipReturn_.has_value() &&
+            tipReturn_->tip == TipData::Nimic) {
+            adaugaEroare(
+                "functia nimic nu poate returna o valoare",
+                returneaza->pozitie);
+            return;
+        }
+
+        if (tipReturn_.has_value() &&
+            !tipReturn_->tipStructura.empty() &&
+            !tipReturn_->esteTablou &&
+            !tipReturn_->estePointer &&
+            dynamic_cast<const ExpresieLista*>(
+                returneaza->expresie.get()) != nullptr) {
+            verificaInitializareStructura(
+                *tipReturn_,
+                *dynamic_cast<const ExpresieLista*>(
+                    returneaza->expresie.get()),
+                returneaza->pozitie);
+            return;
+        }
+
+        const TipValoare tipValoare =
+            verificaExpresie(
+                *returneaza->expresie, returneaza->pozitie);
         if (tipReturn_.has_value() &&
             !suntCompatibile(*tipReturn_, tipValoare)) {
             adaugaEroare(
@@ -103,11 +212,13 @@ void VerificatorSemantic::verificaInstructiune(
         return;
     }
 
-    if (const auto* daca = dynamic_cast<const Daca*>(
-            &instructiune)) {
-        const TipData tipConditie =
+    if (const auto* daca =
+            dynamic_cast<const Daca*>(&instructiune)) {
+        const TipValoare tipConditie =
             verificaExpresie(*daca->conditie, daca->pozitie);
-        if (tipConditie != TipData::Logic) {
+        if (tipConditie.tip != TipData::Logic ||
+            tipConditie.esteTablou ||
+            tipConditie.estePointer) {
             adaugaEroare(
                 "conditia daca trebuie sa fie de tip logic",
                 daca->pozitie);
@@ -128,11 +239,13 @@ void VerificatorSemantic::verificaInstructiune(
         }
     }
 
-    if (const auto* catTimp = dynamic_cast<const CatTimp*>(
-            &instructiune)) {
-        const TipData tipConditie =
+    if (const auto* catTimp =
+            dynamic_cast<const CatTimp*>(&instructiune)) {
+        const TipValoare tipConditie =
             verificaExpresie(*catTimp->conditie, catTimp->pozitie);
-        if (tipConditie != TipData::Logic) {
+        if (tipConditie.tip != TipData::Logic ||
+            tipConditie.esteTablou ||
+            tipConditie.estePointer) {
             adaugaEroare(
                 "conditia cat timp trebuie sa fie de tip logic",
                 catTimp->pozitie);
@@ -146,23 +259,35 @@ void VerificatorSemantic::verificaInstructiune(
     }
 }
 
-TipData VerificatorSemantic::verificaExpresie(
+bool VerificatorSemantic::esteLValue(
+    const Expresie& expresie) const {
+    return dynamic_cast<const ExpresieVariabila*>(&expresie) !=
+               nullptr ||
+           dynamic_cast<const ExpresieIndexare*>(&expresie) !=
+               nullptr ||
+           dynamic_cast<const ExpresieMembru*>(&expresie) !=
+               nullptr ||
+           dynamic_cast<const ExpresieDereferentiere*>(&expresie) !=
+               nullptr;
+}
+
+TipValoare VerificatorSemantic::verificaExpresie(
     const Expresie& expresie,
     const Pozitie& pozitie) {
     if (dynamic_cast<const ExpresieNumar*>(&expresie) != nullptr) {
-        return TipData::Intreg;
+        return TipValoare{TipData::Intreg, false, false, ""};
     }
 
     if (dynamic_cast<const ExpresieNumarReal*>(&expresie) != nullptr) {
-        return TipData::Real;
+        return TipValoare{TipData::Real, false, false, ""};
     }
 
     if (dynamic_cast<const ExpresieText*>(&expresie) != nullptr) {
-        return TipData::Text;
+        return TipValoare{TipData::Text, false, false, ""};
     }
 
     if (dynamic_cast<const ExpresieLogic*>(&expresie) != nullptr) {
-        return TipData::Logic;
+        return TipValoare{TipData::Logic, false, false, ""};
     }
 
     if (const auto* variabila =
@@ -173,28 +298,36 @@ TipData VerificatorSemantic::verificaExpresie(
                 "variabila '" + variabila->nume +
                     "' nu este declarata",
                 variabila->pozitie);
-            return TipData::Intreg;
+            return TipValoare{TipData::Necunoscut, false, false, ""};
         }
         return *tip;
     }
 
     if (const auto* binara =
             dynamic_cast<const ExpresieBinara*>(&expresie)) {
-        const TipData stanga =
+        const TipValoare stanga =
             verificaExpresie(*binara->stanga, pozitie);
-        const TipData dreapta =
+        const TipValoare dreapta =
             verificaExpresie(*binara->dreapta, pozitie);
 
         if (binara->operatie == '+' &&
-            stanga == TipData::Text &&
-            dreapta == TipData::Text) {
-            return TipData::Text;
+            stanga.tip == TipData::Text &&
+            dreapta.tip == TipData::Text &&
+            !stanga.esteTablou &&
+            !dreapta.esteTablou &&
+            !stanga.estePointer &&
+            !dreapta.estePointer) {
+            return TipValoare{TipData::Text, false, false, ""};
         }
 
-        if ((stanga == TipData::Intreg ||
-             stanga == TipData::Real) &&
-            (dreapta == TipData::Intreg ||
-             dreapta == TipData::Real)) {
+        if ((stanga.tip == TipData::Intreg ||
+             stanga.tip == TipData::Real) &&
+            (dreapta.tip == TipData::Intreg ||
+             dreapta.tip == TipData::Real) &&
+            !stanga.esteTablou &&
+            !dreapta.esteTablou &&
+            !stanga.estePointer &&
+            !dreapta.estePointer) {
             return tipPromovat(stanga, dreapta);
         }
 
@@ -203,67 +336,218 @@ TipData VerificatorSemantic::verificaExpresie(
                 "' nu este valid pentru tipurile " +
                 numeTip(stanga) + " si " + numeTip(dreapta),
             pozitie);
-        return TipData::Intreg;
+        return TipValoare{TipData::Necunoscut, false, false, ""};
     }
 
     if (const auto* comparatie =
             dynamic_cast<const ExpresieComparatie*>(&expresie)) {
-        const TipData stanga =
+        const TipValoare stanga =
             verificaExpresie(*comparatie->stanga, pozitie);
-        const TipData dreapta =
+        const TipValoare dreapta =
             verificaExpresie(*comparatie->dreapta, pozitie);
+
+        if ((stanga.tip == TipData::Nimic ||
+             dreapta.tip == TipData::Nimic ||
+             !stanga.tipStructura.empty() ||
+             !dreapta.tipStructura.empty()) &&
+            (comparatie->operatie == "==" ||
+             comparatie->operatie == "!=")) {
+            adaugaEroare(
+                "comparatia nu este valida pentru tipurile " +
+                    numeTip(stanga) + " si " + numeTip(dreapta),
+                pozitie);
+            return TipValoare{TipData::Logic, false, false, ""};
+        }
 
         if ((comparatie->operatie == "==" ||
              comparatie->operatie == "!=") &&
             (suntCompatibile(stanga, dreapta) ||
              suntCompatibile(dreapta, stanga))) {
-            return TipData::Logic;
+            return TipValoare{TipData::Logic, false, false, ""};
         }
 
-        if (((stanga == TipData::Intreg ||
-              stanga == TipData::Real) &&
-             (dreapta == TipData::Intreg ||
-              dreapta == TipData::Real) &&
-             (suntCompatibile(stanga, dreapta) ||
-              suntCompatibile(dreapta, stanga))) ||
-            (stanga == TipData::Text &&
-             dreapta == TipData::Text)) {
-            return TipData::Logic;
+        const bool comparatieNumerica =
+            (stanga.tip == TipData::Intreg ||
+             stanga.tip == TipData::Real) &&
+            (dreapta.tip == TipData::Intreg ||
+             dreapta.tip == TipData::Real) &&
+            !stanga.esteTablou &&
+            !dreapta.esteTablou &&
+            !stanga.estePointer &&
+            !dreapta.estePointer;
+        const bool comparatieText =
+            stanga.tip == TipData::Text &&
+            dreapta.tip == TipData::Text &&
+            !stanga.esteTablou &&
+            !dreapta.esteTablou &&
+            !stanga.estePointer &&
+            !dreapta.estePointer;
+        if (comparatieNumerica || comparatieText) {
+            return TipValoare{TipData::Logic, false, false, ""};
         }
 
         adaugaEroare(
             "comparatia nu este valida pentru tipurile " +
                 numeTip(stanga) + " si " + numeTip(dreapta),
             pozitie);
-        return TipData::Logic;
+        return TipValoare{TipData::Logic, false, false, ""};
     }
 
     if (const auto* logica =
             dynamic_cast<const ExpresieLogica*>(&expresie)) {
-        const TipData stanga =
+        const TipValoare stanga =
             verificaExpresie(*logica->stanga, pozitie);
-        const TipData dreapta =
+        const TipValoare dreapta =
             verificaExpresie(*logica->dreapta, pozitie);
-        if (stanga == TipData::Logic &&
-            dreapta == TipData::Logic) {
-            return TipData::Logic;
+        if (stanga.tip == TipData::Logic &&
+            dreapta.tip == TipData::Logic &&
+            !stanga.esteTablou &&
+            !dreapta.esteTablou &&
+            !stanga.estePointer &&
+            !dreapta.estePointer) {
+            return TipValoare{TipData::Logic, false, false, ""};
         }
         adaugaEroare(
             "operatorul logic necesita valori logic",
             pozitie);
-        return TipData::Logic;
+        return TipValoare{TipData::Logic, false, false, ""};
     }
 
     if (const auto* negare =
             dynamic_cast<const ExpresieNegare*>(&expresie)) {
-        const TipData tip =
+        const TipValoare tip =
             verificaExpresie(*negare->expresie, pozitie);
-        if (tip != TipData::Logic) {
+        if (tip.tip != TipData::Logic ||
+            tip.esteTablou ||
+            tip.estePointer) {
             adaugaEroare(
                 "operatorul nu necesita o valoare logic",
                 pozitie);
         }
-        return TipData::Logic;
+        return TipValoare{TipData::Logic, false, false, ""};
+    }
+
+    if (const auto* lista =
+            dynamic_cast<const ExpresieLista*>(&expresie)) {
+        if (lista->elemente.empty()) {
+            return TipValoare{
+                TipData::Intreg, true, false, ""};
+        }
+
+        TipValoare tipElement =
+            verificaExpresie(*lista->elemente[0], pozitie);
+        if (tipElement.tip == TipData::Nimic) {
+            adaugaEroare(
+                "tabloul nu poate contine valori nimic",
+                pozitie);
+        }
+        for (std::size_t index = 1;
+             index < lista->elemente.size();
+             ++index) {
+            const TipValoare tip =
+                verificaExpresie(*lista->elemente[index], pozitie);
+            if (!suntCompatibile(tipElement, tip) &&
+                !suntCompatibile(tip, tipElement)) {
+                adaugaEroare(
+                    "elementele tabloului au tipuri diferite",
+                    pozitie);
+            }
+        }
+        tipElement.esteTablou = true;
+        return tipElement;
+    }
+
+    if (const auto* indexare =
+            dynamic_cast<const ExpresieIndexare*>(&expresie)) {
+        const TipValoare baza =
+            verificaExpresie(*indexare->baza, pozitie);
+        const TipValoare index =
+            verificaExpresie(*indexare->index, pozitie);
+        if (index.tip != TipData::Intreg ||
+            index.esteTablou ||
+            index.estePointer) {
+            adaugaEroare(
+                "indexul tabloului trebuie sa fie intreg",
+                pozitie);
+        }
+        if (!baza.esteTablou && !baza.estePointer) {
+            adaugaEroare(
+                "indexarea necesita un tablou sau pointer",
+                pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+
+        TipValoare rezultat = baza;
+        if (baza.esteTablou) {
+            rezultat.esteTablou = false;
+        } else {
+            rezultat.estePointer = false;
+        }
+        return rezultat;
+    }
+
+    if (const auto* membru =
+            dynamic_cast<const ExpresieMembru*>(&expresie)) {
+        const TipValoare baza =
+            verificaExpresie(*membru->baza, pozitie);
+        if (baza.tipStructura.empty() ||
+            baza.esteTablou ||
+            baza.estePointer) {
+            adaugaEroare(
+                "accesul la membru necesita o structura",
+                pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+
+        const auto structura =
+            structuri_.find(baza.tipStructura);
+        if (structura == structuri_.end()) {
+            adaugaEroare(
+                "structura '" + baza.tipStructura +
+                    "' nu este declarata",
+                pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+        const auto camp = structura->second.campuri.find(membru->membru);
+        if (camp == structura->second.campuri.end()) {
+            adaugaEroare(
+                "structura '" + baza.tipStructura +
+                    "' nu contine membrul '" + membru->membru + "'",
+                pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+        return camp->second;
+    }
+
+    if (const auto* adresa =
+            dynamic_cast<const ExpresieAdresa*>(&expresie)) {
+        TipValoare tip =
+            verificaExpresie(*adresa->expresie, pozitie);
+        if (tip.tip == TipData::Nimic) {
+            adaugaEroare(
+                "nu se poate lua adresa unei valori nimic",
+                pozitie);
+            return TipValoare{
+                TipData::Necunoscut, false, false, ""};
+        }
+        tip.estePointer = true;
+        return tip;
+    }
+
+    if (const auto* dereferentiere =
+            dynamic_cast<const ExpresieDereferentiere*>(&expresie)) {
+        const TipValoare tip =
+            verificaExpresie(*dereferentiere->expresie, pozitie);
+        if (!tip.estePointer) {
+            adaugaEroare(
+                "dereferentierea necesita un pointer",
+                pozitie);
+            return TipValoare{
+                TipData::Necunoscut, false, false, ""};
+        }
+        TipValoare rezultat = tip;
+        rezultat.estePointer = false;
+        return rezultat;
     }
 
     if (const auto* apel =
@@ -286,8 +570,9 @@ TipData VerificatorSemantic::verificaExpresie(
         for (std::size_t index = 0;
              index < apel->argumente.size();
              ++index) {
-            const TipData tipArgument =
-                verificaExpresie(*apel->argumente[index], apel->pozitie);
+            const TipValoare tipArgument =
+                verificaExpresie(
+                    *apel->argumente[index], apel->pozitie);
             if (functie != functii_.end() &&
                 index < functie->second.parametri.size() &&
                 !suntCompatibile(
@@ -302,28 +587,99 @@ TipData VerificatorSemantic::verificaExpresie(
         }
 
         if (functie == functii_.end()) {
-            return TipData::Intreg;
+            return TipValoare{
+                TipData::Necunoscut, false, false, ""};
         }
         return functie->second.tipReturn;
     }
 
-    return TipData::Intreg;
+    return TipValoare{TipData::Necunoscut, false, false, ""};
+}
+
+void VerificatorSemantic::verificaInitializareStructura(
+    const TipValoare& tip,
+    const ExpresieLista& lista,
+    const Pozitie& pozitie) {
+    const auto structura = structuri_.find(tip.tipStructura);
+    if (structura == structuri_.end()) {
+        adaugaEroare(
+            "structura '" + tip.tipStructura +
+                "' nu este declarata",
+            pozitie);
+        return;
+    }
+
+    if (lista.elemente.size() !=
+        structura->second.ordineaCampurilor.size()) {
+        adaugaEroare(
+            "initializarea structurii '" + tip.tipStructura +
+                "' necesita " +
+                std::to_string(
+                    structura->second.ordineaCampurilor.size()) +
+                " valori",
+            pozitie);
+        return;
+    }
+
+    for (std::size_t index = 0;
+         index < lista.elemente.size();
+         ++index) {
+        const std::string& numeCamp =
+            structura->second.ordineaCampurilor[index];
+        const TipValoare& tipCamp =
+            structura->second.campuri.at(numeCamp);
+        const TipValoare tipValoare =
+            verificaExpresie(*lista.elemente[index], pozitie);
+        if (!suntCompatibile(tipCamp, tipValoare)) {
+            adaugaEroare(
+                "campul '" + numeCamp + "' este de tip " +
+                    numeTip(tipCamp) + ", nu " +
+                    numeTip(tipValoare),
+                pozitie);
+        }
+    }
 }
 
 void VerificatorSemantic::verificaFunctie(const Functie& functie) {
     intraInBloc();
     for (const auto& parametru : functie.parametri) {
+        if (!parametru.tip.tipStructura.empty() &&
+            structuri_.find(parametru.tip.tipStructura) ==
+                structuri_.end()) {
+            adaugaEroare(
+                "structura '" + parametru.tip.tipStructura +
+                    "' nu este declarata",
+                parametru.pozitie);
+        }
         if (!declara(parametru.nume, parametru.tip)) {
             adaugaEroare(
                 "parametrul '" + parametru.nume +
                     "' este declarat de doua ori",
                 parametru.pozitie);
         }
+
+    }
+
+    if (!functie.tipReturn.tipStructura.empty() &&
+        structuri_.find(functie.tipReturn.tipStructura) ==
+            structuri_.end()) {
+        adaugaEroare(
+            "structura '" + functie.tipReturn.tipStructura +
+                "' nu este declarata",
+            functie.pozitie);
     }
 
     tipReturn_ = functie.tipReturn;
+    areReturneaza_ = false;
     for (const auto& instructiune : functie.corp) {
         verificaInstructiune(*instructiune);
+    }
+    if (functie.tipReturn.tip != TipData::Nimic &&
+        !areReturneaza_) {
+        adaugaEroare(
+            "functia '" + functie.nume +
+                "' nu returneaza o valoare",
+            functie.pozitie);
     }
     tipReturn_.reset();
     iesiDinBloc();
@@ -331,10 +687,10 @@ void VerificatorSemantic::verificaFunctie(const Functie& functie) {
 
 bool VerificatorSemantic::declara(
     const std::string& nume,
-    const TipData tip) {
+    const TipValoare& tip) {
     return scopuri_.back().insert({nume, tip}).second; }
 
-std::optional<TipData> VerificatorSemantic::tipVariabila(
+std::optional<TipValoare> VerificatorSemantic::tipVariabila(
     const std::string& nume) const {
     for (auto iter = scopuri_.rbegin(); iter != scopuri_.rend(); ++iter) {
         const auto variabila = iter->find(nume);
@@ -346,33 +702,70 @@ std::optional<TipData> VerificatorSemantic::tipVariabila(
 }
 
 bool VerificatorSemantic::suntCompatibile(
-    const TipData asteptat,
-    const TipData primit) const {
-    return asteptat == primit ||
-           (asteptat == TipData::Real &&
-            primit == TipData::Intreg);
+    const TipValoare& asteptat,
+    const TipValoare& primit) const {
+    if (asteptat.tip == TipData::Necunoscut ||
+        primit.tip == TipData::Necunoscut) {
+        return true;
+    }
+    if (asteptat == primit) {
+        return true;
+    }
+    return asteptat.tip == TipData::Real &&
+           primit.tip == TipData::Intreg &&
+           !asteptat.esteTablou &&
+           !primit.esteTablou &&
+           !asteptat.estePointer &&
+           !primit.estePointer &&
+           asteptat.tipStructura.empty() &&
+           primit.tipStructura.empty();
 }
 
-TipData VerificatorSemantic::tipPromovat(
-    const TipData stanga,
-    const TipData dreapta) const {
-    if (stanga == TipData::Real || dreapta == TipData::Real) {
-        return TipData::Real;
+TipValoare VerificatorSemantic::tipPromovat(
+    const TipValoare& stanga,
+    const TipValoare& dreapta) const {
+    if (stanga.tip == TipData::Real ||
+        dreapta.tip == TipData::Real) {
+        return TipValoare{TipData::Real, false, false, ""};
     }
-    return TipData::Intreg;
+    return TipValoare{TipData::Intreg, false, false, ""};
 }
 
-std::string VerificatorSemantic::numeTip(const TipData tip) const {
-    switch (tip) {
-        case TipData::Text:
-            return "text";
-        case TipData::Logic:
-            return "logic";
-        case TipData::Real:
-            return "real";
-        default:
-            return "intreg";
+std::string VerificatorSemantic::numeTip(
+    const TipValoare& tip) const {
+    std::string rezultat;
+    if (!tip.tipStructura.empty()) {
+        rezultat = tip.tipStructura;
+    } else {
+        switch (tip.tip) {
+            case TipData::Text:
+                rezultat = "text";
+                break;
+            case TipData::Logic:
+                rezultat = "logic";
+                break;
+            case TipData::Real:
+                rezultat = "real";
+                break;
+            case TipData::Nimic:
+                rezultat = "nimic";
+                break;
+            case TipData::Necunoscut:
+                rezultat = "necunoscut";
+                break;
+            default:
+                rezultat = "intreg";
+                break;
+        }
     }
+
+    if (tip.esteTablou) {
+        rezultat += "[]";
+    }
+    if (tip.estePointer) {
+        rezultat += "*";
+    }
+    return rezultat;
 }
 
 void VerificatorSemantic::intraInBloc() {

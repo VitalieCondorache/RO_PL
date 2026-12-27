@@ -238,6 +238,7 @@ void verificaEroriSintaxa() {
         "incepe functie sfarsit",
         "incepe functie aduna x) {} sfarsit",
         "incepe functie aduna(intreg x intreg y) {} sfarsit",
+        "incepe functie aduna(1) {} sfarsit",
         "incepe functie aduna(x) {} sfarsit",
         "incepe functie aduna(intreg) {} sfarsit",
         "incepe functie aduna(intreg x) { returneaza 1 } sfarsit",

@@ -47,15 +47,11 @@ private:
     std::unique_ptr<Expresie> parseazaAritmetica();
     std::unique_ptr<Expresie> parseazaTermen();
     std::unique_ptr<Expresie> parseazaFactor();
-    std::unique_ptr<Expresie> parseazaApelFunctie(
+    std::unique_ptr<ExpresieApelFunctie> parseazaApelFunctie(
         std::string nume,
         Pozitie pozitie);
     TipData parseazaTip();
-    bool parseazaTipDeclarare(
-        TipData& tip,
-        std::string& tipStructura,
-        bool& esteTablou,
-        bool& estePointer);
+    bool parseazaTipDeclarare(TipValoare& tip);
     std::unique_ptr<Expresie> parseazaLista(
         TipToken sfarsit);
     std::unique_ptr<Expresie> parseazaPostfix(

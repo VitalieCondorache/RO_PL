@@ -92,6 +92,17 @@ EOF
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$director/importuri.ro" 6
 
+cat >"$director/import_in_text.ro" <<'EOF'
+incepe
+    text s = "importa\n";
+    # importa "lipsa.ro";
+    // importa "lipsa.ro";
+    afiseaza(s);
+sfarsit
+EOF
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$director/import_in_text.ro" importa
+
 cat >"$director/missing_import.ro" <<'EOF'
 incepe
     importa "lipsa.ro";

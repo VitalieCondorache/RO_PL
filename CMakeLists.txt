@@ -189,5 +189,5 @@ add_test(
         ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/avansat.ro
-        "2\nAna\n3\nBuna\n120"
+        "2\nBob\n4\nBuna\n120"
 )
