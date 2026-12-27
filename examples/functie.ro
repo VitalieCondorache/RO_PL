@@ -1,0 +1,6 @@
+incepe
+    functie aduna(intreg x, intreg y) {
+        returneaza x + y;
+    }
+    afiseaza(aduna(2, 3));
+sfarsit

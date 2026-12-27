@@ -1,9 +1,23 @@
 #include "codegen.hpp"
 
 std::string GeneratorCod::genereaza(const Program& program) const {
-    std::string cod =
-        "#include <iostream>\n\n"
-        "int main() {\n";
+    std::string cod = "#include <iostream>\n\n";
+
+    for (const auto& functie : program.functii) {
+        cod += "int ";
+        genereazaSemnatura(*functie, cod);
+        cod += ";\n";
+    }
+
+    if (!program.functii.empty()) {
+        cod += '\n';
+    }
+
+    for (const auto& functie : program.functii) {
+        genereazaFunctie(*functie, cod);
+    }
+
+    cod += "int main() {\n";
 
     for (const auto& instructiune : program.instructiuni) {
         genereazaInstructiune(*instructiune, cod, 1);
@@ -40,6 +54,14 @@ void GeneratorCod::genereazaInstructiune(
         cod += indent + "std::cout << ";
         genereazaExpresie(*afisare->expresie, cod);
         cod += " << '\\n';\n";
+        return;
+    }
+
+    if (const auto* returneaza =
+            dynamic_cast<const Returneaza*>(&instructiune)) {
+        cod += indent + "return ";
+        genereazaExpresie(*returneaza->expresie, cod);
+        cod += ";\n";
         return;
     }
 
@@ -80,6 +102,35 @@ void GeneratorCod::genereazaInstructiune(
 
         cod += indent + "}\n";
     }
+}
+
+void GeneratorCod::genereazaFunctie(
+    const Functie& functie,
+    std::string& cod) const {
+    cod += "int ";
+    genereazaSemnatura(functie, cod);
+    cod += " {\n";
+
+    for (const auto& instructiune : functie.corp) {
+        genereazaInstructiune(*instructiune, cod, 1);
+    }
+
+    cod += "}\n\n";
+}
+
+void GeneratorCod::genereazaSemnatura(
+    const Functie& functie,
+    std::string& cod) const {
+    cod += functie.nume + '(';
+    for (std::size_t index = 0;
+         index < functie.parametri.size();
+         ++index) {
+        if (index != 0) {
+            cod += ", ";
+        }
+        cod += "int " + functie.parametri[index].nume;
+    }
+    cod += ')';
 }
 
 void GeneratorCod::genereazaConditie(
@@ -133,6 +184,21 @@ void GeneratorCod::genereazaExpresie(
         cod += comparatie->operatie;
         cod += ' ';
         genereazaExpresie(*comparatie->dreapta, cod);
+        cod += ')';
+        return;
+    }
+
+    if (const auto* apel =
+            dynamic_cast<const ExpresieApelFunctie*>(&expresie)) {
+        cod += apel->nume + '(';
+        for (std::size_t index = 0;
+             index < apel->argumente.size();
+             ++index) {
+            if (index != 0) {
+                cod += ", ";
+            }
+            genereazaExpresie(*apel->argumente[index], cod);
+        }
         cod += ')';
     }
 }

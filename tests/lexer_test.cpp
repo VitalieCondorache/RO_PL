@@ -111,6 +111,29 @@ void verificaCatTimp() {
     verifica(lexer.erori().empty(), "fara erori pentru cat timp");
 }
 
+void verificaFunctieSiApel() {
+    Lexer lexer(
+        "functie aduna(intreg x, intreg y) { "
+        "returneaza x + y; }");
+    const std::vector<Token> tokenuri = lexer.analizeaza();
+
+    verifica(tokenuri.size() == 17,
+             "tokenurile pentru functie sunt corecte");
+    verifica(tokenuri[0].tip == TipToken::Functie,
+             "cuvantul functie");
+    verifica(tokenuri[2].tip == TipToken::ParantezaStanga,
+             "paranteza functiei");
+    verifica(tokenuri[3].tip == TipToken::Intreg,
+             "tipul parametrului");
+    verifica(tokenuri[5].tip == TipToken::Virgula,
+             "virgula dintre parametri");
+    verifica(tokenuri[9].tip == TipToken::AccoladaStanga,
+             "accolada functiei");
+    verifica(tokenuri[10].tip == TipToken::Returneaza,
+             "cuvantul returneaza");
+    verifica(lexer.erori().empty(), "fara erori pentru functie");
+}
+
 void verificaOperatoriSiErori() {
     Lexer lexer("-*/==!=< <= > >= ! =");
     const std::vector<Token> tokenuri = lexer.analizeaza();
@@ -161,6 +184,7 @@ int main() {
     verificaPozitiiSiErori();
     verificaDacaSiComparatii();
     verificaCatTimp();
+    verificaFunctieSiApel();
     verificaOperatoriSiErori();
     verificaCaractereLaSfarsit();
 

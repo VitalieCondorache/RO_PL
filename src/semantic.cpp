@@ -4,14 +4,28 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
     const Program& program) {
     scopuri_.clear();
     erori_.clear();
+    functii_.clear();
     intraInBloc();
+
+    for (const auto& functie : program.functii) {
+        if (!functii_.insert(
+                {functie->nume, functie->parametri.size()}).second) {
+            adaugaEroare(
+                "functia '" + functie->nume +
+                    "' este declarata de doua ori",
+                functie->pozitie);
+        }
+    }
+
+    for (const auto& functie : program.functii) {
+        verificaFunctie(*functie);
+    }
 
     for (const auto& instructiune : program.instructiuni) {
         verificaInstructiune(*instructiune);
     }
 
-    return erori_;
-}
+    return erori_; }
 
 void VerificatorSemantic::verificaInstructiune(
     const Instructiune& instructiune) {
@@ -42,6 +56,12 @@ void VerificatorSemantic::verificaInstructiune(
     if (const auto* afisare = dynamic_cast<const Afisare*>(
             &instructiune)) {
         verificaExpresie(*afisare->expresie);
+        return;
+    }
+
+    if (const auto* returneaza = dynamic_cast<const Returneaza*>(
+            &instructiune)) {
+        verificaExpresie(*returneaza->expresie);
         return;
     }
 
@@ -100,6 +120,43 @@ void VerificatorSemantic::verificaExpresie(
         verificaExpresie(*comparatie->stanga);
         verificaExpresie(*comparatie->dreapta);
     }
+
+    if (const auto* apel =
+            dynamic_cast<const ExpresieApelFunctie*>(&expresie)) {
+        const auto functie = functii_.find(apel->nume);
+        if (functie == functii_.end()) {
+            adaugaEroare(
+                "functia '" + apel->nume + "' nu este declarata",
+                apel->pozitie);
+        } else if (functie->second != apel->argumente.size()) {
+            adaugaEroare(
+                "functia '" + apel->nume +
+                    "' asteapta " + std::to_string(functie->second) +
+                    " argumente",
+                apel->pozitie);
+        }
+
+        for (const auto& argument : apel->argumente) {
+            verificaExpresie(*argument);
+        }
+    }
+}
+
+void VerificatorSemantic::verificaFunctie(const Functie& functie) {
+    intraInBloc();
+    for (const auto& parametru : functie.parametri) {
+        if (!declara(parametru.nume)) {
+            adaugaEroare(
+                "parametrul '" + parametru.nume +
+                    "' este declarat de doua ori",
+                parametru.pozitie);
+        }
+    }
+
+    for (const auto& instructiune : functie.corp) {
+        verificaInstructiune(*instructiune);
+    }
+    iesiDinBloc();
 }
 
 bool VerificatorSemantic::declara(const std::string& nume) {

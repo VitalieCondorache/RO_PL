@@ -115,6 +115,9 @@ Componentele disponibile:
 - `daca (...) { ... }` — executarea unei ramuri cand conditia este adevarata
 - `altfel { ... }` — executarea ramurii alternative
 - `cat timp (...) { ... }` — repetarea instructiunilor cat timp conditia este adevarata
+- `functie nume(intreg x) { ... }` — declararea unei functii cu parametri intregi
+- `returneaza expresie;` — returnarea rezultatului din functie
+- `nume(...)` — apelul unei functii in cadrul unei expresii
 - comparatiile `==`, `!=`, `<`, `<=`, `>`, `>=`
 - parantezele pentru gruparea expresiilor
 - atribuire cu `=`
@@ -142,6 +145,24 @@ Rezultat:
 2
 ```
 
+Exemplu cu functie:
+
+```text
+incepe
+    functie aduna(intreg x, intreg y) {
+        returneaza x + y;
+    }
+
+    afiseaza(aduna(2, 3));
+sfarsit
+```
+
+Rezultat:
+
+```text
+5
+```
+
 ## Teste
 
 Testele acopera toate componentele compilatorului:
@@ -151,6 +172,7 @@ Testele acopera toate componentele compilatorului:
 - verificarea semantica, inclusiv scopurile variabilelor;
 - generatorul de cod C++, inclusiv ramurile `daca`/`altfel`;
 - bucla `cat timp`;
+- functii simple cu parametri intregi;
 - driver-ul compilatorului;
 - integrarea completa cu `g++`;
 - ramura `altfel` si toate comparatiile.
@@ -193,7 +215,8 @@ RO-PL/
 |-- examples/
 |   |-- salut.ro
 |   |-- daca.ro
-|   `-- cat_timp.ro
+|   |-- cat_timp.ro
+|   `-- functie.ro
 |-- src/
 |   |-- main.cpp
 |   |-- lexer.cpp
@@ -219,20 +242,19 @@ POC-ul suporta numai:
 - expresii de comparatie
 - instructiuni `daca`/`altfel`
 - bucla `cat timp`
+- functii simple cu parametri intregi
 - atribuire
 - afisarea unei expresii
 
-Nu sunt implementate inca functii, clase, pointeri, sabloane sau tipuri
-suplimentare.
+Nu sunt implementate inca clase, pointeri, sabloane sau tipuri suplimentare.
 
 ## Evolutie
 
 Urmarile viitoare sunt:
 
 1. inlocuirea backendului C++ cu LLVM IR;
-2. adaugarea functiilor;
-3. adaugarea tipurilor `text`, `logic` si `real`;
-4. imbunatatirea mesajelor de eroare.
+2. adaugarea tipurilor `text`, `logic` si `real`;
+3. imbunatatirea mesajelor de eroare.
 
 ## Contributii
 

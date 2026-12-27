@@ -14,6 +14,8 @@ enum class TipToken {
     AltFel,
     Cat,
     Timp,
+    Functie,
+    Returneaza,
     Identificator,
     Numar,
     Plus,
@@ -32,6 +34,7 @@ enum class TipToken {
     AccoladaStanga,
     AccoladaDreapta,
     PunctSiVirgula,
+    Virgula,
     SfarsitFisier,
     Necunoscut
 };

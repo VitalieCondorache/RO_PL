@@ -23,17 +23,26 @@ public:
     const std::vector<EroareSintaxa>& erori() const;
 
 private:
-    std::unique_ptr<Instructiune> parseazaInstructiune();
+    std::unique_ptr<Instructiune> parseazaInstructiune(
+        bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaDeclarare();
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
-    std::unique_ptr<Instructiune> parseazaDaca();
-    std::unique_ptr<Instructiune> parseazaCatTimp();
-    std::vector<std::unique_ptr<Instructiune>> parseazaBloc();
+    std::unique_ptr<Instructiune> parseazaDaca(
+        bool permiteReturneaza = false);
+    std::unique_ptr<Instructiune> parseazaCatTimp(
+        bool permiteReturneaza = false);
+    std::unique_ptr<Functie> parseazaFunctie();
+    std::unique_ptr<Instructiune> parseazaReturneaza();
+    std::vector<std::unique_ptr<Instructiune>> parseazaBloc(
+        bool permiteReturneaza = false);
     std::unique_ptr<Expresie> parseazaExpresie();
     std::unique_ptr<Expresie> parseazaAritmetica();
     std::unique_ptr<Expresie> parseazaTermen();
     std::unique_ptr<Expresie> parseazaFactor();
+    std::unique_ptr<Expresie> parseazaApelFunctie(
+        std::string nume,
+        Pozitie pozitie);
 
     bool asteapta(TipToken tip, const std::string& mesaj);
     bool este(TipToken tip) const;
