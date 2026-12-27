@@ -3,12 +3,59 @@
 `rompp` este un compilator experimental pentru un limbaj de programare
 pentru incepatori, cu instructiuni in limba romana si sintaxa ASCII.
 
-Primul POC transforma codul sursa in cod C++, il compileaza cu `g++` si
-creeaza un executabil nativ.
+Cu `rompp`, scrii un fisier `.ro`, il compilezi si rulezi un executabil
+propriu. Limbajul foloseste cuvinte in romana, dar numai caractere ASCII.
 
-Limbajul este conceput pentru incepatori: sintaxa este simpla, cuvintele
-cheie sunt in romana, iar toate acestea sunt scrise exclusiv cu caractere
-ASCII.
+> **Daca este prima oara cand folosesti proiectul:** mergi direct la
+> [Pornire rapida in VS Code](#pornire-rapida-in-vs-code). Nu trebuie sa
+> intelegi compilatorul pentru a putea rula primul program.
+
+## Rezultatul asteptat
+
+Dupa ce urmezi ghidul de pornire, vei avea:
+
+```text
+program.ro        -> codul scris de tine
+build-direct/rompp -> compilatorul rompp
+program           -> executabilul creat
+```
+
+Comanda de baza este:
+
+```bash
+./build-direct/rompp program.ro -o program
+./program
+```
+
+Primul program afiseaza:
+
+```text
+7
+```
+
+## Inainte de a incepe
+
+Ai nevoie de:
+
+- Visual Studio Code;
+- un terminal in VS Code;
+- `g++` disponibil in terminal;
+- folderul proiectului `RO-PL`.
+
+Nu ai nevoie de:
+
+- CMake pentru primul exemplu;
+- extensii VS Code;
+- cunostinte despre compilatoare;
+- cunostinte despre C++.
+
+Pentru a verifica `g++`, deschide terminalul in VS Code si ruleaza:
+
+```bash
+g++ --version
+```
+
+Daca apare un mesaj cu versiunea, poti continua.
 
 ## Cum functioneaza
 
@@ -52,39 +99,31 @@ Rezultat:
 7
 ```
 
-## Cerinte
-
-- un compilator C++17, de exemplu `g++`
-- CMake 3.16 sau o versiune mai noua pentru build-ul recomandat
-- `g++` disponibil in `PATH` pentru compilarea programelor `.ro`
-
 ## Pornire rapida in Visual Studio Code
 
-Aceasta este cea mai simpla metoda pentru un developer junior.
+Urmeaza exact pasii de mai jos. Nu sari peste niciun pas.
 
 ### 1. Deschide proiectul
 
 1. Deschide Visual Studio Code.
 2. Alege **File -> Open Folder**.
 3. Selecteaza folderul `RO-PL`.
-4. Deschide terminalul din VS Code cu **Terminal -> New Terminal**.
-
-Nu este necesara nicio extensie pentru a construi proiectul. Terminalul
-din VS Code va folosi acelasi compilator `g++` ca terminalul normal.
+4. Verifica ca in partea stanga vezi folderul `src`, `tests` si
+   `examples`.
+5. Alege **Terminal -> New Terminal**.
 
 ### 2. Verifica compilatorul
-
-In terminalul VS Code, ruleaza:
 
 ```bash
 g++ --version
 ```
 
-Daca apare versiunea compilatorului, poti continua.
+Daca apare versiunea `g++`, poti continua.
+
+Daca apare `command not found`, instaleaza compilatorul C++ pentru sistemul
+tau, apoi redeschide terminalul VS Code.
 
 ### 3. Construieste compilatorul `rompp`
-
-Ruleaza:
 
 ```bash
 mkdir -p build-direct
@@ -94,7 +133,9 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic \
     -o build-direct/rompp
 ```
 
-La sfarsit trebuie sa existe fisierul:
+Daca nu apare nicio eroare, compilatorul este construit.
+
+Verifica ca exista fisierul:
 
 ```text
 build-direct/rompp
@@ -102,7 +143,11 @@ build-direct/rompp
 
 ### 4. Creeaza primul program
 
-In folderul proiectului, creeaza fisierul `program.ro`:
+In VS Code:
+
+1. Alege **File -> New File**.
+2. Scrie exact codul de mai jos.
+3. Salveaza fisierul ca `program.ro` in folderul principal `RO-PL`.
 
 ```text
 incepe
@@ -111,24 +156,19 @@ incepe
 sfarsit
 ```
 
-Poti crea fisierul in VS Code cu **File -> New File**, apoi il salvezi ca
-`program.ro`.
-
 ### 5. Compileaza programul
-
-In terminalul VS Code:
 
 ```bash
 ./build-direct/rompp program.ro -o program
 ```
 
-Comanda:
+Pentru a intelege comanda:
 
-- citeste `program.ro`;
-- verifica codul;
-- genereaza cod C++;
-- compileaza codul C++ cu `g++`;
-- creeaza executabilul `program`.
+- `./build-direct/rompp` = compilatorul construit;
+- `program.ro` = fisierul cu codul tau;
+- `-o program` = numele executabilului creat.
+
+Daca nu apare nicio eroare, executabilul `program` a fost creat.
 
 ### 6. Ruleaza programul
 
@@ -142,7 +182,21 @@ Rezultat:
 7
 ```
 
-### 7. Cand apare o eroare
+### 7. Verifica rezultatul
+
+In terminal trebuie sa vezi:
+
+```text
+7
+```
+
+Daca vezi alt rezultat:
+
+1. verifica ca `program.ro` contine exact codul din pasul 4;
+2. recompileaza cu comanda din pasul 5;
+3. ruleaza din nou `./program`.
+
+## Cand apare o eroare
 
 Eroarea va indica fisierul, linia si coloana:
 
@@ -150,13 +204,69 @@ Eroarea va indica fisierul, linia si coloana:
 program.ro:3:5: eroare: ...
 ```
 
-Citeste mai intai mesajul, apoi verifica linia indicata. Cele mai frecvente
-probleme sunt:
+Citeste mai intai mesajul, apoi verifica linia indicata.
 
-- lipsa punctului si virgula `;`;
-- lipsa unui `)` sau `}`;
-- folosirea unei variabile neclare;
-- folosirea unui tip diferit de cel declarat.
+### Probleme frecvente
+
+#### Lipseste `;`
+
+```text
+afiseaza(1)
+```
+
+Corect:
+
+```text
+afiseaza(1);
+```
+
+#### Lipseste `)` sau `}`
+
+Verifica ca fiecare paranteza deschisa are una inchisa.
+
+#### Variabila nu este declarata
+
+Inainte de a o folosi, declara variabila:
+
+```text
+intreg x = 5;
+afiseaza(x);
+```
+
+#### Tipul nu este potrivit
+
+Nu poti pune text intr-o variabila `intreg`:
+
+```text
+intreg x = "Ana";
+```
+
+Folosește tipul corect:
+
+```text
+text x = "Ana";
+```
+
+## Flux complet de lucru in VS Code
+
+Pentru fiecare modificare:
+
+1. deschide `program.ro`;
+2. modifica codul;
+3. salveaza fisierul cu **Ctrl+S** sau **Cmd+S**;
+4. ruleaza:
+
+```bash
+./build-direct/rompp program.ro -o program
+```
+
+5. ruleaza:
+
+```bash
+./program
+```
+
+Nu trebuie sa stergi executabilul vechi. Comanda de compilare il inlocuieste.
 
 ### Comenzi scurte pentru ziua de zi
 
