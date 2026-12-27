@@ -122,6 +122,15 @@ Componentele disponibile:
 - `functie real nume(real x) { ... }` — declararea unei functii cu tip de returnare
 - `returneaza expresie;` — returnarea rezultatului din functie
 - `nume(...)` — apelul unei functii in cadrul unei expresii
+- `si`, `sau`, `nu` — operatori logici
+- `intreg[]` — tablouri de valori
+- `structura Nume { ... }` — definirea unei structuri
+- `clasa Nume { ... }` — definirea unei clase simple
+- `intreg*` — variabila pointer
+- `&variabila` — adresa unei variabile
+- `*pointer` — valoarea indicata de pointer
+- `importa "fisier.ro";` — importarea unor functii din alt fisier
+- `# comentariu` sau `// comentariu` — comentarii
 - literalul `"text"` — sir de caractere
 - literalul `adevarat` sau `fals` — valoare logica
 - numarul `12.50` — valoare reala
@@ -199,6 +208,72 @@ Salut Ana
 14.5
 ```
 
+Exemplu avansat:
+
+```text
+# comentariu
+incepe
+    clasa Persoana {
+        text nume;
+        intreg varsta;
+    }
+
+    intreg[] valori = [1, 2, 3];
+    Persoana p = {"Ana", 20};
+    intreg x = 3;
+    intreg* ptr = &x;
+    logic activ = adevarat;
+
+    daca ((activ si nu fals) sau fals) {
+        afiseaza(valori[1]);
+    }
+
+    afiseaza(p.nume);
+    afiseaza(*ptr);
+
+    functie nimic salut() {
+        afiseaza("Buna");
+    }
+    salut();
+
+    functie intreg fact(intreg n) {
+        daca (n <= 1) {
+            returneaza 1;
+        }
+        returneaza n * fact(n - 1);
+    }
+
+    afiseaza(fact(5));
+sfarsit
+```
+
+Rezultat:
+
+```text
+2
+Ana
+3
+Buna
+120
+```
+
+Exemplu cu import:
+
+```text
+incepe
+    importa "functii.ro";
+    afiseaza(dublu(3));
+sfarsit
+```
+
+Fisierul `functii.ro` poate contine functii de nivel superior:
+
+```text
+functie dublu(intreg x) {
+    returneaza x * 2;
+}
+```
+
 ## Teste
 
 Testele acopera toate componentele compilatorului:
@@ -211,6 +286,14 @@ Testele acopera toate componentele compilatorului:
 - functii simple cu parametri intregi;
 - tipurile `text`, `logic` si `real`;
 - functii cu tipuri de returnare diferite;
+- operatorii logici `si`, `sau` si `nu`;
+- tablouri;
+- structuri si clase simple;
+- pointeri;
+- comentarii;
+- importuri si mai multe fisiere;
+- recursivitate;
+- functii fara rezultat;
 - driver-ul compilatorului;
 - integrarea completa cu `g++`;
 - ramura `altfel` si toate comparatiile.
@@ -285,20 +368,26 @@ POC-ul suporta numai:
 - bucla `cat timp`
 - functii simple cu parametri intregi
 - functii cu parametri si rezultate de tip text, logic sau real
+- tablouri, structuri, clase si pointeri
+- operatori logici
+- importuri si fisiere multiple
+- recursivitate
+- functii fara rezultat
 - atribuire
 - afisarea unei expresii
 
-Nu sunt implementate inca clase, pointeri, sabloane, tablouri sau alte
-tipuri suplimentare.
+Nu sunt implementate inca sabloane, metode de clasa, mostenire, alocare
+dinamica avansata sau alte tipuri suplimentare.
 
 ## Evolutie
 
 Urmarile viitoare sunt:
 
 1. inlocuirea backendului C++ cu LLVM IR;
-2. adaugarea operatorilor logici `si`, `sau` si `nu`;
-3. adaugarea tablourilor;
-4. imbunatatirea mesajelor de eroare.
+2. adaugarea metodelor de clasa;
+3. adaugarea mostenirii;
+4. adaugarea tablourilor dinamice;
+5. imbunatatirea mesajelor de eroare.
 
 ## Contributii
 

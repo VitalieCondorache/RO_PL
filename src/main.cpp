@@ -25,6 +25,60 @@ std::optional<std::string> citesteFisier(const std::string& cale) {
         std::istreambuf_iterator<char>());
 }
 
+std::optional<std::string> expandeazaImporturi(
+    const std::string& sursa,
+    const std::filesystem::path& director,
+    int nivel = 0) {
+    if (nivel > 20) {
+        return std::nullopt;
+    }
+
+    std::string rezultat = sursa;
+    std::size_t pozitie = 0;
+
+    while ((pozitie = rezultat.find("importa", pozitie)) !=
+           std::string::npos) {
+        const std::size_t inceputText = rezultat.find('"', pozitie);
+        if (inceputText == std::string::npos) {
+            return std::nullopt;
+        }
+        const std::size_t sfarsitText =
+            rezultat.find('"', inceputText + 1);
+        if (sfarsitText == std::string::npos) {
+            return std::nullopt;
+        }
+        const std::size_t sfarsitInstructiune =
+            rezultat.find(';', sfarsitText + 1);
+        if (sfarsitInstructiune == std::string::npos) {
+            return std::nullopt;
+        }
+
+        const std::string caleImport =
+            rezultat.substr(inceputText + 1,
+                            sfarsitText - inceputText - 1);
+        const std::filesystem::path fisierImport =
+            director / caleImport;
+        const auto continutImport = citesteFisier(
+            fisierImport.string());
+        if (!continutImport.has_value()) {
+            return std::nullopt;
+        }
+        const auto continutExpandat = expandeazaImporturi(
+            *continutImport, fisierImport.parent_path(), nivel + 1);
+        if (!continutExpandat.has_value()) {
+            return std::nullopt;
+        }
+
+        rezultat.replace(
+            pozitie,
+            sfarsitInstructiune - pozitie + 1,
+            *continutExpandat);
+        pozitie += continutExpandat->size();
+    }
+
+    return rezultat;
+}
+
 void afiseazaEroriLexicale(
     const std::string& fisier,
     const std::vector<EroareLexical>& erori) {
@@ -96,7 +150,16 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    Lexer lexer(*continut);
+    const auto continutExpandat = expandeazaImporturi(
+        *continut,
+        std::filesystem::path(fisierSursa).parent_path());
+    if (!continutExpandat.has_value()) {
+        std::cerr << fisierSursa
+                  << ": eroare: nu pot procesa un import\n";
+        return 1;
+    }
+
+    Lexer lexer(*continutExpandat);
     const std::vector<Token> tokenuri = lexer.analizeaza();
     if (!lexer.erori().empty()) {
         afiseazaEroriLexicale(fisierSursa, lexer.erori());

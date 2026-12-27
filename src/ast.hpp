@@ -15,7 +15,8 @@ enum class TipData {
     Intreg,
     Text,
     Logic,
-    Real
+    Real,
+    Nimic
 };
 
 struct Expresie {
@@ -85,6 +86,70 @@ struct ExpresieComparatie : Expresie {
     std::unique_ptr<Expresie> dreapta;
 };
 
+struct ExpresieLogica : Expresie {
+    ExpresieLogica(
+        std::string operatie,
+        std::unique_ptr<Expresie> stanga,
+        std::unique_ptr<Expresie> dreapta)
+        : operatie(std::move(operatie)),
+          stanga(std::move(stanga)),
+          dreapta(std::move(dreapta)) {}
+
+    std::string operatie;
+    std::unique_ptr<Expresie> stanga;
+    std::unique_ptr<Expresie> dreapta;
+};
+
+struct ExpresieNegare : Expresie {
+    explicit ExpresieNegare(std::unique_ptr<Expresie> expresie)
+        : expresie(std::move(expresie)) {}
+
+    std::unique_ptr<Expresie> expresie;
+};
+
+struct ExpresieLista : Expresie {
+    explicit ExpresieLista(
+        std::vector<std::unique_ptr<Expresie>> elemente)
+        : elemente(std::move(elemente)) {}
+
+    std::vector<std::unique_ptr<Expresie>> elemente;
+};
+
+struct ExpresieIndexare : Expresie {
+    ExpresieIndexare(
+        std::unique_ptr<Expresie> baza,
+        std::unique_ptr<Expresie> index)
+        : baza(std::move(baza)), index(std::move(index)) {}
+
+    std::unique_ptr<Expresie> baza;
+    std::unique_ptr<Expresie> index;
+};
+
+struct ExpresieMembru : Expresie {
+    ExpresieMembru(
+        std::unique_ptr<Expresie> baza,
+        std::string membru)
+        : baza(std::move(baza)), membru(std::move(membru)) {}
+
+    std::unique_ptr<Expresie> baza;
+    std::string membru;
+};
+
+struct ExpresieAdresa : Expresie {
+    explicit ExpresieAdresa(std::unique_ptr<Expresie> expresie)
+        : expresie(std::move(expresie)) {}
+
+    std::unique_ptr<Expresie> expresie;
+};
+
+struct ExpresieDereferentiere : Expresie {
+    explicit ExpresieDereferentiere(
+        std::unique_ptr<Expresie> expresie)
+        : expresie(std::move(expresie)) {}
+
+    std::unique_ptr<Expresie> expresie;
+};
+
 struct ExpresieApelFunctie : Expresie {
     ExpresieApelFunctie(
         std::string nume,
@@ -110,16 +175,25 @@ struct Declarare : Instructiune {
         TipData tip,
         std::string nume,
         std::unique_ptr<Expresie> valoare,
-        Pozitie pozitie)
+        Pozitie pozitie,
+        bool esteTablou = false,
+        bool estePointer = false,
+        std::string tipStructura = "")
         : tip(tip),
           nume(std::move(nume)),
           valoare(std::move(valoare)),
-          pozitie(pozitie) {}
+          pozitie(pozitie),
+          esteTablou(esteTablou),
+          estePointer(estePointer),
+          tipStructura(std::move(tipStructura)) {}
 
     TipData tip;
     std::string nume;
     std::unique_ptr<Expresie> valoare;
     Pozitie pozitie;
+    bool esteTablou;
+    bool estePointer;
+    std::string tipStructura;
 };
 
 struct Atribuire : Instructiune {
@@ -142,6 +216,14 @@ struct Afisare : Instructiune {
 
     std::unique_ptr<Expresie> expresie;
     Pozitie pozitie;
+};
+
+struct ApelFunctieInstr : Instructiune {
+    explicit ApelFunctieInstr(
+        std::unique_ptr<ExpresieApelFunctie> apel)
+        : apel(std::move(apel)) {}
+
+    std::unique_ptr<ExpresieApelFunctie> apel;
 };
 
 struct Daca : Instructiune {
@@ -220,7 +302,28 @@ struct Functie : Instructiune {
     Pozitie pozitie;
 };
 
+struct CampStructura {
+    TipData tip;
+    std::string nume;
+    Pozitie pozitie;
+};
+
+struct Structura : Instructiune {
+    Structura(
+        std::string nume,
+        std::vector<CampStructura> campuri,
+        Pozitie pozitie)
+        : nume(std::move(nume)),
+          campuri(std::move(campuri)),
+          pozitie(pozitie) {}
+
+    std::string nume;
+    std::vector<CampStructura> campuri;
+    Pozitie pozitie;
+};
+
 struct Program {
+    std::vector<std::unique_ptr<Structura>> structuri;
     std::vector<std::unique_ptr<Functie>> functii;
     std::vector<std::unique_ptr<Instructiune>> instructiuni;
 };

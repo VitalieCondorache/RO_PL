@@ -24,6 +24,11 @@ private:
         const Functie& functie,
         std::string& cod) const;
     std::string numeTipCpp(TipData tip) const;
+    std::string numeTipDeclarare(
+        TipData tip,
+        bool esteTablou,
+        bool estePointer,
+        const std::string& tipStructura) const;
     void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;

@@ -36,6 +36,7 @@ compileaza_test_obiect parser_test parser_test
 compileaza_test_obiect semantic_test semantic_test
 compileaza_test_obiect codegen_test codegen_test
 compileaza_test_obiect types_test types_test
+compileaza_test_obiect advanced_test advanced_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -58,6 +59,11 @@ g++ --coverage \
     "$director/types_test.o" \
     -o "$director/types_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/advanced_test.o" \
+    -o "$director/advanced_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -68,8 +74,82 @@ g++ --coverage \
 "$director/semantic_test"
 "$director/codegen_test"
 "$director/types_test"
+"$director/advanced_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
+
+cat >"$director/importat.ro" <<'EOF'
+functie dublu(intreg x) {
+    returneaza x * 2;
+}
+EOF
+cat >"$director/importuri.ro" <<'EOF'
+incepe
+    importa "importat.ro";
+    afiseaza(dublu(3));
+sfarsit
+EOF
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$director/importuri.ro" 6
+
+cat >"$director/missing_import.ro" <<'EOF'
+incepe
+    importa "lipsa.ro";
+sfarsit
+EOF
+cat >"$director/import_fara_text.ro" <<'EOF'
+incepe
+    importa sfarsit
+EOF
+cat >"$director/import_fara_inchidere.ro" <<'EOF'
+incepe
+    importa "x;
+sfarsit
+EOF
+cat >"$director/import_fara_punct.ro" <<'EOF'
+incepe
+    importa "x"
+sfarsit
+EOF
+cat >"$director/import_recursiv.ro" <<'EOF'
+importa "lipsa.ro";
+EOF
+cat >"$director/import_recursiv_principal.ro" <<'EOF'
+incepe
+    importa "import_recursiv.ro";
+sfarsit
+EOF
+
+for sursa in \
+    missing_import.ro \
+    import_fara_text.ro \
+    import_fara_inchidere.ro \
+    import_fara_punct.ro \
+    import_recursiv_principal.ro
+do
+    if "$director/rompp" "$director/$sursa" \
+        -o "$director/$sursa.out" >"$director/out" 2>"$director/err"; then
+        echo "Importul invalid trebuia sa esueze."
+        exit 1
+    fi
+done
+
+for index in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21
+do
+    urmator=$((index + 1))
+    printf 'importa "n%s.ro";\n' "$urmator" \
+        >"$director/n${index}.ro"
+done
+cat >"$director/import_adanc.ro" <<'EOF'
+incepe
+    importa "n0.ro";
+sfarsit
+EOF
+if "$director/rompp" "$director/import_adanc.ro" \
+    -o "$director/import_adanc.out" >"$director/out" 2>"$director/err"; then
+    echo "Importul prea adanc trebuia sa esueze."
+    exit 1
+fi
 
 ln -s "$project/src" "$director/src"
 
