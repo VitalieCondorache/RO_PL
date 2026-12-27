@@ -16,7 +16,7 @@ Vei face trei lucruri:
 
 ```text
 1. Scrii cod in fisierul program.ro.
-2. Compili codul.
+2. Compileaza codul.
 3. Rulezi programul.
 ```
 
