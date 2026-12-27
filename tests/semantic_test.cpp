@@ -58,11 +58,36 @@ void verificaInvalide() {
              "atribuirea nedeclarata indica pozitia corecta");
 }
 
+void verificaDacaSiScopuri() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 5;\n"
+        "daca (x > 0) {\n"
+        "    intreg y = 1;\n"
+        "} altfel {\n"
+        "    afiseaza(y);\n"
+        "}\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    VerificatorSemantic verificator;
+    const std::vector<EroareSemantica> erori =
+        verificator.verifica(program);
+
+    verifica(parser.erori().empty(), "parserul daca nu produce erori");
+    verifica(erori.size() == 1,
+             "variabila din blocul local nu este vizibila in altfel");
+    verifica(erori[0].linie == 6 && erori[0].coloana == 14,
+             "eroarea de scop indica pozitia corecta");
+}
+
 } // namespace
 
 int main() {
     verificaValid();
     verificaInvalide();
+    verificaDacaSiScopuri();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

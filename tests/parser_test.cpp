@@ -4,6 +4,12 @@
 #include <string>
 #include <vector>
 
+struct ParserTestAccess {
+    static void avanseaza(Parser& parser) {
+        parser.avanseaza();
+    }
+};
+
 namespace {
 
 int esecur = 0;
@@ -60,11 +66,119 @@ void verificaEroareSintaxa() {
              "eroarea indica coloana corecta");
 }
 
+void verificaDacaSiAltFel() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 5;\n"
+        "daca (x > 0) {\n"
+        "    afiseaza(x);\n"
+        "} altfel {\n"
+        "    afiseaza(0);\n"
+        "}\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+
+    verifica(parser.erori().empty(), "parserul daca nu produce erori");
+    verifica(program.instructiuni.size() == 2,
+             "programul contine declararea si daca");
+
+    auto* daca = dynamic_cast<Daca*>(program.instructiuni[1].get());
+    verifica(daca != nullptr, "instructiunea este daca");
+    verifica(daca->areAltFel, "daca contine altfel");
+    verifica(daca->atunci.size() == 1,
+             "ramura atunci contine o instructiune");
+    verifica(daca->altfel.size() == 1,
+             "ramura altfel contine o instructiune");
+    verifica(dynamic_cast<ExpresieComparatie*>(
+                 daca->conditie.get()) != nullptr,
+             "conditia este o comparatie");
+}
+
+void verificaComparatiiSiAritmetica() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 10;\n"
+        "afiseaza(x - 2 * 3 / 2);\n"
+        "daca (x == 10) {}\n"
+        "daca (x != 9) {}\n"
+        "daca (x < 11) {}\n"
+        "daca (x <= 10) {}\n"
+        "daca (x > 9) {}\n"
+        "daca (x >= 10) {}\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+
+    verifica(parser.erori().empty(),
+             "toate operatorii sunt parsati");
+    verifica(program.instructiuni.size() == 8,
+             "toate instructiunile sunt create");
+
+    for (std::size_t index = 2; index < 8; ++index) {
+        auto* daca =
+            dynamic_cast<Daca*>(program.instructiuni[index].get());
+        verifica(daca != nullptr, "instructiunea este daca");
+        verifica(daca->areAltFel == false,
+                 "daca fara altfel este parsat");
+    }
+}
+
+void verificaEroriSintaxa() {
+    const std::vector<std::string> surse = {
+        "intreg x = 1; sfarsit",
+        "incepe intreg x = 1;",
+        "incepe + sfarsit",
+        "incepe intreg = 1; sfarsit",
+        "incepe intreg x 1; sfarsit",
+        "incepe intreg x intreg y = 1; sfarsit",
+        "incepe intreg x y = 1; sfarsit",
+        "incepe intreg x afiseaza(1); sfarsit",
+        "incepe intreg x daca (1) {} sfarsit",
+        "incepe x 1; sfarsit",
+        "incepe x = 1 sfarsit",
+        "incepe afiseaza 1); sfarsit",
+        "incepe afiseaza(1; sfarsit",
+        "incepe afiseaza(1) sfarsit",
+        "incepe daca 1) {} sfarsit",
+        "incepe daca (1 {} sfarsit",
+        "incepe daca (1) afiseaza(1); sfarsit",
+        "incepe daca (1) altfel {} sfarsit",
+        "incepe daca (1) { afiseaza(1); sfarsit",
+        "incepe afiseaza(); sfarsit",
+        "incepe afiseaza((1; sfarsit",
+        "incepe altfel sfarsit",
+        "incepe } sfarsit"
+    };
+
+    for (const std::string& sursa : surse) {
+        Lexer lexer(sursa);
+        Parser parser(lexer.analizeaza());
+        parser.analizeaza();
+        verifica(!parser.erori().empty(),
+                 "programul invalid produce eroare");
+    }
+}
+
+void verificaAvanseazaLaSfarsit() {
+    Parser parser(
+        std::vector<Token>{{TipToken::SfarsitFisier, "", 1, 1}});
+    ParserTestAccess::avanseaza(parser);
+    verifica(parser.erori().empty(),
+             "avanseaza la sfarsit nu produce eroare");
+}
+
 } // namespace
 
 int main() {
     verificaProgramValid();
     verificaEroareSintaxa();
+    verificaDacaSiAltFel();
+    verificaComparatiiSiAritmetica();
+    verificaEroriSintaxa();
+    verificaAvanseazaLaSfarsit();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

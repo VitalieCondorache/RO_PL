@@ -10,6 +10,8 @@ enum class TipToken {
     Sfarsit,
     Intreg,
     Afiseaza,
+    Daca,
+    AltFel,
     Identificator,
     Numar,
     Plus,
@@ -17,8 +19,16 @@ enum class TipToken {
     Inmultire,
     Impartire,
     Egal,
+    EgalEgal,
+    Diferit,
+    MaiMic,
+    MaiMicSauEgal,
+    MaiMare,
+    MaiMareSauEgal,
     ParantezaStanga,
     ParantezaDreapta,
+    AccoladaStanga,
+    AccoladaDreapta,
     PunctSiVirgula,
     SfarsitFisier,
     Necunoscut
@@ -38,6 +48,8 @@ struct EroareLexical {
 };
 
 class Lexer {
+    friend struct LexerTestAccess;
+
 public:
     explicit Lexer(std::string_view sursa);
 
@@ -49,6 +61,7 @@ private:
     void adaugaEroare(std::string mesaj);
     bool esteSfarsit() const;
     char caracterCurent() const;
+    char caracterUrmat() const;
     void avanseaza();
 
     std::string_view sursa_;

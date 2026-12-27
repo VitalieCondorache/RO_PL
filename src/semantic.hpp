@@ -20,10 +20,14 @@ public:
 private:
     void verificaInstructiune(const Instructiune& instructiune);
     void verificaExpresie(const Expresie& expresie);
+    bool declara(const std::string& nume);
+    bool esteDeclarata(const std::string& nume) const;
+    void intraInBloc();
+    void iesiDinBloc();
     void adaugaEroare(
         const std::string& mesaj,
         const Pozitie& pozitie);
 
-    std::unordered_set<std::string> variabile_;
+    std::vector<std::unordered_set<std::string>> scopuri_;
     std::vector<EroareSemantica> erori_;
 };

@@ -32,6 +32,7 @@ Inainte de a trimite o modificare:
 ```bash
 cmake --build build
 ctest --test-dir build --output-on-failure
+sh tests/coverage_test.sh
 ```
 
 Daca CMake nu este disponibil, compileaza si ruleaza testele direct cu

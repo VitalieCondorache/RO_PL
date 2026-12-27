@@ -14,6 +14,8 @@ struct EroareSintaxa {
 };
 
 class Parser {
+    friend struct ParserTestAccess;
+
 public:
     explicit Parser(std::vector<Token> tokenuri);
 
@@ -25,7 +27,10 @@ private:
     std::unique_ptr<Instructiune> parseazaDeclarare();
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
+    std::unique_ptr<Instructiune> parseazaDaca();
+    std::vector<std::unique_ptr<Instructiune>> parseazaBloc();
     std::unique_ptr<Expresie> parseazaExpresie();
+    std::unique_ptr<Expresie> parseazaAritmetica();
     std::unique_ptr<Expresie> parseazaTermen();
     std::unique_ptr<Expresie> parseazaFactor();
 

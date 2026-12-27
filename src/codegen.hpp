@@ -2,6 +2,7 @@
 
 #include "ast.hpp"
 
+#include <cstddef>
 #include <string>
 
 class GeneratorCod {
@@ -11,8 +12,12 @@ public:
 private:
     void genereazaInstructiune(
         const Instructiune& instructiune,
-        std::string& cod) const;
+        std::string& cod,
+        std::size_t nivelIndentare) const;
     void genereazaExpresie(
+        const Expresie& expresie,
+        std::string& cod) const;
+    void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;
 };

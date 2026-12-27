@@ -1,11 +1,10 @@
 #include "semantic.hpp"
 
-#include <typeinfo>
-
 std::vector<EroareSemantica> VerificatorSemantic::verifica(
     const Program& program) {
-    variabile_.clear();
+    scopuri_.clear();
     erori_.clear();
+    intraInBloc();
 
     for (const auto& instructiune : program.instructiuni) {
         verificaInstructiune(*instructiune);
@@ -18,7 +17,7 @@ void VerificatorSemantic::verificaInstructiune(
     const Instructiune& instructiune) {
     if (const auto* declarare = dynamic_cast<const Declarare*>(
             &instructiune)) {
-        if (!variabile_.insert(declarare->nume).second) {
+        if (!declara(declarare->nume)) {
             adaugaEroare(
                 "variabila '" + declarare->nume +
                     "' este declarata de doua ori",
@@ -30,7 +29,7 @@ void VerificatorSemantic::verificaInstructiune(
 
     if (const auto* atribuire = dynamic_cast<const Atribuire*>(
             &instructiune)) {
-        if (variabile_.find(atribuire->nume) == variabile_.end()) {
+        if (!esteDeclarata(atribuire->nume)) {
             adaugaEroare(
                 "variabila '" + atribuire->nume +
                     "' nu este declarata",
@@ -43,6 +42,26 @@ void VerificatorSemantic::verificaInstructiune(
     if (const auto* afisare = dynamic_cast<const Afisare*>(
             &instructiune)) {
         verificaExpresie(*afisare->expresie);
+        return;
+    }
+
+    if (const auto* daca = dynamic_cast<const Daca*>(
+            &instructiune)) {
+        verificaExpresie(*daca->conditie);
+
+        intraInBloc();
+        for (const auto& ramura : daca->atunci) {
+            verificaInstructiune(*ramura);
+        }
+        iesiDinBloc();
+
+        if (daca->areAltFel) {
+            intraInBloc();
+            for (const auto& ramura : daca->altfel) {
+                verificaInstructiune(*ramura);
+            }
+            iesiDinBloc();
+        }
     }
 }
 
@@ -50,7 +69,7 @@ void VerificatorSemantic::verificaExpresie(
     const Expresie& expresie) {
     if (const auto* variabila =
             dynamic_cast<const ExpresieVariabila*>(&expresie)) {
-        if (variabile_.find(variabila->nume) == variabile_.end()) {
+        if (!esteDeclarata(variabila->nume)) {
             adaugaEroare(
                 "variabila '" + variabila->nume +
                     "' nu este declarata",
@@ -64,6 +83,33 @@ void VerificatorSemantic::verificaExpresie(
         verificaExpresie(*binara->stanga);
         verificaExpresie(*binara->dreapta);
     }
+
+    if (const auto* comparatie =
+            dynamic_cast<const ExpresieComparatie*>(&expresie)) {
+        verificaExpresie(*comparatie->stanga);
+        verificaExpresie(*comparatie->dreapta);
+    }
+}
+
+bool VerificatorSemantic::declara(const std::string& nume) {
+    return scopuri_.back().insert(nume).second;
+}
+
+bool VerificatorSemantic::esteDeclarata(const std::string& nume) const {
+    for (auto iter = scopuri_.rbegin(); iter != scopuri_.rend(); ++iter) {
+        if (iter->find(nume) != iter->end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void VerificatorSemantic::intraInBloc() {
+    scopuri_.emplace_back();
+}
+
+void VerificatorSemantic::iesiDinBloc() {
+    scopuri_.pop_back();
 }
 
 void VerificatorSemantic::adaugaEroare(
