@@ -114,12 +114,33 @@ Componentele disponibile:
 - operatorii `+`, `-`, `*`, `/`
 - `daca (...) { ... }` — executarea unei ramuri cand conditia este adevarata
 - `altfel { ... }` — executarea ramurii alternative
+- `cat timp (...) { ... }` — repetarea instructiunilor cat timp conditia este adevarata
 - comparatiile `==`, `!=`, `<`, `<=`, `>`, `>=`
 - parantezele pentru gruparea expresiilor
 - atribuire cu `=`
 
 Limbajul folosește numai caractere ASCII. Cuvintele-cheie si
 identificatorii nu contin diacritice.
+
+Exemplu cu bucla `cat timp`:
+
+```text
+incepe
+    intreg x = 0;
+    cat timp (x < 3) {
+        afiseaza(x);
+        x = x + 1;
+    }
+sfarsit
+```
+
+Rezultat:
+
+```text
+0
+1
+2
+```
 
 ## Teste
 
@@ -129,6 +150,7 @@ Testele acopera toate componentele compilatorului:
 - parserul, inclusiv erorile de sintaxa si recuperarea dupa erori;
 - verificarea semantica, inclusiv scopurile variabilelor;
 - generatorul de cod C++, inclusiv ramurile `daca`/`altfel`;
+- bucla `cat timp`;
 - driver-ul compilatorului;
 - integrarea completa cu `g++`;
 - ramura `altfel` si toate comparatiile.
@@ -170,7 +192,8 @@ RO-PL/
 |-- README.md
 |-- examples/
 |   |-- salut.ro
-|   `-- daca.ro
+|   |-- daca.ro
+|   `-- cat_timp.ro
 |-- src/
 |   |-- main.cpp
 |   |-- lexer.cpp
@@ -195,21 +218,21 @@ POC-ul suporta numai:
 - expresii aritmetice
 - expresii de comparatie
 - instructiuni `daca`/`altfel`
+- bucla `cat timp`
 - atribuire
 - afisarea unei expresii
 
-Nu sunt implementate inca functii, bucle, clase, pointeri, sabloane sau
-tipuri suplimentare.
+Nu sunt implementate inca functii, clase, pointeri, sabloane sau tipuri
+suplimentare.
 
 ## Evolutie
 
 Urmarile viitoare sunt:
 
 1. inlocuirea backendului C++ cu LLVM IR;
-2. adaugarea buclei `cat timp`;
-3. adaugarea functiilor;
-4. adaugarea tipurilor `text`, `logic` si `real`;
-5. imbunatatirea mesajelor de eroare.
+2. adaugarea functiilor;
+3. adaugarea tipurilor `text`, `logic` si `real`;
+4. imbunatatirea mesajelor de eroare.
 
 ## Contributii
 

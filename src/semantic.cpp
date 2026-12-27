@@ -63,6 +63,17 @@ void VerificatorSemantic::verificaInstructiune(
             iesiDinBloc();
         }
     }
+
+    if (const auto* catTimp = dynamic_cast<const CatTimp*>(
+            &instructiune)) {
+        verificaExpresie(*catTimp->conditie);
+
+        intraInBloc();
+        for (const auto& instructiuneCorp : catTimp->corp) {
+            verificaInstructiune(*instructiuneCorp);
+        }
+        iesiDinBloc();
+    }
 }
 
 void VerificatorSemantic::verificaExpresie(

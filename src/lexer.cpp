@@ -34,6 +34,12 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "altfel") {
         return TipToken::AltFel;
     }
+    if (text == "cat") {
+        return TipToken::Cat;
+    }
+    if (text == "timp") {
+        return TipToken::Timp;
+    }
     return TipToken::Identificator;
 }
 

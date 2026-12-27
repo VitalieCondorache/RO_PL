@@ -96,6 +96,33 @@ void verificaDacaSiAltFel() {
              "conditia este o comparatie");
 }
 
+void verificaCatTimp() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 0;\n"
+        "cat timp (x < 3) {\n"
+        "    afiseaza(x);\n"
+        "    x = x + 1;\n"
+        "}\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+
+    verifica(parser.erori().empty(), "parserul cat timp nu produce erori");
+    verifica(program.instructiuni.size() == 2,
+             "programul contine declararea si cat timp");
+
+    auto* catTimp =
+        dynamic_cast<CatTimp*>(program.instructiuni[1].get());
+    verifica(catTimp != nullptr, "instructiunea este cat timp");
+    verifica(catTimp->corp.size() == 2,
+             "corpul buclei contine doua instructiuni");
+    verifica(dynamic_cast<ExpresieComparatie*>(
+                 catTimp->conditie.get()) != nullptr,
+             "conditia este o comparatie");
+}
+
 void verificaComparatiiSiAritmetica() {
     Lexer lexer(
         "incepe\n"
@@ -146,6 +173,11 @@ void verificaEroriSintaxa() {
         "incepe daca (1 {} sfarsit",
         "incepe daca (1) afiseaza(1); sfarsit",
         "incepe daca (1) altfel {} sfarsit",
+        "incepe cat 1) {} sfarsit",
+        "incepe cat timp 1) {} sfarsit",
+        "incepe cat timp (1 {} sfarsit",
+        "incepe cat timp (1) afiseaza(1); sfarsit",
+        "incepe cat timp (1) { afiseaza(1); sfarsit",
         "incepe daca (1) { afiseaza(1); sfarsit",
         "incepe afiseaza(); sfarsit",
         "incepe afiseaza((1; sfarsit",
@@ -176,6 +208,7 @@ int main() {
     verificaProgramValid();
     verificaEroareSintaxa();
     verificaDacaSiAltFel();
+    verificaCatTimp();
     verificaComparatiiSiAritmetica();
     verificaEroriSintaxa();
     verificaAvanseazaLaSfarsit();

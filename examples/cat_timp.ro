@@ -1,0 +1,7 @@
+incepe
+    intreg x = 0;
+    cat timp (x < 3) {
+        afiseaza(x);
+        x = x + 1;
+    }
+sfarsit

@@ -82,12 +82,38 @@ void verificaDacaSiScopuri() {
              "eroarea de scop indica pozitia corecta");
 }
 
+void verificaCatTimpSiScopuri() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 0;\n"
+        "cat timp (x < 3) {\n"
+        "    intreg y = x;\n"
+        "    x = x + 1;\n"
+        "}\n"
+        "afiseaza(y);\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    VerificatorSemantic verificator;
+    const std::vector<EroareSemantica> erori =
+        verificator.verifica(program);
+
+    verifica(parser.erori().empty(),
+             "parserul cat timp nu produce erori");
+    verifica(erori.size() == 1,
+             "variabila din corp nu este vizibila dupa bucla");
+    verifica(erori[0].linie == 7 && erori[0].coloana == 10,
+             "eroarea de scop a buclei indica pozitia corecta");
+}
+
 } // namespace
 
 int main() {
     verificaValid();
     verificaInvalide();
     verificaDacaSiScopuri();
+    verificaCatTimpSiScopuri();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";
