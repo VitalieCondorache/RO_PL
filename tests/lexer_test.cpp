@@ -95,6 +95,22 @@ void verificaDacaSiComparatii() {
     verifica(lexer.erori().empty(), "fara erori pentru daca");
 }
 
+void verificaCatTimp() {
+    Lexer lexer("cat timp (x < 3) { }");
+    const std::vector<Token> tokenuri = lexer.analizeaza();
+
+    verifica(tokenuri.size() == 10, "tokenurile pentru cat timp");
+    verifica(tokenuri[0].tip == TipToken::Cat, "cuvantul cat");
+    verifica(tokenuri[1].tip == TipToken::Timp, "cuvantul timp");
+    verifica(tokenuri[2].tip == TipToken::ParantezaStanga,
+             "paranteza din cat timp");
+    verifica(tokenuri[4].tip == TipToken::MaiMic,
+             "operatorul din cat timp");
+    verifica(tokenuri[7].tip == TipToken::AccoladaStanga,
+             "accolada din cat timp");
+    verifica(lexer.erori().empty(), "fara erori pentru cat timp");
+}
+
 void verificaOperatoriSiErori() {
     Lexer lexer("-*/==!=< <= > >= ! =");
     const std::vector<Token> tokenuri = lexer.analizeaza();
@@ -144,6 +160,7 @@ int main() {
     verificaTokenuri();
     verificaPozitiiSiErori();
     verificaDacaSiComparatii();
+    verificaCatTimp();
     verificaOperatoriSiErori();
     verificaCaractereLaSfarsit();
 

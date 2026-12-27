@@ -45,6 +45,9 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune() {
     if (este(TipToken::Daca)) {
         return parseazaDaca();
     }
+    if (este(TipToken::Cat)) {
+        return parseazaCatTimp();
+    }
 
     adaugaEroare("se astepta o instructiune");
     avanseaza();
@@ -191,6 +194,36 @@ std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc() {
     return instructiuni;
 }
 
+std::unique_ptr<Instructiune> Parser::parseazaCatTimp() {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    avanseaza();
+
+    if (!asteapta(TipToken::Timp,
+                  "se astepta cuvantul 'timp' dupa 'cat'")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    if (!asteapta(TipToken::ParantezaStanga,
+                  "se astepta '(' dupa 'cat timp'")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    auto conditie = parseazaExpresie();
+
+    if (!asteapta(TipToken::ParantezaDreapta,
+                  "se astepta ')' dupa conditie")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    auto corp = parseazaBloc();
+    return std::make_unique<CatTimp>(
+        std::move(conditie), std::move(corp), pozitie);
+}
+
 std::unique_ptr<Expresie> Parser::parseazaExpresie() {
     auto stanga = parseazaAritmetica();
 
@@ -309,6 +342,7 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Identificator ||
             curent().tip == TipToken::Afiseaza ||
             curent().tip == TipToken::Daca ||
+            curent().tip == TipToken::Cat ||
             curent().tip == TipToken::AltFel ||
             curent().tip == TipToken::AccoladaDreapta ||
             curent().tip == TipToken::Sfarsit) {

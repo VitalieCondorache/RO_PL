@@ -64,6 +64,21 @@ void GeneratorCod::genereazaInstructiune(
             cod += indent + '}';
         }
         cod += '\n';
+        return;
+    }
+
+    if (const auto* catTimp =
+            dynamic_cast<const CatTimp*>(&instructiune)) {
+        cod += indent + "while (";
+        genereazaConditie(*catTimp->conditie, cod);
+        cod += ") {\n";
+
+        for (const auto& instructiuneCorp : catTimp->corp) {
+            genereazaInstructiune(
+                *instructiuneCorp, cod, nivelIndentare + 1);
+        }
+
+        cod += indent + "}\n";
     }
 }
 

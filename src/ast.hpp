@@ -118,6 +118,20 @@ struct Daca : Instructiune {
     Pozitie pozitie;
 };
 
+struct CatTimp : Instructiune {
+    CatTimp(
+        std::unique_ptr<Expresie> conditie,
+        std::vector<std::unique_ptr<Instructiune>> corp,
+        Pozitie pozitie)
+        : conditie(std::move(conditie)),
+          corp(std::move(corp)),
+          pozitie(pozitie) {}
+
+    std::unique_ptr<Expresie> conditie;
+    std::vector<std::unique_ptr<Instructiune>> corp;
+    Pozitie pozitie;
+};
+
 struct Program {
     std::vector<std::unique_ptr<Instructiune>> instructiuni;
 };

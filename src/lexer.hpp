@@ -12,6 +12,8 @@ enum class TipToken {
     Afiseaza,
     Daca,
     AltFel,
+    Cat,
+    Timp,
     Identificator,
     Numar,
     Plus,

@@ -28,6 +28,7 @@ private:
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
     std::unique_ptr<Instructiune> parseazaDaca();
+    std::unique_ptr<Instructiune> parseazaCatTimp();
     std::vector<std::unique_ptr<Instructiune>> parseazaBloc();
     std::unique_ptr<Expresie> parseazaExpresie();
     std::unique_ptr<Expresie> parseazaAritmetica();

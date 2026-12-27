@@ -79,11 +79,42 @@ void verificaCodDaca() {
     verifica(cod == asteptat, "codul daca este exact");
 }
 
+void verificaCodCatTimp() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 0;\n"
+        "cat timp (x < 3) {\n"
+        "    afiseaza(x);\n"
+        "    x = x + 1;\n"
+        "}\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    GeneratorCod generator;
+    const std::string cod = generator.genereaza(program);
+
+    const std::string asteptat =
+        "#include <iostream>\n\n"
+        "int main() {\n"
+        "    int x = 0;\n"
+        "    while (x < 3) {\n"
+        "        std::cout << x << '\\n';\n"
+        "        x = (x + 1);\n"
+        "    }\n"
+        "    return 0;\n}\n";
+
+    verifica(parser.erori().empty(),
+             "parserul cat timp nu produce erori");
+    verifica(cod == asteptat, "codul cat timp este exact");
+}
+
 } // namespace
 
 int main() {
     verificaCodGenerat();
     verificaCodDaca();
+    verificaCodCatTimp();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

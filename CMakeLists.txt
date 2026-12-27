@@ -110,3 +110,12 @@ add_test(
         ${CMAKE_SOURCE_DIR}/examples/daca.ro
         5
 )
+
+add_test(
+    NAME integration_cat_timp
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/cat_timp.ro
+        "0\n1\n2"
+)
