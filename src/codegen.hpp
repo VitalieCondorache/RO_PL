@@ -17,6 +17,12 @@ private:
     void genereazaExpresie(
         const Expresie& expresie,
         std::string& cod) const;
+    void genereazaFunctie(
+        const Functie& functie,
+        std::string& cod) const;
+    void genereazaSemnatura(
+        const Functie& functie,
+        std::string& cod) const;
     void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;

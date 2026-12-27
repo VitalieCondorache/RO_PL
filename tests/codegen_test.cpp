@@ -109,12 +109,42 @@ void verificaCodCatTimp() {
     verifica(cod == asteptat, "codul cat timp este exact");
 }
 
+void verificaCodFunctie() {
+    Lexer lexer(
+        "incepe\n"
+        "functie aduna(intreg x, intreg y) {\n"
+        "    returneaza x + y;\n"
+        "}\n"
+        "afiseaza(aduna(2, 3));\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    GeneratorCod generator;
+    const std::string cod = generator.genereaza(program);
+
+    const std::string asteptat =
+        "#include <iostream>\n\n"
+        "int aduna(int x, int y);\n\n"
+        "int aduna(int x, int y) {\n"
+        "    return (x + y);\n"
+        "}\n\n"
+        "int main() {\n"
+        "    std::cout << aduna(2, 3) << '\\n';\n"
+        "    return 0;\n}\n";
+
+    verifica(parser.erori().empty(),
+             "parserul functiei nu produce erori");
+    verifica(cod == asteptat, "codul functiei este exact");
+}
+
 } // namespace
 
 int main() {
     verificaCodGenerat();
     verificaCodDaca();
     verificaCodCatTimp();
+    verificaCodFunctie();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

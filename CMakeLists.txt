@@ -119,3 +119,12 @@ add_test(
         ${CMAKE_SOURCE_DIR}/examples/cat_timp.ro
         "0\n1\n2"
 )
+
+add_test(
+    NAME integration_functie
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/functie.ro
+        5
+)

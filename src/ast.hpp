@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 struct Pozitie {
@@ -54,6 +55,20 @@ struct ExpresieComparatie : Expresie {
     std::string operatie;
     std::unique_ptr<Expresie> stanga;
     std::unique_ptr<Expresie> dreapta;
+};
+
+struct ExpresieApelFunctie : Expresie {
+    ExpresieApelFunctie(
+        std::string nume,
+        std::vector<std::unique_ptr<Expresie>> argumente,
+        Pozitie pozitie)
+        : nume(std::move(nume)),
+          argumente(std::move(argumente)),
+          pozitie(pozitie) {}
+
+    std::string nume;
+    std::vector<std::unique_ptr<Expresie>> argumente;
+    Pozitie pozitie;
 };
 
 struct ExpresieNecunoscuta : Expresie {};
@@ -132,6 +147,40 @@ struct CatTimp : Instructiune {
     Pozitie pozitie;
 };
 
+struct Returneaza : Instructiune {
+    Returneaza(std::unique_ptr<Expresie> expresie, Pozitie pozitie)
+        : expresie(std::move(expresie)), pozitie(pozitie) {}
+
+    std::unique_ptr<Expresie> expresie;
+    Pozitie pozitie;
+};
+
+struct Parametru {
+    Parametru(std::string nume, Pozitie pozitie)
+        : nume(std::move(nume)), pozitie(pozitie) {}
+
+    std::string nume;
+    Pozitie pozitie;
+};
+
+struct Functie : Instructiune {
+    Functie(
+        std::string nume,
+        std::vector<Parametru> parametri,
+        std::vector<std::unique_ptr<Instructiune>> corp,
+        Pozitie pozitie)
+        : nume(std::move(nume)),
+          parametri(std::move(parametri)),
+          corp(std::move(corp)),
+          pozitie(pozitie) {}
+
+    std::string nume;
+    std::vector<Parametru> parametri;
+    std::vector<std::unique_ptr<Instructiune>> corp;
+    Pozitie pozitie;
+};
+
 struct Program {
+    std::vector<std::unique_ptr<Functie>> functii;
     std::vector<std::unique_ptr<Instructiune>> instructiuni;
 };

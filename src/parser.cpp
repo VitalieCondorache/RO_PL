@@ -14,9 +14,16 @@ Program Parser::analizeaza() {
     }
 
     while (!este(TipToken::Sfarsit) && !esteSfarsit()) {
-        auto instructiune = parseazaInstructiune();
-        if (instructiune != nullptr) {
-            program.instructiuni.push_back(std::move(instructiune));
+        if (este(TipToken::Functie)) {
+            auto functie = parseazaFunctie();
+            if (functie != nullptr) {
+                program.functii.push_back(std::move(functie));
+            }
+        } else {
+            auto instructiune = parseazaInstructiune();
+            if (instructiune != nullptr) {
+                program.instructiuni.push_back(std::move(instructiune));
+            }
         }
     }
 
@@ -32,7 +39,8 @@ const std::vector<EroareSintaxa>& Parser::erori() const {
     return erori_;
 }
 
-std::unique_ptr<Instructiune> Parser::parseazaInstructiune() {
+std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
+    const bool permiteReturneaza) {
     if (este(TipToken::Intreg)) {
         return parseazaDeclarare();
     }
@@ -43,10 +51,20 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune() {
         return parseazaAfisare();
     }
     if (este(TipToken::Daca)) {
-        return parseazaDaca();
+        return parseazaDaca(permiteReturneaza);
     }
     if (este(TipToken::Cat)) {
-        return parseazaCatTimp();
+        return parseazaCatTimp(permiteReturneaza);
+    }
+    if (este(TipToken::Returneaza)) {
+        if (!permiteReturneaza) {
+            adaugaEroare(
+                "'returneaza' este permis numai in interiorul unei functii");
+            avanseaza();
+            sincronizeaza();
+            return nullptr;
+        }
+        return parseazaReturneaza();
     }
 
     adaugaEroare("se astepta o instructiune");
@@ -133,7 +151,8 @@ std::unique_ptr<Instructiune> Parser::parseazaAfisare() {
     return std::make_unique<Afisare>(std::move(expresie), pozitie);
 }
 
-std::unique_ptr<Instructiune> Parser::parseazaDaca() {
+std::unique_ptr<Instructiune> Parser::parseazaDaca(
+    const bool permiteReturneaza) {
     const Pozitie pozitie{
         curent().linie, curent().coloana};
     avanseaza();
@@ -152,14 +171,14 @@ std::unique_ptr<Instructiune> Parser::parseazaDaca() {
         return nullptr;
     }
 
-    auto atunci = parseazaBloc();
+    auto atunci = parseazaBloc(permiteReturneaza);
     bool areAltFel = false;
     std::vector<std::unique_ptr<Instructiune>> altfel;
 
     if (este(TipToken::AltFel)) {
         areAltFel = true;
         avanseaza();
-        altfel = parseazaBloc();
+        altfel = parseazaBloc(permiteReturneaza);
     }
 
     return std::make_unique<Daca>(
@@ -170,7 +189,8 @@ std::unique_ptr<Instructiune> Parser::parseazaDaca() {
         pozitie);
 }
 
-std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc() {
+std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc(
+    const bool permiteReturneaza) {
     std::vector<std::unique_ptr<Instructiune>> instructiuni;
 
     if (!asteapta(TipToken::AccoladaStanga,
@@ -180,7 +200,8 @@ std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc() {
     }
 
     while (!este(TipToken::AccoladaDreapta) && !esteSfarsit()) {
-        auto instructiune = parseazaInstructiune();
+        auto instructiune =
+            parseazaInstructiune(permiteReturneaza);
         if (instructiune != nullptr) {
             instructiuni.push_back(std::move(instructiune));
         }
@@ -194,7 +215,77 @@ std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc() {
     return instructiuni;
 }
 
-std::unique_ptr<Instructiune> Parser::parseazaCatTimp() {
+std::unique_ptr<Functie> Parser::parseazaFunctie() {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    avanseaza();
+
+    if (!este(TipToken::Identificator)) {
+        adaugaEroare("se astepta numele functiei");
+        sincronizeaza();
+        return nullptr;
+    }
+    const std::string nume = avanseaza().text;
+
+    if (!asteapta(TipToken::ParantezaStanga,
+                  "se astepta '(' dupa numele functiei")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    std::vector<Parametru> parametri;
+    if (!este(TipToken::ParantezaDreapta)) {
+        while (true) {
+            if (!asteapta(TipToken::Intreg,
+                          "se astepta 'intreg' pentru parametru")) {
+                sincronizeaza();
+                break;
+            }
+            if (!este(TipToken::Identificator)) {
+                adaugaEroare("se astepta numele parametrului");
+                sincronizeaza();
+                break;
+            }
+            const Token& tokenParametru = curent();
+            parametri.emplace_back(
+                avanseaza().text,
+                Pozitie{tokenParametru.linie, tokenParametru.coloana});
+
+            if (!este(TipToken::Virgula)) {
+                break;
+            }
+            avanseaza();
+        }
+    }
+
+    if (!asteapta(TipToken::ParantezaDreapta,
+                  "se astepta ')' dupa parametri")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    auto corp = parseazaBloc(true);
+    return std::make_unique<Functie>(
+        nume, std::move(parametri), std::move(corp), pozitie);
+}
+
+std::unique_ptr<Instructiune> Parser::parseazaReturneaza() {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    avanseaza();
+    auto expresie = parseazaExpresie();
+
+    if (!asteapta(TipToken::PunctSiVirgula,
+                  "lipseste ';' la sfarsitul instructiunii")) {
+        sincronizeaza();
+    }
+
+    return std::make_unique<Returneaza>(
+        std::move(expresie), pozitie);
+}
+
+std::unique_ptr<Instructiune> Parser::parseazaCatTimp(
+    const bool permiteReturneaza) {
     const Pozitie pozitie{
         curent().linie, curent().coloana};
     avanseaza();
@@ -219,7 +310,7 @@ std::unique_ptr<Instructiune> Parser::parseazaCatTimp() {
         return nullptr;
     }
 
-    auto corp = parseazaBloc();
+    auto corp = parseazaBloc(permiteReturneaza);
     return std::make_unique<CatTimp>(
         std::move(conditie), std::move(corp), pozitie);
 }
@@ -277,8 +368,11 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
     if (este(TipToken::Identificator)) {
         const Token& token = curent();
         const Pozitie pozitie{token.linie, token.coloana};
-        return std::make_unique<ExpresieVariabila>(
-            avanseaza().text, pozitie);
+        const std::string nume = avanseaza().text;
+        if (este(TipToken::ParantezaStanga)) {
+            return parseazaApelFunctie(nume, pozitie);
+        }
+        return std::make_unique<ExpresieVariabila>(nume, pozitie);
     }
 
     if (este(TipToken::ParantezaStanga)) {
@@ -294,6 +388,31 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
     adaugaEroare("se astepta un numar, o variabila sau '('");
     sincronizeaza();
     return std::make_unique<ExpresieNecunoscuta>();
+}
+
+std::unique_ptr<Expresie> Parser::parseazaApelFunctie(
+    std::string nume,
+    const Pozitie pozitie) {
+    avanseaza();
+    std::vector<std::unique_ptr<Expresie>> argumente;
+
+    if (!este(TipToken::ParantezaDreapta)) {
+        while (true) {
+            argumente.push_back(parseazaExpresie());
+            if (!este(TipToken::Virgula)) {
+                break;
+            }
+            avanseaza();
+        }
+    }
+
+    if (!asteapta(TipToken::ParantezaDreapta,
+                  "se astepta ')' dupa argumente")) {
+        sincronizeaza();
+    }
+
+    return std::make_unique<ExpresieApelFunctie>(
+        std::move(nume), std::move(argumente), pozitie);
 }
 
 bool Parser::asteapta(TipToken tip, const std::string& mesaj) {
@@ -343,6 +462,8 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Afiseaza ||
             curent().tip == TipToken::Daca ||
             curent().tip == TipToken::Cat ||
+            curent().tip == TipToken::Functie ||
+            curent().tip == TipToken::Returneaza ||
             curent().tip == TipToken::AltFel ||
             curent().tip == TipToken::AccoladaDreapta ||
             curent().tip == TipToken::Sfarsit) {

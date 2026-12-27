@@ -123,6 +123,43 @@ void verificaCatTimp() {
              "conditia este o comparatie");
 }
 
+void verificaFunctieSiApel() {
+    Lexer lexer(
+        "incepe\n"
+        "functie aduna(intreg x, intreg y) {\n"
+        "    returneaza x + y;\n"
+        "}\n"
+        "afiseaza(aduna(2, 3));\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+
+    verifica(parser.erori().empty(),
+             "parserul functiei nu produce erori");
+    verifica(program.functii.size() == 1,
+             "programul contine o functie");
+    verifica(program.instructiuni.size() == 1,
+             "programul contine apelul de afisare");
+
+    auto* functie = program.functii[0].get();
+    verifica(functie->nume == "aduna", "numele functiei");
+    verifica(functie->parametri.size() == 2,
+             "functia contine doi parametri");
+    verifica(functie->corp.size() == 1,
+             "corpul functiei contine o instructiune");
+    verifica(dynamic_cast<Returneaza*>(
+                 functie->corp[0].get()) != nullptr,
+             "corpul contine returneaza");
+
+    auto* afisare =
+        dynamic_cast<Afisare*>(program.instructiuni[0].get());
+    verifica(afisare != nullptr, "instructiunea este afisare");
+    verifica(dynamic_cast<ExpresieApelFunctie*>(
+                 afisare->expresie.get()) != nullptr,
+             "afisarea contine apel de functie");
+}
+
 void verificaComparatiiSiAritmetica() {
     Lexer lexer(
         "incepe\n"
@@ -183,6 +220,17 @@ void verificaEroriSintaxa() {
         "incepe afiseaza((1; sfarsit",
         "incepe altfel sfarsit",
         "incepe } sfarsit"
+        ,
+        "incepe functie sfarsit",
+        "incepe functie aduna x) {} sfarsit",
+        "incepe functie aduna(intreg x intreg y) {} sfarsit",
+        "incepe functie aduna(x) {} sfarsit",
+        "incepe functie aduna(intreg) {} sfarsit",
+        "incepe functie aduna(intreg x) { returneaza 1 } sfarsit",
+        "incepe functie aduna(intreg x) afiseaza(1); sfarsit",
+        "incepe afiseaza(aduna(1); sfarsit",
+        "incepe afiseaza(aduna(1; sfarsit",
+        "incepe returneaza 1; sfarsit"
     };
 
     for (const std::string& sursa : surse) {
@@ -209,6 +257,7 @@ int main() {
     verificaEroareSintaxa();
     verificaDacaSiAltFel();
     verificaCatTimp();
+    verificaFunctieSiApel();
     verificaComparatiiSiAritmetica();
     verificaEroriSintaxa();
     verificaAvanseazaLaSfarsit();

@@ -40,6 +40,12 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "timp") {
         return TipToken::Timp;
     }
+    if (text == "functie") {
+        return TipToken::Functie;
+    }
+    if (text == "returneaza") {
+        return TipToken::Returneaza;
+    }
     return TipToken::Identificator;
 }
 
@@ -157,6 +163,10 @@ std::vector<Token> Lexer::analizeaza() {
             case ';':
                 avanseaza();
                 adaugaToken(TipToken::PunctSiVirgula, ";");
+                break;
+            case ',':
+                avanseaza();
+                adaugaToken(TipToken::Virgula, ",");
                 break;
             default:
                 adaugaEroare("caracter necunoscut");
