@@ -20,12 +20,6 @@ Vei face trei lucruri:
 3. Rulezi programul.
 ```
 
-La sfarsit, calculatorul va scrie:
-
-```text
-7
-```
-
 ## Ce trebuie sa ai
 
 Ai nevoie de:
