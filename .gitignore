@@ -39,6 +39,7 @@ PLAN.md
 .vscode/
 
 # AI tool instruction and state files
+codex.md
 AGENTS.md
 CLAUDE.md
 CLAUDE.local.md
