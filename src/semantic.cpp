@@ -9,7 +9,6 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
     functii_.clear();
     structuri_.clear();
     tipReturn_.reset();
-    areReturneaza_ = false;
     intraInBloc();
 
     for (const auto& structura : program.structuri) {
@@ -176,7 +175,6 @@ void VerificatorSemantic::verificaInstructiune(
 
     if (const auto* returneaza =
             dynamic_cast<const Returneaza*>(&instructiune)) {
-        areReturneaza_ = true;
         if (tipReturn_.has_value() &&
             tipReturn_->tip == TipData::Nimic) {
             adaugaEroare(
@@ -670,12 +668,11 @@ void VerificatorSemantic::verificaFunctie(const Functie& functie) {
     }
 
     tipReturn_ = functie.tipReturn;
-    areReturneaza_ = false;
     for (const auto& instructiune : functie.corp) {
         verificaInstructiune(*instructiune);
     }
     if (functie.tipReturn.tip != TipData::Nimic &&
-        !areReturneaza_) {
+        !returneazaPeToateCaile(functie.corp)) {
         adaugaEroare(
             "functia '" + functie.nume +
                 "' nu returneaza o valoare",
@@ -683,6 +680,28 @@ void VerificatorSemantic::verificaFunctie(const Functie& functie) {
     }
     tipReturn_.reset();
     iesiDinBloc();
+}
+
+bool VerificatorSemantic::returneazaPeToateCaile(
+    const std::vector<std::unique_ptr<Instructiune>>& instructiuni) const {
+    for (const auto& instructiune : instructiuni) {
+        if (returneazaPeToateCaile(*instructiune)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool VerificatorSemantic::returneazaPeToateCaile(
+    const Instructiune& instructiune) const {
+    if (dynamic_cast<const Returneaza*>(&instructiune) != nullptr) {
+        return true;
+    }
+
+    const auto* daca = dynamic_cast<const Daca*>(&instructiune);
+    return daca != nullptr && daca->areAltFel &&
+           returneazaPeToateCaile(daca->atunci) &&
+           returneazaPeToateCaile(daca->altfel);
 }
 
 bool VerificatorSemantic::declara(

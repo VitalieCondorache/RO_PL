@@ -3,6 +3,7 @@
 #include "parser.hpp"
 #include "semantic.hpp"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
@@ -26,45 +27,86 @@ std::optional<std::string> citesteFisier(const std::string& cale) {
         std::istreambuf_iterator<char>());
 }
 
-std::optional<std::string> expandeazaImporturi(
+struct LinieOrigine {
+    std::string fisier;
+    std::size_t linie;
+};
+
+struct SursaExtinsa {
+    std::string text;
+    std::vector<LinieOrigine> origini;
+    std::size_t numarLinii = 1;
+};
+
+struct EroareImport {
+    std::string fisier;
+    std::size_t linie;
+    std::size_t coloana;
+    std::string mesaj;
+};
+
+void adaugaCaracter(
+    SursaExtinsa& iesire,
+    const char caracter,
+    const std::string& fisier,
+    const std::size_t linie) {
+    if (iesire.origini.size() < iesire.numarLinii) {
+        iesire.origini.push_back(LinieOrigine{fisier, linie});
+    }
+    iesire.text += caracter;
+    if (caracter == '\n') {
+        ++iesire.numarLinii;
+    }
+}
+
+bool expandeazaImporturi(
     const std::string& sursa,
+    const std::string& numeFisier,
     const std::filesystem::path& director,
+    SursaExtinsa& iesire,
+    EroareImport& eroare,
     int nivel = 0) {
     if (nivel > 20) {
-        return std::nullopt;
+        eroare = EroareImport{
+            numeFisier, 1, 1, "limita de importuri recursive depasita"};
+        return false;
     }
 
-    std::string rezultat;
     std::size_t pozitie = 0;
+    std::size_t linie = 1;
+    std::size_t coloana = 1;
+    const auto avanseaza = [&]() {
+        if (sursa[pozitie] == '\n') {
+            ++linie;
+            coloana = 1;
+        } else {
+            ++coloana;
+        }
+        ++pozitie;
+    };
+    const auto copiazaCaracter = [&]() {
+        adaugaCaracter(iesire, sursa[pozitie], numeFisier, linie);
+        avanseaza();
+    };
 
     while (pozitie < sursa.size()) {
         const char caracter = sursa[pozitie];
-
-        if (caracter == '#') {
-            while (pozitie < sursa.size() &&
-                   sursa[pozitie] != '\n') {
-                rezultat += sursa[pozitie++];
-            }
-            continue;
-        }
-
-        if (caracter == '/' &&
-            pozitie + 1 < sursa.size() &&
-            sursa[pozitie + 1] == '/') {
-            while (pozitie < sursa.size() &&
-                   sursa[pozitie] != '\n') {
-                rezultat += sursa[pozitie++];
+        if (caracter == '#' ||
+            (caracter == '/' && pozitie + 1 < sursa.size() &&
+             sursa[pozitie + 1] == '/')) {
+            while (pozitie < sursa.size() && sursa[pozitie] != '\n') {
+                copiazaCaracter();
             }
             continue;
         }
 
         if (caracter == '"') {
-            rezultat += sursa[pozitie++];
+            copiazaCaracter();
             while (pozitie < sursa.size()) {
-                const char text = sursa[pozitie++];
-                rezultat += text;
+                const char text = sursa[pozitie];
+                copiazaCaracter();
                 if (text == '\\' && pozitie < sursa.size()) {
-                    rezultat += sursa[pozitie++];
+                    copiazaCaracter();
                 } else if (text == '"') {
                     break;
                 }
@@ -72,112 +114,139 @@ std::optional<std::string> expandeazaImporturi(
             continue;
         }
 
-        const unsigned char c =
-            static_cast<unsigned char>(caracter);
-        if (std::isalpha(c) != 0 || caracter == '_') {
-            const std::size_t inceput = pozitie;
-            ++pozitie;
-            while (pozitie < sursa.size()) {
-                const unsigned char urmator =
-                    static_cast<unsigned char>(sursa[pozitie]);
-                if (std::isalnum(urmator) == 0 &&
-                    sursa[pozitie] != '_') {
-                    break;
-                }
-                ++pozitie;
-            }
-
-            const std::string cuvant =
-                sursa.substr(inceput, pozitie - inceput);
-            if (cuvant != "importa") {
-                rezultat += cuvant;
-                continue;
-            }
-
-            while (pozitie < sursa.size() &&
-                   std::isspace(
-                       static_cast<unsigned char>(sursa[pozitie])) != 0) {
-                ++pozitie;
-            }
-            if (pozitie >= sursa.size() ||
-                sursa[pozitie] != '"') {
-                return std::nullopt;
-            }
-
-            ++pozitie;
-            const std::size_t inceputCale = pozitie;
-            while (pozitie < sursa.size() &&
-                   sursa[pozitie] != '"') {
-                ++pozitie;
-            }
-            if (pozitie >= sursa.size()) {
-                return std::nullopt;
-            }
-            const std::string caleImport =
-                sursa.substr(inceputCale, pozitie - inceputCale);
-            ++pozitie;
-
-            while (pozitie < sursa.size() &&
-                   std::isspace(
-                       static_cast<unsigned char>(sursa[pozitie])) != 0) {
-                ++pozitie;
-            }
-            if (pozitie >= sursa.size() ||
-                sursa[pozitie] != ';') {
-                return std::nullopt;
-            }
-            ++pozitie;
-
-            const std::filesystem::path fisierImport =
-                director / caleImport;
-            const auto continutImport =
-                citesteFisier(fisierImport.string());
-            if (!continutImport.has_value()) {
-                return std::nullopt;
-            }
-            const auto continutExpandat = expandeazaImporturi(
-                *continutImport,
-                fisierImport.parent_path(),
-                nivel + 1);
-            if (!continutExpandat.has_value()) {
-                return std::nullopt;
-            }
-            rezultat += *continutExpandat;
+        const unsigned char c = static_cast<unsigned char>(caracter);
+        if (std::isalpha(c) == 0 && caracter != '_') {
+            copiazaCaracter();
             continue;
         }
 
-        rezultat += caracter;
-        ++pozitie;
+        const std::size_t inceput = pozitie;
+        const std::size_t linieCuvant = linie;
+        const std::size_t coloanaCuvant = coloana;
+        while (pozitie < sursa.size()) {
+            const unsigned char urmator =
+                static_cast<unsigned char>(sursa[pozitie]);
+            if (std::isalnum(urmator) == 0 && sursa[pozitie] != '_') {
+                break;
+            }
+            avanseaza();
+        }
+        const std::string cuvant =
+            sursa.substr(inceput, pozitie - inceput);
+        if (cuvant != "importa") {
+            for (std::size_t index = inceput; index < pozitie; ++index) {
+                adaugaCaracter(iesire, sursa[index], numeFisier, linieCuvant);
+            }
+            continue;
+        }
+
+        while (pozitie < sursa.size() &&
+               std::isspace(static_cast<unsigned char>(sursa[pozitie])) != 0) {
+            avanseaza();
+        }
+        if (pozitie >= sursa.size() || sursa[pozitie] != '"') {
+            eroare = EroareImport{
+                numeFisier, linieCuvant, coloanaCuvant,
+                "se astepta o cale intre ghilimele dupa 'importa'"};
+            return false;
+        }
+        avanseaza();
+        const std::size_t inceputCale = pozitie;
+        while (pozitie < sursa.size() && sursa[pozitie] != '"') {
+            avanseaza();
+        }
+        if (pozitie >= sursa.size()) {
+            eroare = EroareImport{
+                numeFisier, linieCuvant, coloanaCuvant,
+                "lipseste ghilimeaua de inchidere a caii importate"};
+            return false;
+        }
+        const std::string caleImport =
+            sursa.substr(inceputCale, pozitie - inceputCale);
+        avanseaza();
+        while (pozitie < sursa.size() && sursa[pozitie] != '\n' &&
+               std::isspace(static_cast<unsigned char>(sursa[pozitie])) != 0) {
+            avanseaza();
+        }
+        if (pozitie >= sursa.size() || sursa[pozitie] != ';') {
+            eroare = EroareImport{
+                numeFisier, linieCuvant, coloanaCuvant,
+                "lipseste ';' dupa import"};
+            return false;
+        }
+        avanseaza();
+
+        const std::filesystem::path fisierImport = director / caleImport;
+        const auto continutImport = citesteFisier(fisierImport.string());
+        if (!continutImport.has_value()) {
+            eroare = EroareImport{
+                numeFisier, linieCuvant, coloanaCuvant,
+                "nu pot citi fisierul importat '" + caleImport + "'"};
+            return false;
+        }
+        if (!iesire.text.empty() && iesire.text.back() != '\n') {
+            adaugaCaracter(iesire, '\n', numeFisier, linieCuvant);
+        }
+        if (!expandeazaImporturi(
+                *continutImport,
+                fisierImport.string(),
+                fisierImport.parent_path(),
+                iesire,
+                eroare,
+                nivel + 1)) {
+            return false;
+        }
+        if (!iesire.text.empty() && iesire.text.back() != '\n') {
+            const LinieOrigine origine = iesire.origini.back();
+            adaugaCaracter(iesire, '\n', origine.fisier, origine.linie);
+        }
     }
 
-    return rezultat;
+    if (iesire.origini.size() < iesire.numarLinii) {
+        iesire.origini.push_back(LinieOrigine{numeFisier, linie});
+    }
+    return true;
+}
+
+LinieOrigine origineaza(
+    const SursaExtinsa& sursa,
+    const std::size_t linie) {
+    const std::size_t index =
+        std::min(linie - 1, sursa.origini.size() - 1);
+    return sursa.origini[index];
 }
 
 void afiseazaEroriLexicale(
-    const std::string& fisier,
+    const SursaExtinsa& sursa,
     const std::vector<EroareLexical>& erori) {
     for (const auto& eroare : erori) {
-        std::cerr << fisier << ':' << eroare.linie << ':'
+        const LinieOrigine origine =
+            origineaza(sursa, eroare.linie);
+        std::cerr << origine.fisier << ':' << origine.linie << ':'
                   << eroare.coloana << ": eroare: "
                   << eroare.mesaj << '\n';
     }
 }
 
 void afiseazaEroriSintaxa(
-    const std::string& fisier,
+    const SursaExtinsa& sursa,
     const std::vector<EroareSintaxa>& erori) {
     for (const auto& eroare : erori) {
-        std::cerr << fisier << ':' << eroare.linie << ':'
+        const LinieOrigine origine =
+            origineaza(sursa, eroare.linie);
+        std::cerr << origine.fisier << ':' << origine.linie << ':'
                   << eroare.coloana << ": eroare: "
                   << eroare.mesaj << '\n';
     }
 }
 
 void afiseazaEroriSemantice(
-    const std::string& fisier,
+    const SursaExtinsa& sursa,
     const std::vector<EroareSemantica>& erori) {
     for (const auto& eroare : erori) {
-        std::cerr << fisier << ':' << eroare.linie << ':'
+        const LinieOrigine origine =
+            origineaza(sursa, eroare.linie);
+        std::cerr << origine.fisier << ':' << origine.linie << ':'
                   << eroare.coloana << ": eroare: "
                   << eroare.mesaj << '\n';
     }
@@ -224,26 +293,33 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const auto continutExpandat = expandeazaImporturi(
-        *continut,
-        std::filesystem::path(fisierSursa).parent_path());
-    if (!continutExpandat.has_value()) {
-        std::cerr << fisierSursa
-                  << ": eroare: nu pot procesa un import\n";
+    SursaExtinsa sursaExpandata;
+    EroareImport eroareImport{};
+    if (!expandeazaImporturi(
+            *continut,
+            fisierSursa,
+            std::filesystem::path(fisierSursa).parent_path(),
+            sursaExpandata,
+            eroareImport)) {
+        std::cerr << eroareImport.fisier << ':' << eroareImport.linie
+                  << ':' << eroareImport.coloana << ": eroare: "
+                  << eroareImport.mesaj << '\n';
         return 1;
     }
 
-    Lexer lexer(*continutExpandat);
+    Lexer lexer(sursaExpandata.text);
     const std::vector<Token> tokenuri = lexer.analizeaza();
     if (!lexer.erori().empty()) {
-        afiseazaEroriLexicale(fisierSursa, lexer.erori());
+        afiseazaEroriLexicale(
+            sursaExpandata, lexer.erori());
         return 1;
     }
 
     Parser parser(tokenuri);
     Program program = parser.analizeaza();
     if (!parser.erori().empty()) {
-        afiseazaEroriSintaxa(fisierSursa, parser.erori());
+        afiseazaEroriSintaxa(
+            sursaExpandata, parser.erori());
         return 1;
     }
 
@@ -251,7 +327,8 @@ int main(int argc, char* argv[]) {
     const std::vector<EroareSemantica> eroriSemantice =
         verificator.verifica(program);
     if (!eroriSemantice.empty()) {
-        afiseazaEroriSemantice(fisierSursa, eroriSemantice);
+        afiseazaEroriSemantice(
+            sursaExpandata, eroriSemantice);
         return 1;
     }
 

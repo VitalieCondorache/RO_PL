@@ -34,6 +34,9 @@ private:
         const Expresie& expresie,
         const Pozitie& pozitie);
     void verificaFunctie(const Functie& functie);
+    bool returneazaPeToateCaile(
+        const std::vector<std::unique_ptr<Instructiune>>& instructiuni) const;
+    bool returneazaPeToateCaile(const Instructiune& instructiune) const;
     bool esteLValue(const Expresie& expresie) const;
     void verificaInitializareStructura(
         const TipValoare& tip,
@@ -59,6 +62,5 @@ private:
     std::unordered_map<std::string, SemnaturaFunctie> functii_;
     std::unordered_map<std::string, InfoStructura> structuri_;
     std::optional<TipValoare> tipReturn_;
-    bool areReturneaza_ = false;
     std::vector<EroareSemantica> erori_;
 };

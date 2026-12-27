@@ -11,6 +11,8 @@ cleanup() {
         "$director/lex.ro" \
         "$director/syntax.ro" \
         "$director/semantic.ro" \
+        "$director/importat-gresit.ro" \
+        "$director/importator.ro" \
         "$director/ok.ro" \
         "$director/lex" \
         "$director/syntax" \
@@ -62,6 +64,19 @@ sfarsit
 EOF
 verifica_esec "$rompp" "$director/semantic.ro" -o "$director/semantic"
 grep -q ':2:14: eroare:' "$director/err"
+
+cat >"$director/importat-gresit.ro" <<'EOF'
+functie intreg f() {
+    returneaza lipsa;
+}
+EOF
+cat >"$director/importator.ro" <<'EOF'
+incepe
+    importa "importat-gresit.ro";
+sfarsit
+EOF
+verifica_esec "$rompp" "$director/importator.ro" -o "$director/importator"
+grep -E -q 'importat-gresit\.ro:2:[0-9]+: eroare:' "$director/err"
 
 cat >"$director/ok.ro" <<'EOF'
 incepe

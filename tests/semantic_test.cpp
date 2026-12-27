@@ -158,6 +158,60 @@ void verificaEroriFunctie() {
              "functia nedeclarata indica pozitia corecta");
 }
 
+void verificaFluxulReturnarilor() {
+    const auto verificaProgram = [](const std::string& corp,
+                                    const std::size_t eroriAsteptate,
+                                    const std::string& descriere) {
+        const std::string sursa = "incepe\n" + corp + "\nsfarsit";
+        Lexer lexer(sursa);
+        Parser parser(lexer.analizeaza());
+        Program program = parser.analizeaza();
+        VerificatorSemantic verificator;
+        const auto erori = verificator.verifica(program);
+        verifica(parser.erori().empty(),
+                 descriere + ": sintaxa este valida");
+        verifica(erori.size() == eroriAsteptate,
+                 descriere + ": numarul erorilor semantice este corect");
+        if (eroriAsteptate != 0 && !erori.empty()) {
+            verifica(erori.back().mesaj.find("nu returneaza o valoare") !=
+                         std::string::npos,
+                     descriere + ": diagnosticul explica returnarea lipsa");
+        }
+    };
+
+    verificaProgram(
+        "functie intreg alege(logic conditie) {\n"
+        "    daca (conditie) { returneaza 1; } altfel { returneaza 2; }\n"
+        "}",
+        0,
+        "ambele ramuri daca/altfel returneaza");
+    verificaProgram(
+        "functie intreg partial(logic conditie) {\n"
+        "    daca (conditie) { returneaza 1; }\n"
+        "}",
+        1,
+        "daca fara altfel nu garanteaza returnarea");
+    verificaProgram(
+        "functie intreg partial(logic conditie) {\n"
+        "    daca (conditie) { returneaza 1; } altfel { afiseaza(2); }\n"
+        "}",
+        1,
+        "o singura ramura nu garanteaza returnarea");
+    verificaProgram(
+        "functie intreg dupa(logic conditie) {\n"
+        "    daca (conditie) { returneaza 1; }\n"
+        "    returneaza 2;\n"
+        "}",
+        0,
+        "returnarea ulterioara acopera ramura care continua");
+    verificaProgram(
+        "functie intreg inBucla() {\n"
+        "    cat timp (adevarat) { returneaza 1; }\n"
+        "}",
+        1,
+        "bucla nu garanteaza ca va rula");
+}
+
 } // namespace
 
 int main() {
@@ -167,6 +221,7 @@ int main() {
     verificaCatTimpSiScopuri();
     verificaFunctieSiApel();
     verificaEroriFunctie();
+    verificaFluxulReturnarilor();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

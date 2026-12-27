@@ -78,14 +78,11 @@ g++ --coverage \
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
-cat >"$director/importat.ro" <<'EOF'
-functie dublu(intreg x) {
-    returneaza x * 2;
-}
-EOF
+printf 'functie dublu(intreg x) {\n    returneaza x * 2;\n}' \
+    >"$director/importat.ro"
 cat >"$director/importuri.ro" <<'EOF'
 incepe
-    importa "importat.ro";
+    importa "importat.ro"   ;
     afiseaza(dublu(3));
 sfarsit
 EOF
