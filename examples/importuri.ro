@@ -1,0 +1,4 @@
+incepe
+    importa "importat.ro";
+    afiseaza(dublu(3));
+sfarsit

@@ -55,11 +55,32 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "returneaza") {
         return TipToken::Returneaza;
     }
+    if (text == "nimic") {
+        return TipToken::Nimic;
+    }
     if (text == "adevarat") {
         return TipToken::Adevarat;
     }
     if (text == "fals") {
         return TipToken::Fals;
+    }
+    if (text == "si") {
+        return TipToken::Si;
+    }
+    if (text == "sau") {
+        return TipToken::Sau;
+    }
+    if (text == "nu") {
+        return TipToken::Nu;
+    }
+    if (text == "structura") {
+        return TipToken::Structura;
+    }
+    if (text == "clasa") {
+        return TipToken::Clasa;
+    }
+    if (text == "importa") {
+        return TipToken::Importa;
     }
     return TipToken::Identificator;
 }
@@ -74,6 +95,10 @@ std::vector<Token> Lexer::analizeaza() {
 
         if (std::isspace(static_cast<unsigned char>(caracter)) != 0) {
             avanseaza();
+            continue;
+        }
+
+        if (analizeazaComentariu()) {
             continue;
         }
 
@@ -157,8 +182,8 @@ std::vector<Token> Lexer::analizeaza() {
                     avanseaza();
                     adaugaToken(TipToken::Diferit, "!=");
                 } else {
-                    adaugaEroare("se astepta '=' dupa '!'");
                     avanseaza();
+                    adaugaToken(TipToken::Nu, "!");
                 }
                 break;
             case '<':
@@ -188,6 +213,22 @@ std::vector<Token> Lexer::analizeaza() {
             case ')':
                 avanseaza();
                 adaugaToken(TipToken::ParantezaDreapta, ")");
+                break;
+            case '[':
+                avanseaza();
+                adaugaToken(TipToken::ParantezaPatrataStanga, "[");
+                break;
+            case ']':
+                avanseaza();
+                adaugaToken(TipToken::ParantezaPatrataDreapta, "]");
+                break;
+            case '.':
+                avanseaza();
+                adaugaToken(TipToken::Punct, ".");
+                break;
+            case '&':
+                avanseaza();
+                adaugaToken(TipToken::Ampersand, "&");
                 break;
             case '{':
                 avanseaza();
@@ -275,6 +316,26 @@ bool Lexer::analizeazaText() {
                linie_,
                coloanaInceput});
     return true;
+}
+
+bool Lexer::analizeazaComentariu() {
+    if (caracterCurent() == '#') {
+        while (!esteSfarsit() && caracterCurent() != '\n') {
+            avanseaza();
+        }
+        return true;
+    }
+
+    if (caracterCurent() == '/' && caracterUrmat() == '/') {
+        avanseaza();
+        avanseaza();
+        while (!esteSfarsit() && caracterCurent() != '\n') {
+            avanseaza();
+        }
+        return true;
+    }
+
+    return false;
 }
 
 bool Lexer::esteSfarsit() const {

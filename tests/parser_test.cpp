@@ -57,7 +57,6 @@ void verificaEroareSintaxa() {
 
     Parser parser(lexer.analizeaza());
     parser.analizeaza();
-
     verifica(parser.erori().size() == 1,
              "parserul produce o eroare pentru ';' lipsa");
     verifica(parser.erori()[0].linie == 3,
@@ -220,6 +219,21 @@ void verificaEroriSintaxa() {
         "incepe afiseaza((1; sfarsit",
         "incepe altfel sfarsit",
         "incepe } sfarsit"
+        ,
+        "incepe 1 sfarsit",
+        "incepe clasa sfarsit",
+        "incepe clasa Persoana intreg sfarsit",
+        "incepe clasa Persoana { 1; } sfarsit",
+        "incepe clasa Persoana { intreg; } sfarsit",
+        "incepe clasa Persoana { intreg x } sfarsit",
+        "incepe clasa Persoana { intreg x; sfarsit",
+        "incepe salut() sfarsit",
+        "incepe intreg[] valori = [1 2]; sfarsit",
+        "incepe intreg[] x = [1; sfarsit",
+        "incepe intreg[ x = 1; sfarsit",
+        "incepe intreg x = valori[1; sfarsit",
+        "incepe intreg x = p.; sfarsit",
+        "incepe intreg[ x = 1; sfarsit"
         ,
         "incepe functie sfarsit",
         "incepe functie aduna x) {} sfarsit",

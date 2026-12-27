@@ -3,7 +3,17 @@
 std::string GeneratorCod::genereaza(const Program& program) const {
     std::string cod =
         "#include <iostream>\n"
-        "#include <string>\n\n";
+        "#include <string>\n"
+        "#include <vector>\n\n";
+
+    for (const auto& structura : program.structuri) {
+        cod += "struct " + structura->nume + " {\n";
+        for (const auto& camp : structura->campuri) {
+            cod += "    " + numeTipCpp(camp.tip) +
+                   ' ' + camp.nume + ";\n";
+        }
+        cod += "};\n\n";
+    }
 
     for (const auto& functie : program.functii) {
         cod += numeTipCpp(functie->tipReturn) + ' ';
@@ -37,7 +47,11 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* declarare =
             dynamic_cast<const Declarare*>(&instructiune)) {
-        cod += indent + numeTipCpp(declarare->tip) +
+        cod += indent + numeTipDeclarare(
+            declarare->tip,
+            declarare->esteTablou,
+            declarare->estePointer,
+            declarare->tipStructura) +
                ' ' + declarare->nume + " = ";
         genereazaExpresie(*declarare->valoare, cod);
         cod += ";\n";
@@ -57,6 +71,14 @@ void GeneratorCod::genereazaInstructiune(
         cod += indent + "std::cout << ";
         genereazaExpresie(*afisare->expresie, cod);
         cod += " << '\\n';\n";
+        return;
+    }
+
+    if (const auto* apel =
+            dynamic_cast<const ApelFunctieInstr*>(&instructiune)) {
+        cod += indent;
+        genereazaExpresie(*apel->apel, cod);
+        cod += ";\n";
         return;
     }
 
@@ -146,9 +168,28 @@ std::string GeneratorCod::numeTipCpp(const TipData tip) const {
             return "bool";
         case TipData::Real:
             return "double";
+        case TipData::Nimic:
+            return "void";
         default:
             return "int";
     }
+
+}
+
+std::string GeneratorCod::numeTipDeclarare(
+    const TipData tip,
+    const bool esteTablou,
+    const bool estePointer,
+    const std::string& tipStructura) const {
+    std::string rezultat =
+        tipStructura.empty() ? numeTipCpp(tip) : tipStructura;
+    if (esteTablou) {
+        rezultat = "std::vector<" + rezultat + ">";
+    }
+    if (estePointer) {
+        rezultat += '*';
+    }
+    return rezultat;
 }
 
 void GeneratorCod::genereazaConditie(
@@ -161,6 +202,24 @@ void GeneratorCod::genereazaConditie(
         cod += comparatie->operatie;
         cod += ' ';
         genereazaExpresie(*comparatie->dreapta, cod);
+        return;
+    }
+
+    if (const auto* logica =
+            dynamic_cast<const ExpresieLogica*>(&expresie)) {
+        cod += '(';
+        genereazaExpresie(*logica->stanga, cod);
+        cod += logica->operatie == "si" ? " && " : " || ";
+        genereazaExpresie(*logica->dreapta, cod);
+        cod += ')';
+        return;
+    }
+
+    if (const auto* negare =
+            dynamic_cast<const ExpresieNegare*>(&expresie)) {
+        cod += "(!";
+        genereazaExpresie(*negare->expresie, cod);
+        cod += ')';
         return;
     }
 
@@ -200,6 +259,52 @@ void GeneratorCod::genereazaExpresie(
         return;
     }
 
+    if (const auto* lista =
+            dynamic_cast<const ExpresieLista*>(&expresie)) {
+        cod += '{';
+        for (std::size_t index = 0;
+             index < lista->elemente.size();
+             ++index) {
+            if (index != 0) {
+                cod += ", ";
+            }
+            genereazaExpresie(*lista->elemente[index], cod);
+        }
+        cod += '}';
+        return;
+    }
+
+    if (const auto* indexare =
+            dynamic_cast<const ExpresieIndexare*>(&expresie)) {
+        genereazaExpresie(*indexare->baza, cod);
+        cod += '[';
+        genereazaExpresie(*indexare->index, cod);
+        cod += ']';
+        return;
+    }
+
+    if (const auto* membru =
+            dynamic_cast<const ExpresieMembru*>(&expresie)) {
+        genereazaExpresie(*membru->baza, cod);
+        cod += '.';
+        cod += membru->membru;
+        return;
+    }
+
+    if (const auto* adresa =
+            dynamic_cast<const ExpresieAdresa*>(&expresie)) {
+        cod += '&';
+        genereazaExpresie(*adresa->expresie, cod);
+        return;
+    }
+
+    if (const auto* dereferentiere =
+            dynamic_cast<const ExpresieDereferentiere*>(&expresie)) {
+        cod += '*';
+        genereazaExpresie(*dereferentiere->expresie, cod);
+        return;
+    }
+
     if (const auto* binara =
             dynamic_cast<const ExpresieBinara*>(&expresie)) {
         cod += '(';
@@ -220,6 +325,24 @@ void GeneratorCod::genereazaExpresie(
         cod += comparatie->operatie;
         cod += ' ';
         genereazaExpresie(*comparatie->dreapta, cod);
+        cod += ')';
+        return;
+    }
+
+    if (const auto* logica =
+            dynamic_cast<const ExpresieLogica*>(&expresie)) {
+        cod += '(';
+        genereazaExpresie(*logica->stanga, cod);
+        cod += logica->operatie == "si" ? " && " : " || ";
+        genereazaExpresie(*logica->dreapta, cod);
+        cod += ')';
+        return;
+    }
+
+    if (const auto* negare =
+            dynamic_cast<const ExpresieNegare*>(&expresie)) {
+        cod += "(!";
+        genereazaExpresie(*negare->expresie, cod);
         cod += ')';
         return;
     }

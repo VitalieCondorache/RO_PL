@@ -1,0 +1,3 @@
+functie dublu(intreg x) {
+    returneaza x * 2;
+}

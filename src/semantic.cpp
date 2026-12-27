@@ -83,6 +83,12 @@ void VerificatorSemantic::verificaInstructiune(
         return;
     }
 
+    if (const auto* apel =
+            dynamic_cast<const ApelFunctieInstr*>(&instructiune)) {
+        verificaExpresie(*apel->apel, apel->apel->pozitie);
+        return;
+    }
+
     if (const auto* returneaza = dynamic_cast<const Returneaza*>(
             &instructiune)) {
         const TipData tipValoare =
@@ -229,6 +235,34 @@ TipData VerificatorSemantic::verificaExpresie(
             "comparatia nu este valida pentru tipurile " +
                 numeTip(stanga) + " si " + numeTip(dreapta),
             pozitie);
+        return TipData::Logic;
+    }
+
+    if (const auto* logica =
+            dynamic_cast<const ExpresieLogica*>(&expresie)) {
+        const TipData stanga =
+            verificaExpresie(*logica->stanga, pozitie);
+        const TipData dreapta =
+            verificaExpresie(*logica->dreapta, pozitie);
+        if (stanga == TipData::Logic &&
+            dreapta == TipData::Logic) {
+            return TipData::Logic;
+        }
+        adaugaEroare(
+            "operatorul logic necesita valori logic",
+            pozitie);
+        return TipData::Logic;
+    }
+
+    if (const auto* negare =
+            dynamic_cast<const ExpresieNegare*>(&expresie)) {
+        const TipData tip =
+            verificaExpresie(*negare->expresie, pozitie);
+        if (tip != TipData::Logic) {
+            adaugaEroare(
+                "operatorul nu necesita o valoare logic",
+                pozitie);
+        }
         return TipData::Logic;
     }
 

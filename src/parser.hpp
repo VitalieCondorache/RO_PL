@@ -26,8 +26,12 @@ private:
     std::unique_ptr<Instructiune> parseazaInstructiune(
         bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaDeclarare();
+    std::unique_ptr<Structura> parseazaStructura();
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
+    std::unique_ptr<Instructiune> parseazaApelFunctieInstructiune(
+        std::string nume,
+        Pozitie pozitie);
     std::unique_ptr<Instructiune> parseazaDaca(
         bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaCatTimp(
@@ -37,6 +41,9 @@ private:
     std::vector<std::unique_ptr<Instructiune>> parseazaBloc(
         bool permiteReturneaza = false);
     std::unique_ptr<Expresie> parseazaExpresie();
+    std::unique_ptr<Expresie> parseazaLogica();
+    std::unique_ptr<Expresie> parseazaNegare();
+    std::unique_ptr<Expresie> parseazaComparatie();
     std::unique_ptr<Expresie> parseazaAritmetica();
     std::unique_ptr<Expresie> parseazaTermen();
     std::unique_ptr<Expresie> parseazaFactor();
@@ -44,6 +51,15 @@ private:
         std::string nume,
         Pozitie pozitie);
     TipData parseazaTip();
+    bool parseazaTipDeclarare(
+        TipData& tip,
+        std::string& tipStructura,
+        bool& esteTablou,
+        bool& estePointer);
+    std::unique_ptr<Expresie> parseazaLista(
+        TipToken sfarsit);
+    std::unique_ptr<Expresie> parseazaPostfix(
+        std::unique_ptr<Expresie> expresie);
     bool esteTip() const;
 
     bool asteapta(TipToken tip, const std::string& mesaj);

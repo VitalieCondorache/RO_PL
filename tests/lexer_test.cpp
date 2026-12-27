@@ -111,6 +111,26 @@ void verificaCatTimp() {
     verifica(lexer.erori().empty(), "fara erori pentru cat timp");
 }
 
+void verificaCuvinteAvansateSiComentarii() {
+    Lexer lexer(
+        "structura clasa importa // comentariu\n"
+        "clasa");
+    const std::vector<Token> tokenuri = lexer.analizeaza();
+
+    verifica(tokenuri.size() == 5,
+             "cuvintele avansate sunt tokenizate");
+    verifica(tokenuri[0].tip == TipToken::Structura,
+             "cuvantul structura");
+    verifica(tokenuri[1].tip == TipToken::Clasa,
+             "cuvantul clasa");
+    verifica(tokenuri[2].tip == TipToken::Importa,
+             "cuvantul importa");
+    verifica(tokenuri[3].tip == TipToken::Clasa,
+             "clasa dupa comentariu");
+    verifica(lexer.erori().empty(),
+             "comentariul // nu produce erori");
+}
+
 void verificaFunctieSiApel() {
     Lexer lexer(
         "functie aduna(intreg x, intreg y) { "
@@ -138,7 +158,7 @@ void verificaOperatoriSiErori() {
     Lexer lexer("-*/==!=< <= > >= ! =");
     const std::vector<Token> tokenuri = lexer.analizeaza();
 
-    verifica(tokenuri.size() == 11, "toate operatorii sunt tokenizati");
+    verifica(tokenuri.size() == 12, "toate operatorii sunt tokenizati");
     verifica(tokenuri[0].tip == TipToken::Minus, "operatorul minus");
     verifica(tokenuri[1].tip == TipToken::Inmultire,
              "operatorul inmultire");
@@ -156,10 +176,12 @@ void verificaOperatoriSiErori() {
              "operatorul mai mare");
     verifica(tokenuri[8].tip == TipToken::MaiMareSauEgal,
              "operatorul mai mare sau egal");
-    verifica(tokenuri[9].tip == TipToken::Egal,
-             "egalul dupa semnul !");
-    verifica(lexer.erori().size() == 1,
-             "semnul ! fara egal produce eroare");
+    verifica(tokenuri[9].tip == TipToken::Nu,
+             "operatorul nu");
+    verifica(tokenuri[10].tip == TipToken::Egal,
+             "egalul dupa operatorul nu");
+    verifica(lexer.erori().empty(),
+             "operatorul nu nu produce eroare");
 }
 
 void verificaCaractereLaSfarsit() {
@@ -201,6 +223,7 @@ int main() {
     verificaDacaSiComparatii();
     verificaCatTimp();
     verificaFunctieSiApel();
+    verificaCuvinteAvansateSiComentarii();
     verificaOperatoriSiErori();
     verificaCaractereLaSfarsit();
     verificaEroriText();

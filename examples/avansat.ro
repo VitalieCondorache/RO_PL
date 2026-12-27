@@ -1,0 +1,35 @@
+# exemplu cu toate functiile avansate
+incepe
+    clasa Persoana {
+        text nume;
+        intreg varsta;
+    }
+
+    intreg[] valori = [1, 2, 3];
+    Persoana p = {"Ana", 20};
+    intreg x = 3;
+    intreg* ptr = &x;
+    logic a = adevarat;
+    logic b = fals;
+
+    daca ((a si nu b) sau fals) {
+        afiseaza(valori[1]);
+    }
+
+    afiseaza(p.nume);
+    afiseaza(*ptr);
+
+    functie nimic salut() {
+        afiseaza("Buna");
+    }
+    salut();
+
+    functie intreg fact(intreg n) {
+        daca (n <= 1) {
+            returneaza 1;
+        }
+        returneaza n * fact(n - 1);
+    }
+
+    afiseaza(fact(5));
+sfarsit

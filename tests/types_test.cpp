@@ -101,6 +101,8 @@ void verificaTipuriInvalide() {
         "nr = \"unu\";\n"
         "daca (1) {}\n"
         "cat timp (1) {}\n"
+        "daca (1 si adevarat) {}\n"
+        "daca (nu 1) {}\n"
         "intreg invalid = \"a\" + 1;\n"
         "daca (adevarat < fals) {}\n"
         "functie text gresit() {\n"
@@ -122,7 +124,7 @@ void verificaTipuriInvalide() {
 
     verifica(parser.erori().empty(),
              "parserul tipurilor invalide nu produce erori");
-    verifica(erori.size() == 13,
+    verifica(erori.size() == 15,
              "se raporteaza toate incompatibilitatile de tip");
 }
 

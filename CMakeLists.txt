@@ -103,6 +103,24 @@ target_compile_options(rompp_types_test PRIVATE
 
 add_test(NAME types COMMAND rompp_types_test)
 
+add_executable(rompp_advanced_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/advanced_test.cpp
+)
+
+target_compile_features(rompp_advanced_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_advanced_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME advanced COMMAND rompp_advanced_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -154,4 +172,22 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/tipuri.ro
         "Salut Ana\n5\n14.5\n1"
+)
+
+add_test(
+    NAME integration_importuri
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/importuri.ro
+        6
+)
+
+add_test(
+    NAME integration_avansat
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/avansat.ro
+        "2\nAna\n3\nBuna\n120"
 )
