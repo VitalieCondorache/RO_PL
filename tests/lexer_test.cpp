@@ -177,6 +177,22 @@ void verificaCaractereLaSfarsit() {
              "avanseaza la sfarsit nu produce eroare");
 }
 
+void verificaEroriText() {
+    const std::vector<std::string> surse = {
+        "\"text\n",
+        "\"text\\",
+        "\"text\\q\"",
+        "\"text"
+    };
+
+    for (const std::string& sursa : surse) {
+        Lexer lexer(sursa);
+        lexer.analizeaza();
+        verifica(!lexer.erori().empty(),
+                 "textul invalid produce eroare");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -187,6 +203,7 @@ int main() {
     verificaFunctieSiApel();
     verificaOperatoriSiErori();
     verificaCaractereLaSfarsit();
+    verificaEroriText();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

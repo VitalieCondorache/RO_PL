@@ -23,6 +23,7 @@ private:
     void genereazaSemnatura(
         const Functie& functie,
         std::string& cod) const;
+    std::string numeTipCpp(TipData tip) const;
     void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;

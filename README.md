@@ -110,14 +110,21 @@ Componentele disponibile:
 
 - `incepe` si `sfarsit` — inceputul si sfarsitul programului
 - `intreg` — declararea unei variabile intregi
+- `text` — declararea unui sir de caractere
+- `logic` — declararea unei valori adevarat/fals
+- `real` — declararea unui numar cu virgula
 - `afiseaza(...)` — afisarea unei expresii
 - operatorii `+`, `-`, `*`, `/`
 - `daca (...) { ... }` — executarea unei ramuri cand conditia este adevarata
 - `altfel { ... }` — executarea ramurii alternative
 - `cat timp (...) { ... }` — repetarea instructiunilor cat timp conditia este adevarata
 - `functie nume(intreg x) { ... }` — declararea unei functii cu parametri intregi
+- `functie real nume(real x) { ... }` — declararea unei functii cu tip de returnare
 - `returneaza expresie;` — returnarea rezultatului din functie
 - `nume(...)` — apelul unei functii in cadrul unei expresii
+- literalul `"text"` — sir de caractere
+- literalul `adevarat` sau `fals` — valoare logica
+- numarul `12.50` — valoare reala
 - comparatiile `==`, `!=`, `<`, `<=`, `>`, `>=`
 - parantezele pentru gruparea expresiilor
 - atribuire cu `=`
@@ -163,6 +170,35 @@ Rezultat:
 5
 ```
 
+Exemplu cu tipuri de date:
+
+```text
+incepe
+    text nume = "Ana";
+    logic activ = adevarat;
+    real pret = 12.50;
+    intreg nr = 2;
+    real total = pret + nr;
+
+    functie text salut(text nume) {
+        returneaza "Salut " + nume;
+    }
+
+    daca (activ == adevarat) {
+        afiseaza(salut(nume));
+    }
+
+    afiseaza(total);
+sfarsit
+```
+
+Rezultat:
+
+```text
+Salut Ana
+14.5
+```
+
 ## Teste
 
 Testele acopera toate componentele compilatorului:
@@ -173,6 +209,8 @@ Testele acopera toate componentele compilatorului:
 - generatorul de cod C++, inclusiv ramurile `daca`/`altfel`;
 - bucla `cat timp`;
 - functii simple cu parametri intregi;
+- tipurile `text`, `logic` si `real`;
+- functii cu tipuri de returnare diferite;
 - driver-ul compilatorului;
 - integrarea completa cu `g++`;
 - ramura `altfel` si toate comparatiile.
@@ -238,23 +276,29 @@ RO-PL/
 POC-ul suporta numai:
 
 - variabile intregi
+- variabile text
+- variabile logic
+- variabile real
 - expresii aritmetice
 - expresii de comparatie
 - instructiuni `daca`/`altfel`
 - bucla `cat timp`
 - functii simple cu parametri intregi
+- functii cu parametri si rezultate de tip text, logic sau real
 - atribuire
 - afisarea unei expresii
 
-Nu sunt implementate inca clase, pointeri, sabloane sau tipuri suplimentare.
+Nu sunt implementate inca clase, pointeri, sabloane, tablouri sau alte
+tipuri suplimentare.
 
 ## Evolutie
 
 Urmarile viitoare sunt:
 
 1. inlocuirea backendului C++ cu LLVM IR;
-2. adaugarea tipurilor `text`, `logic` si `real`;
-3. imbunatatirea mesajelor de eroare.
+2. adaugarea operatorilor logici `si`, `sau` si `nu`;
+3. adaugarea tablourilor;
+4. imbunatatirea mesajelor de eroare.
 
 ## Contributii
 

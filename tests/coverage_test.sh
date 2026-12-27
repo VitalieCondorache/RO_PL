@@ -35,6 +35,7 @@ compileaza_test_obiect lexer_test lexer_test
 compileaza_test_obiect parser_test parser_test
 compileaza_test_obiect semantic_test semantic_test
 compileaza_test_obiect codegen_test codegen_test
+compileaza_test_obiect types_test types_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -52,6 +53,11 @@ g++ --coverage \
     "$director/codegen.o" "$director/codegen_test.o" \
     -o "$director/codegen_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/types_test.o" \
+    -o "$director/types_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -61,6 +67,7 @@ g++ --coverage \
 "$director/parser_test"
 "$director/semantic_test"
 "$director/codegen_test"
+"$director/types_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -82,7 +89,15 @@ verifica_acoperire() {
         ')"
 
     printf '%s\n' "$procent"
-    printf '%s\n' "$procent" | grep -q '^Lines executed:100\.00%'
+    if ! printf '%s\n' "$procent" |
+         grep -q '^Lines executed:100\.00%'; then
+        awk '/#####:/ {
+            split($0, a, ":");
+            gsub(/^[ ]+/, "", a[2]);
+            print a[2]
+        }' "$director/$sursa.cpp.gcov"
+        return 1
+    fi
 }
 
 verifica_acoperire lexer

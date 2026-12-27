@@ -41,7 +41,7 @@ const std::vector<EroareSintaxa>& Parser::erori() const {
 
 std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
     const bool permiteReturneaza) {
-    if (este(TipToken::Intreg)) {
+    if (esteTip()) {
         return parseazaDeclarare();
     }
     if (este(TipToken::Identificator)) {
@@ -74,7 +74,7 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaDeclarare() {
-    avanseaza();
+    const TipData tip = parseazaTip();
 
     if (!este(TipToken::Identificator)) {
         adaugaEroare("se astepta un nume de variabila");
@@ -99,7 +99,7 @@ std::unique_ptr<Instructiune> Parser::parseazaDeclarare() {
     }
 
     return std::make_unique<Declarare>(
-        nume, std::move(valoare), pozitieNume);
+        tip, nume, std::move(valoare), pozitieNume);
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaAtribuire() {
@@ -220,6 +220,11 @@ std::unique_ptr<Functie> Parser::parseazaFunctie() {
         curent().linie, curent().coloana};
     avanseaza();
 
+    TipData tipReturn = TipData::Intreg;
+    if (esteTip()) {
+        tipReturn = parseazaTip();
+    }
+
     if (!este(TipToken::Identificator)) {
         adaugaEroare("se astepta numele functiei");
         sincronizeaza();
@@ -236,11 +241,12 @@ std::unique_ptr<Functie> Parser::parseazaFunctie() {
     std::vector<Parametru> parametri;
     if (!este(TipToken::ParantezaDreapta)) {
         while (true) {
-            if (!asteapta(TipToken::Intreg,
-                          "se astepta 'intreg' pentru parametru")) {
+            if (!esteTip()) {
+                adaugaEroare("se astepta tipul parametrului");
                 sincronizeaza();
                 break;
             }
+            const TipData tipParametru = parseazaTip();
             if (!este(TipToken::Identificator)) {
                 adaugaEroare("se astepta numele parametrului");
                 sincronizeaza();
@@ -248,6 +254,7 @@ std::unique_ptr<Functie> Parser::parseazaFunctie() {
             }
             const Token& tokenParametru = curent();
             parametri.emplace_back(
+                tipParametru,
                 avanseaza().text,
                 Pozitie{tokenParametru.linie, tokenParametru.coloana});
 
@@ -266,7 +273,11 @@ std::unique_ptr<Functie> Parser::parseazaFunctie() {
 
     auto corp = parseazaBloc(true);
     return std::make_unique<Functie>(
-        nume, std::move(parametri), std::move(corp), pozitie);
+        nume,
+        tipReturn,
+        std::move(parametri),
+        std::move(corp),
+        pozitie);
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaReturneaza() {
@@ -365,6 +376,22 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
         return std::make_unique<ExpresieNumar>(valoare);
     }
 
+    if (este(TipToken::NumarReal)) {
+        const std::string text = avanseaza().text;
+        return std::make_unique<ExpresieNumarReal>(
+            std::stod(text), text);
+    }
+
+    if (este(TipToken::TextLiteral)) {
+        return std::make_unique<ExpresieText>(avanseaza().text);
+    }
+
+    if (este(TipToken::Adevarat) || este(TipToken::Fals)) {
+        const bool valoare = este(TipToken::Adevarat);
+        avanseaza();
+        return std::make_unique<ExpresieLogic>(valoare);
+    }
+
     if (este(TipToken::Identificator)) {
         const Token& token = curent();
         const Pozitie pozitie{token.linie, token.coloana};
@@ -429,6 +456,29 @@ bool Parser::este(TipToken tip) const {
     return curent().tip == tip;
 }
 
+TipData Parser::parseazaTip() {
+    const TipToken tip = curent().tip;
+    avanseaza();
+
+    switch (tip) {
+        case TipToken::Text:
+            return TipData::Text;
+        case TipToken::Logic:
+            return TipData::Logic;
+        case TipToken::Real:
+            return TipData::Real;
+        default:
+            return TipData::Intreg;
+    }
+}
+
+bool Parser::esteTip() const {
+    return este(TipToken::Intreg) ||
+           este(TipToken::Text) ||
+           este(TipToken::Logic) ||
+           este(TipToken::Real);
+}
+
 bool Parser::esteSfarsit() const {
     return este(TipToken::SfarsitFisier);
 }
@@ -458,6 +508,9 @@ void Parser::sincronizeaza() {
             return;
         }
         if (curent().tip == TipToken::Intreg ||
+            curent().tip == TipToken::Text ||
+            curent().tip == TipToken::Logic ||
+            curent().tip == TipToken::Real ||
             curent().tip == TipToken::Identificator ||
             curent().tip == TipToken::Afiseaza ||
             curent().tip == TipToken::Daca ||

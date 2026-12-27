@@ -1,10 +1,12 @@
 #include "codegen.hpp"
 
 std::string GeneratorCod::genereaza(const Program& program) const {
-    std::string cod = "#include <iostream>\n\n";
+    std::string cod =
+        "#include <iostream>\n"
+        "#include <string>\n\n";
 
     for (const auto& functie : program.functii) {
-        cod += "int ";
+        cod += numeTipCpp(functie->tipReturn) + ' ';
         genereazaSemnatura(*functie, cod);
         cod += ";\n";
     }
@@ -35,7 +37,8 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* declarare =
             dynamic_cast<const Declarare*>(&instructiune)) {
-        cod += indent + "int " + declarare->nume + " = ";
+        cod += indent + numeTipCpp(declarare->tip) +
+               ' ' + declarare->nume + " = ";
         genereazaExpresie(*declarare->valoare, cod);
         cod += ";\n";
         return;
@@ -107,7 +110,7 @@ void GeneratorCod::genereazaInstructiune(
 void GeneratorCod::genereazaFunctie(
     const Functie& functie,
     std::string& cod) const {
-    cod += "int ";
+    cod += numeTipCpp(functie.tipReturn) + ' ';
     genereazaSemnatura(functie, cod);
     cod += " {\n";
 
@@ -128,9 +131,24 @@ void GeneratorCod::genereazaSemnatura(
         if (index != 0) {
             cod += ", ";
         }
-        cod += "int " + functie.parametri[index].nume;
+        cod += numeTipCpp(functie.parametri[index].tip) +
+               ' ' + functie.parametri[index].nume;
     }
+
     cod += ')';
+}
+
+std::string GeneratorCod::numeTipCpp(const TipData tip) const {
+    switch (tip) {
+        case TipData::Text:
+            return "std::string";
+        case TipData::Logic:
+            return "bool";
+        case TipData::Real:
+            return "double";
+        default:
+            return "int";
+    }
 }
 
 void GeneratorCod::genereazaConditie(
@@ -161,6 +179,24 @@ void GeneratorCod::genereazaExpresie(
     if (const auto* variabila =
             dynamic_cast<const ExpresieVariabila*>(&expresie)) {
         cod += variabila->nume;
+        return;
+    }
+
+    if (const auto* real =
+            dynamic_cast<const ExpresieNumarReal*>(&expresie)) {
+        cod += real->text;
+        return;
+    }
+
+    if (const auto* text =
+            dynamic_cast<const ExpresieText*>(&expresie)) {
+        cod += '"' + text->valoare + '"';
+        return;
+    }
+
+    if (const auto* logic =
+            dynamic_cast<const ExpresieLogic*>(&expresie)) {
+        cod += logic->valoare ? "true" : "false";
         return;
     }
 

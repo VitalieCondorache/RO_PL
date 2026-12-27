@@ -85,6 +85,24 @@ target_compile_options(rompp_codegen_test PRIVATE
 
 add_test(NAME codegen COMMAND rompp_codegen_test)
 
+add_executable(rompp_types_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/types_test.cpp
+)
+
+target_compile_features(rompp_types_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_types_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME types COMMAND rompp_types_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -127,4 +145,13 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/functie.ro
         5
+)
+
+add_test(
+    NAME integration_tipuri
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/tipuri.ro
+        "Salut Ana\n5\n14.5\n1"
 )

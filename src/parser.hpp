@@ -43,6 +43,8 @@ private:
     std::unique_ptr<Expresie> parseazaApelFunctie(
         std::string nume,
         Pozitie pozitie);
+    TipData parseazaTip();
+    bool esteTip() const;
 
     bool asteapta(TipToken tip, const std::string& mesaj);
     bool este(TipToken tip) const;
