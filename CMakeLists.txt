@@ -91,4 +91,22 @@ add_test(
         ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/salut.ro
+        7
+)
+
+add_test(
+    NAME driver
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/driver_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/salut.ro
+)
+
+add_test(
+    NAME integration_daca
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/daca.ro
+        5
 )

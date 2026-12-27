@@ -4,6 +4,12 @@
 #include <string>
 #include <vector>
 
+struct LexerTestAccess {
+    static void avanseaza(Lexer& lexer) {
+        lexer.avanseaza();
+    }
+};
+
 namespace {
 
 int esecur = 0;
@@ -69,11 +75,77 @@ void verificaPozitiiSiErori() {
     verifica(lexer.erori()[0].coloana == 3, "coloana erorii");
 }
 
+void verificaDacaSiComparatii() {
+    Lexer lexer("daca (x >= 0) { } altfel { }");
+    const std::vector<Token> tokenuri = lexer.analizeaza();
+
+    verifica(tokenuri.size() == 12, "tokenurile pentru daca");
+    verifica(tokenuri[0].tip == TipToken::Daca, "cuvantul daca");
+    verifica(tokenuri[1].tip == TipToken::ParantezaStanga,
+             "paranteza din daca");
+    verifica(tokenuri[3].tip == TipToken::MaiMareSauEgal,
+             "operatorul mai mare sau egal");
+    verifica(tokenuri[3].text == ">=", "textul operatorului");
+    verifica(tokenuri[6].tip == TipToken::AccoladaStanga,
+             "accolada stanga");
+    verifica(tokenuri[7].tip == TipToken::AccoladaDreapta,
+             "accolada dreapta");
+    verifica(tokenuri[8].tip == TipToken::AltFel,
+             "cuvantul altfel");
+    verifica(lexer.erori().empty(), "fara erori pentru daca");
+}
+
+void verificaOperatoriSiErori() {
+    Lexer lexer("-*/==!=< <= > >= ! =");
+    const std::vector<Token> tokenuri = lexer.analizeaza();
+
+    verifica(tokenuri.size() == 11, "toate operatorii sunt tokenizati");
+    verifica(tokenuri[0].tip == TipToken::Minus, "operatorul minus");
+    verifica(tokenuri[1].tip == TipToken::Inmultire,
+             "operatorul inmultire");
+    verifica(tokenuri[2].tip == TipToken::Impartire,
+             "operatorul impartire");
+    verifica(tokenuri[3].tip == TipToken::EgalEgal,
+             "operatorul egal egal");
+    verifica(tokenuri[4].tip == TipToken::Diferit,
+             "operatorul diferit");
+    verifica(tokenuri[5].tip == TipToken::MaiMic,
+             "operatorul mai mic");
+    verifica(tokenuri[6].tip == TipToken::MaiMicSauEgal,
+             "operatorul mai mic sau egal");
+    verifica(tokenuri[7].tip == TipToken::MaiMare,
+             "operatorul mai mare");
+    verifica(tokenuri[8].tip == TipToken::MaiMareSauEgal,
+             "operatorul mai mare sau egal");
+    verifica(tokenuri[9].tip == TipToken::Egal,
+             "egalul dupa semnul !");
+    verifica(lexer.erori().size() == 1,
+             "semnul ! fara egal produce eroare");
+}
+
+void verificaCaractereLaSfarsit() {
+    Lexer egalLaSfarsit("=");
+    const std::vector<Token> tokenuri = egalLaSfarsit.analizeaza();
+
+    verifica(tokenuri.size() == 2,
+             "egalul de la sfarsit este tokenizat");
+    verifica(tokenuri[0].tip == TipToken::Egal,
+             "egalul de la sfarsit este egal simplu");
+
+    Lexer lexerGol("");
+    LexerTestAccess::avanseaza(lexerGol);
+    verifica(lexerGol.erori().empty(),
+             "avanseaza la sfarsit nu produce eroare");
+}
+
 } // namespace
 
 int main() {
     verificaTokenuri();
     verificaPozitiiSiErori();
+    verificaDacaSiComparatii();
+    verificaOperatoriSiErori();
+    verificaCaractereLaSfarsit();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

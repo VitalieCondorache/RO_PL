@@ -1,0 +1,8 @@
+incepe
+    intreg x = 5;
+    daca (x > 0) {
+        afiseaza(x);
+    } altfel {
+        afiseaza(0);
+    }
+sfarsit

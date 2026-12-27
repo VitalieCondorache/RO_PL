@@ -42,6 +42,20 @@ struct ExpresieBinara : Expresie {
     std::unique_ptr<Expresie> dreapta;
 };
 
+struct ExpresieComparatie : Expresie {
+    ExpresieComparatie(
+        std::string operatie,
+        std::unique_ptr<Expresie> stanga,
+        std::unique_ptr<Expresie> dreapta)
+        : operatie(std::move(operatie)),
+          stanga(std::move(stanga)),
+          dreapta(std::move(dreapta)) {}
+
+    std::string operatie;
+    std::unique_ptr<Expresie> stanga;
+    std::unique_ptr<Expresie> dreapta;
+};
+
 struct ExpresieNecunoscuta : Expresie {};
 
 struct Instructiune {
@@ -81,6 +95,26 @@ struct Afisare : Instructiune {
         : expresie(std::move(expresie)), pozitie(pozitie) {}
 
     std::unique_ptr<Expresie> expresie;
+    Pozitie pozitie;
+};
+
+struct Daca : Instructiune {
+    Daca(
+        std::unique_ptr<Expresie> conditie,
+        std::vector<std::unique_ptr<Instructiune>> atunci,
+        std::vector<std::unique_ptr<Instructiune>> altfel,
+        bool areAltFel,
+        Pozitie pozitie)
+        : conditie(std::move(conditie)),
+          atunci(std::move(atunci)),
+          altfel(std::move(altfel)),
+          areAltFel(areAltFel),
+          pozitie(pozitie) {}
+
+    std::unique_ptr<Expresie> conditie;
+    std::vector<std::unique_ptr<Instructiune>> atunci;
+    std::vector<std::unique_ptr<Instructiune>> altfel;
+    bool areAltFel;
     Pozitie pozitie;
 };
 

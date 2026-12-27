@@ -42,8 +42,12 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune() {
     if (este(TipToken::Afiseaza)) {
         return parseazaAfisare();
     }
+    if (este(TipToken::Daca)) {
+        return parseazaDaca();
+    }
 
     adaugaEroare("se astepta o instructiune");
+    avanseaza();
     sincronizeaza();
     return nullptr;
 }
@@ -126,7 +130,86 @@ std::unique_ptr<Instructiune> Parser::parseazaAfisare() {
     return std::make_unique<Afisare>(std::move(expresie), pozitie);
 }
 
+std::unique_ptr<Instructiune> Parser::parseazaDaca() {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    avanseaza();
+
+    if (!asteapta(TipToken::ParantezaStanga,
+                  "se astepta '(' dupa 'daca'")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    auto conditie = parseazaExpresie();
+
+    if (!asteapta(TipToken::ParantezaDreapta,
+                  "se astepta ')' dupa conditie")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    auto atunci = parseazaBloc();
+    bool areAltFel = false;
+    std::vector<std::unique_ptr<Instructiune>> altfel;
+
+    if (este(TipToken::AltFel)) {
+        areAltFel = true;
+        avanseaza();
+        altfel = parseazaBloc();
+    }
+
+    return std::make_unique<Daca>(
+        std::move(conditie),
+        std::move(atunci),
+        std::move(altfel),
+        areAltFel,
+        pozitie);
+}
+
+std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc() {
+    std::vector<std::unique_ptr<Instructiune>> instructiuni;
+
+    if (!asteapta(TipToken::AccoladaStanga,
+                  "se astepta '{' pentru inceputul blocului")) {
+        sincronizeaza();
+        return instructiuni;
+    }
+
+    while (!este(TipToken::AccoladaDreapta) && !esteSfarsit()) {
+        auto instructiune = parseazaInstructiune();
+        if (instructiune != nullptr) {
+            instructiuni.push_back(std::move(instructiune));
+        }
+    }
+
+    if (!asteapta(TipToken::AccoladaDreapta,
+                  "se astepta '}' pentru sfarsitul blocului")) {
+        sincronizeaza();
+    }
+
+    return instructiuni;
+}
+
 std::unique_ptr<Expresie> Parser::parseazaExpresie() {
+    auto stanga = parseazaAritmetica();
+
+    if (este(TipToken::EgalEgal) ||
+        este(TipToken::Diferit) ||
+        este(TipToken::MaiMic) ||
+        este(TipToken::MaiMicSauEgal) ||
+        este(TipToken::MaiMare) ||
+        este(TipToken::MaiMareSauEgal)) {
+        const std::string operatie = avanseaza().text;
+        auto dreapta = parseazaAritmetica();
+        return std::make_unique<ExpresieComparatie>(
+            operatie, std::move(stanga), std::move(dreapta));
+    }
+
+    return stanga;
+}
+
+std::unique_ptr<Expresie> Parser::parseazaAritmetica() {
     auto stanga = parseazaTermen();
 
     while (este(TipToken::Plus) || este(TipToken::Minus)) {
@@ -203,9 +286,11 @@ const Token& Parser::curent() const {
 }
 
 const Token& Parser::avanseaza() {
-    if (!esteSfarsit()) {
-        ++pozitie_;
+    if (esteSfarsit()) {
+        return curent();
     }
+
+    ++pozitie_;
     return tokenuri_[pozitie_ - 1];
 }
 
@@ -223,6 +308,9 @@ void Parser::sincronizeaza() {
         if (curent().tip == TipToken::Intreg ||
             curent().tip == TipToken::Identificator ||
             curent().tip == TipToken::Afiseaza ||
+            curent().tip == TipToken::Daca ||
+            curent().tip == TipToken::AltFel ||
+            curent().tip == TipToken::AccoladaDreapta ||
             curent().tip == TipToken::Sfarsit) {
             return;
         }

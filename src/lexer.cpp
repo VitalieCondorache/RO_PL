@@ -28,6 +28,12 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "afiseaza") {
         return TipToken::Afiseaza;
     }
+    if (text == "daca") {
+        return TipToken::Daca;
+    }
+    if (text == "altfel") {
+        return TipToken::AltFel;
+    }
     return TipToken::Identificator;
 }
 
@@ -87,8 +93,44 @@ std::vector<Token> Lexer::analizeaza() {
                 adaugaToken(TipToken::Impartire, "/");
                 break;
             case '=':
-                avanseaza();
-                adaugaToken(TipToken::Egal, "=");
+                if (caracterUrmat() == '=') {
+                    avanseaza();
+                    avanseaza();
+                    adaugaToken(TipToken::EgalEgal, "==");
+                } else {
+                    avanseaza();
+                    adaugaToken(TipToken::Egal, "=");
+                }
+                break;
+            case '!':
+                if (caracterUrmat() == '=') {
+                    avanseaza();
+                    avanseaza();
+                    adaugaToken(TipToken::Diferit, "!=");
+                } else {
+                    adaugaEroare("se astepta '=' dupa '!'");
+                    avanseaza();
+                }
+                break;
+            case '<':
+                if (caracterUrmat() == '=') {
+                    avanseaza();
+                    avanseaza();
+                    adaugaToken(TipToken::MaiMicSauEgal, "<=");
+                } else {
+                    avanseaza();
+                    adaugaToken(TipToken::MaiMic, "<");
+                }
+                break;
+            case '>':
+                if (caracterUrmat() == '=') {
+                    avanseaza();
+                    avanseaza();
+                    adaugaToken(TipToken::MaiMareSauEgal, ">=");
+                } else {
+                    avanseaza();
+                    adaugaToken(TipToken::MaiMare, ">");
+                }
                 break;
             case '(':
                 avanseaza();
@@ -97,6 +139,14 @@ std::vector<Token> Lexer::analizeaza() {
             case ')':
                 avanseaza();
                 adaugaToken(TipToken::ParantezaDreapta, ")");
+                break;
+            case '{':
+                avanseaza();
+                adaugaToken(TipToken::AccoladaStanga, "{");
+                break;
+            case '}':
+                avanseaza();
+                adaugaToken(TipToken::AccoladaDreapta, "}");
                 break;
             case ';':
                 avanseaza();
@@ -110,8 +160,7 @@ std::vector<Token> Lexer::analizeaza() {
     }
 
     adaugaToken(TipToken::SfarsitFisier, "");
-    return tokenuri_;
-}
+    return tokenuri_; }
 
 const std::vector<EroareLexical>& Lexer::erori() const {
     return erori_;
@@ -133,6 +182,13 @@ bool Lexer::esteSfarsit() const {
 
 char Lexer::caracterCurent() const {
     return sursa_[pozitie_];
+}
+
+char Lexer::caracterUrmat() const {
+    if (pozitie_ + 1 >= sursa_.size()) {
+        return '\0';
+    }
+    return sursa_[pozitie_ + 1];
 }
 
 void Lexer::avanseaza() {

@@ -40,10 +40,50 @@ void verificaCodGenerat() {
     verifica(cod == asteptat, "codul C++ este exact");
 }
 
+void verificaCodDaca() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 5;\n"
+        "daca (x > 0) {\n"
+        "    afiseaza(x);\n"
+        "} altfel {\n"
+        "    afiseaza(0);\n"
+        "}\n"
+        "daca (x) {\n"
+        "    afiseaza(1);\n"
+        "}\n"
+        "afiseaza(x > 0);\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    GeneratorCod generator;
+    const std::string cod = generator.genereaza(program);
+
+    const std::string asteptat =
+        "#include <iostream>\n\n"
+        "int main() {\n"
+        "    int x = 5;\n"
+        "    if (x > 0) {\n"
+        "        std::cout << x << '\\n';\n"
+        "    } else {\n"
+        "        std::cout << 0 << '\\n';\n"
+        "    }\n"
+        "    if (x) {\n"
+        "        std::cout << 1 << '\\n';\n"
+        "    }\n"
+        "    std::cout << (x > 0) << '\\n';\n"
+        "    return 0;\n}\n";
+
+    verifica(parser.erori().empty(), "parserul daca nu produce erori");
+    verifica(cod == asteptat, "codul daca este exact");
+}
+
 } // namespace
 
 int main() {
     verificaCodGenerat();
+    verificaCodDaca();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

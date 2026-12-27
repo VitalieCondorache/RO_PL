@@ -6,6 +6,10 @@ pentru incepatori, cu instructiuni in limba romana si sintaxa ASCII.
 Primul POC transforma codul sursa in cod C++, il compileaza cu `g++` si
 creeaza un executabil nativ.
 
+Limbajul este conceput pentru incepatori: sintaxa este simpla, cuvintele
+cheie sunt in romana, iar toate acestea sunt scrise exclusiv cu caractere
+ASCII.
+
 ## Cum functioneaza
 
 ```text
@@ -94,8 +98,11 @@ Exemplu:
 ```text
 incepe
     intreg x = 5;
-    x = x + 2;
-    afiseaza((x + 3) * 4);
+    daca (x > 0) {
+        afiseaza(x);
+    } altfel {
+        afiseaza(0);
+    }
 sfarsit
 ```
 
@@ -105,6 +112,9 @@ Componentele disponibile:
 - `intreg` — declararea unei variabile intregi
 - `afiseaza(...)` — afisarea unei expresii
 - operatorii `+`, `-`, `*`, `/`
+- `daca (...) { ... }` — executarea unei ramuri cand conditia este adevarata
+- `altfel { ... }` — executarea ramurii alternative
+- comparatiile `==`, `!=`, `<`, `<=`, `>`, `>=`
 - parantezele pentru gruparea expresiilor
 - atribuire cu `=`
 
@@ -113,13 +123,15 @@ identificatorii nu contin diacritice.
 
 ## Teste
 
-Testele acopera:
+Testele acopera toate componentele compilatorului:
 
-- lexerul
-- parserul
-- verificarea semantica
-- generatorul de cod C++
-- integrarea completa
+- lexerul, inclusiv toate operatorii si erorile lexicale;
+- parserul, inclusiv erorile de sintaxa si recuperarea dupa erori;
+- verificarea semantica, inclusiv scopurile variabilelor;
+- generatorul de cod C++, inclusiv ramurile `daca`/`altfel`;
+- driver-ul compilatorului;
+- integrarea completa cu `g++`;
+- ramura `altfel` si toate comparatiile.
 
 Cu CMake:
 
@@ -127,15 +139,38 @@ Cu CMake:
 ctest --test-dir build --output-on-failure
 ```
 
+Pentru verificarea acoperirii de linii:
+
+```bash
+sh tests/coverage_test.sh
+```
+
+Scriptul confirma 100% acoperire pentru `lexer.cpp`, `parser.cpp`,
+`semantic.cpp`, `codegen.cpp` si `main.cpp`.
+
+Pentru testarea cu sanitizatoare:
+
+```bash
+g++ -std=c++17 -O1 -g \
+    -fsanitize=address,undefined -fno-omit-frame-pointer \
+    src/main.cpp src/lexer.cpp src/parser.cpp \
+    src/semantic.cpp src/codegen.cpp \
+    -o build-direct/rompp_san
+```
+
+Testele de driver acopera argumentele incorecte, fisierele lipsa,
+erorile lexicale, sintactice si semantice, apelul `g++` si cai cu
+apostrof.
+
 ## Structura proiectului
 
 ```text
 RO-PL/
 |-- CMakeLists.txt
 |-- README.md
-|-- PLAN.md
 |-- examples/
-|   `-- salut.ro
+|   |-- salut.ro
+|   `-- daca.ro
 |-- src/
 |   |-- main.cpp
 |   |-- lexer.cpp
@@ -144,7 +179,12 @@ RO-PL/
 |   |-- codegen.cpp
 |   `-- ...
 `-- tests/
-    `-- ...
+    |-- lexer_test.cpp
+    |-- parser_test.cpp
+    |-- semantic_test.cpp
+    |-- codegen_test.cpp
+    |-- driver_test.sh
+    `-- coverage_test.sh
 ```
 
 ## Limitari actuale
@@ -153,24 +193,23 @@ POC-ul suporta numai:
 
 - variabile intregi
 - expresii aritmetice
+- expresii de comparatie
+- instructiuni `daca`/`altfel`
 - atribuire
 - afisarea unei expresii
 
-Nu sunt implementate inca functii, instructiuni conditionale, bucle,
-clase, pointeri, sabloane sau tipuri suplimentare.
+Nu sunt implementate inca functii, bucle, clase, pointeri, sabloane sau
+tipuri suplimentare.
 
 ## Evolutie
-
-Planul complet este in [PLAN.md](PLAN.md).
 
 Urmarile viitoare sunt:
 
 1. inlocuirea backendului C++ cu LLVM IR;
-2. adaugarea instructiunilor `daca`/`altfel`;
-3. adaugarea buclei `cat timp`;
-4. adaugarea functiilor;
-5. adaugarea tipurilor `text`, `logic` si `real`;
-6. imbunatatirea mesajelor de eroare.
+2. adaugarea buclei `cat timp`;
+3. adaugarea functiilor;
+4. adaugarea tipurilor `text`, `logic` si `real`;
+5. imbunatatirea mesajelor de eroare.
 
 ## Contributii
 
