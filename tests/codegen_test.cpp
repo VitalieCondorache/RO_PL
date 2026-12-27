@@ -29,7 +29,8 @@ void verificaCodGenerat() {
     const std::string cod = generator.genereaza(program);
 
     const std::string asteptat =
-        "#include <iostream>\n\n"
+        "#include <iostream>\n"
+        "#include <string>\n\n"
         "int main() {\n"
         "    int x = 5;\n"
         "    x = (x + 2);\n"
@@ -61,7 +62,8 @@ void verificaCodDaca() {
     const std::string cod = generator.genereaza(program);
 
     const std::string asteptat =
-        "#include <iostream>\n\n"
+        "#include <iostream>\n"
+        "#include <string>\n\n"
         "int main() {\n"
         "    int x = 5;\n"
         "    if (x > 0) {\n"
@@ -95,7 +97,8 @@ void verificaCodCatTimp() {
     const std::string cod = generator.genereaza(program);
 
     const std::string asteptat =
-        "#include <iostream>\n\n"
+        "#include <iostream>\n"
+        "#include <string>\n\n"
         "int main() {\n"
         "    int x = 0;\n"
         "    while (x < 3) {\n"
@@ -124,7 +127,8 @@ void verificaCodFunctie() {
     const std::string cod = generator.genereaza(program);
 
     const std::string asteptat =
-        "#include <iostream>\n\n"
+        "#include <iostream>\n"
+        "#include <string>\n\n"
         "int aduna(int x, int y);\n\n"
         "int aduna(int x, int y) {\n"
         "    return (x + y);\n"

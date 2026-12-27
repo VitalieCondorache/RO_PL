@@ -11,6 +11,13 @@ struct Pozitie {
     std::size_t coloana;
 };
 
+enum class TipData {
+    Intreg,
+    Text,
+    Logic,
+    Real
+};
+
 struct Expresie {
     virtual ~Expresie() = default;
 };
@@ -19,6 +26,27 @@ struct ExpresieNumar : Expresie {
     explicit ExpresieNumar(int valoare) : valoare(valoare) {}
 
     int valoare;
+};
+
+struct ExpresieNumarReal : Expresie {
+    ExpresieNumarReal(double valoare, std::string text)
+        : valoare(valoare), text(std::move(text)) {}
+
+    double valoare;
+    std::string text;
+};
+
+struct ExpresieText : Expresie {
+    explicit ExpresieText(std::string valoare)
+        : valoare(std::move(valoare)) {}
+
+    std::string valoare;
+};
+
+struct ExpresieLogic : Expresie {
+    explicit ExpresieLogic(bool valoare) : valoare(valoare) {}
+
+    bool valoare;
 };
 
 struct ExpresieVariabila : Expresie {
@@ -79,13 +107,16 @@ struct Instructiune {
 
 struct Declarare : Instructiune {
     Declarare(
+        TipData tip,
         std::string nume,
         std::unique_ptr<Expresie> valoare,
         Pozitie pozitie)
-        : nume(std::move(nume)),
+        : tip(tip),
+          nume(std::move(nume)),
           valoare(std::move(valoare)),
           pozitie(pozitie) {}
 
+    TipData tip;
     std::string nume;
     std::unique_ptr<Expresie> valoare;
     Pozitie pozitie;
@@ -156,9 +187,15 @@ struct Returneaza : Instructiune {
 };
 
 struct Parametru {
-    Parametru(std::string nume, Pozitie pozitie)
-        : nume(std::move(nume)), pozitie(pozitie) {}
+    Parametru(
+        TipData tip,
+        std::string nume,
+        Pozitie pozitie)
+        : tip(tip),
+          nume(std::move(nume)),
+          pozitie(pozitie) {}
 
+    TipData tip;
     std::string nume;
     Pozitie pozitie;
 };
@@ -166,15 +203,18 @@ struct Parametru {
 struct Functie : Instructiune {
     Functie(
         std::string nume,
+        TipData tipReturn,
         std::vector<Parametru> parametri,
         std::vector<std::unique_ptr<Instructiune>> corp,
         Pozitie pozitie)
         : nume(std::move(nume)),
+          tipReturn(tipReturn),
           parametri(std::move(parametri)),
           corp(std::move(corp)),
           pozitie(pozitie) {}
 
     std::string nume;
+    TipData tipReturn;
     std::vector<Parametru> parametri;
     std::vector<std::unique_ptr<Instructiune>> corp;
     Pozitie pozitie;

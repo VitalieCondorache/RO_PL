@@ -25,6 +25,15 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "intreg") {
         return TipToken::Intreg;
     }
+    if (text == "text") {
+        return TipToken::Text;
+    }
+    if (text == "logic") {
+        return TipToken::Logic;
+    }
+    if (text == "real") {
+        return TipToken::Real;
+    }
     if (text == "afiseaza") {
         return TipToken::Afiseaza;
     }
@@ -45,6 +54,12 @@ TipToken tipCuvantCheie(const std::string& text) {
     }
     if (text == "returneaza") {
         return TipToken::Returneaza;
+    }
+    if (text == "adevarat") {
+        return TipToken::Adevarat;
+    }
+    if (text == "fals") {
+        return TipToken::Fals;
     }
     return TipToken::Identificator;
 }
@@ -76,14 +91,36 @@ std::vector<Token> Lexer::analizeaza() {
 
         if (std::isdigit(static_cast<unsigned char>(caracter)) != 0) {
             const std::size_t inceput = pozitie_;
+            bool esteReal = false;
             while (!esteSfarsit() &&
                    std::isdigit(static_cast<unsigned char>(
                        caracterCurent())) != 0) {
                 avanseaza();
             }
+
+            if (!esteSfarsit() && caracterCurent() == '.' &&
+                pozitie_ + 1 < sursa_.size() &&
+                std::isdigit(static_cast<unsigned char>(
+                    sursa_[pozitie_ + 1])) != 0) {
+                esteReal = true;
+                avanseaza();
+                while (!esteSfarsit() &&
+                       std::isdigit(static_cast<unsigned char>(
+                           caracterCurent())) != 0) {
+                    avanseaza();
+                }
+            }
+
             adaugaToken(
-                TipToken::Numar,
+                esteReal ? TipToken::NumarReal : TipToken::Numar,
                 std::string(sursa_.substr(inceput, pozitie_ - inceput)));
+            continue;
+        }
+
+        if (caracter == '"') {
+            if (!analizeazaText()) {
+                continue;
+            }
             continue;
         }
 
@@ -190,6 +227,54 @@ void Lexer::adaugaToken(TipToken tip, std::string text) {
 
 void Lexer::adaugaEroare(std::string mesaj) {
     erori_.push_back(EroareLexical{std::move(mesaj), linie_, coloana_});
+}
+
+bool Lexer::analizeazaText() {
+    const std::size_t coloanaInceput = coloana_;
+    avanseaza();
+    std::string text;
+
+    while (!esteSfarsit() && caracterCurent() != '"') {
+        if (caracterCurent() == '\n') {
+            adaugaEroare("textul nu poate sa continue pe linia urmatoare");
+            return false;
+        }
+
+        if (caracterCurent() == '\\') {
+            avanseaza();
+            if (esteSfarsit()) {
+                adaugaEroare("textul se termina dupa '\\'");
+                return false;
+            }
+            const char escape = caracterCurent();
+            if (escape != '"' && escape != '\\' &&
+                escape != 'n' && escape != 't') {
+                adaugaEroare("secventa de escape necunoscuta");
+                avanseaza();
+                return false;
+            }
+            text += '\\';
+            text += escape;
+            avanseaza();
+            continue;
+        }
+
+        text += caracterCurent();
+        avanseaza();
+    }
+
+    if (esteSfarsit()) {
+        adaugaEroare("lipseste '\"' la sfarsitul textului");
+        return false;
+    }
+
+    avanseaza();
+    tokenuri_.push_back(
+        Token{TipToken::TextLiteral,
+               std::move(text),
+               linie_,
+               coloanaInceput});
+    return true;
 }
 
 bool Lexer::esteSfarsit() const {

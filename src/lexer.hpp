@@ -9,6 +9,9 @@ enum class TipToken {
     Incepe,
     Sfarsit,
     Intreg,
+    Text,
+    Logic,
+    Real,
     Afiseaza,
     Daca,
     AltFel,
@@ -18,6 +21,10 @@ enum class TipToken {
     Returneaza,
     Identificator,
     Numar,
+    NumarReal,
+    TextLiteral,
+    Adevarat,
+    Fals,
     Plus,
     Minus,
     Inmultire,
@@ -64,6 +71,7 @@ public:
 private:
     void adaugaToken(TipToken tip, std::string text);
     void adaugaEroare(std::string mesaj);
+    bool analizeazaText();
     bool esteSfarsit() const;
     char caracterCurent() const;
     char caracterUrmat() const;

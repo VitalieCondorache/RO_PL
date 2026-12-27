@@ -1,0 +1,30 @@
+incepe
+    text nume = "Ana";
+    logic activ = adevarat;
+    real pret = 12.50;
+    intreg nr = 2;
+    real total = pret + nr;
+
+    functie text salut(text nume) {
+        returneaza "Salut " + nume;
+    }
+
+    functie logic pozitiv(real x) {
+        returneaza x > 0;
+    }
+
+    functie real dublu(real x) {
+        returneaza x * 2;
+    }
+
+    daca (activ == adevarat) {
+        afiseaza(salut(nume));
+    }
+
+    daca (pozitiv(total)) {
+        afiseaza(dublu(2.5));
+    }
+
+    afiseaza(total);
+    afiseaza(activ);
+sfarsit
