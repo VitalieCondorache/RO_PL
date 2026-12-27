@@ -7,8 +7,11 @@ incepe
 
     intreg[] valori = [1, 2, 3];
     Persoana p = {"Ana", 20};
+    valori[0] = 9;
+    p.nume = "Bob";
     intreg x = 3;
     intreg* ptr = &x;
+    *ptr = 4;
     logic a = adevarat;
     logic b = fals;
 

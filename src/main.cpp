@@ -3,6 +3,7 @@
 #include "parser.hpp"
 #include "semantic.hpp"
 
+#include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -33,47 +34,120 @@ std::optional<std::string> expandeazaImporturi(
         return std::nullopt;
     }
 
-    std::string rezultat = sursa;
+    std::string rezultat;
     std::size_t pozitie = 0;
 
-    while ((pozitie = rezultat.find("importa", pozitie)) !=
-           std::string::npos) {
-        const std::size_t inceputText = rezultat.find('"', pozitie);
-        if (inceputText == std::string::npos) {
-            return std::nullopt;
-        }
-        const std::size_t sfarsitText =
-            rezultat.find('"', inceputText + 1);
-        if (sfarsitText == std::string::npos) {
-            return std::nullopt;
-        }
-        const std::size_t sfarsitInstructiune =
-            rezultat.find(';', sfarsitText + 1);
-        if (sfarsitInstructiune == std::string::npos) {
-            return std::nullopt;
+    while (pozitie < sursa.size()) {
+        const char caracter = sursa[pozitie];
+
+        if (caracter == '#') {
+            while (pozitie < sursa.size() &&
+                   sursa[pozitie] != '\n') {
+                rezultat += sursa[pozitie++];
+            }
+            continue;
         }
 
-        const std::string caleImport =
-            rezultat.substr(inceputText + 1,
-                            sfarsitText - inceputText - 1);
-        const std::filesystem::path fisierImport =
-            director / caleImport;
-        const auto continutImport = citesteFisier(
-            fisierImport.string());
-        if (!continutImport.has_value()) {
-            return std::nullopt;
-        }
-        const auto continutExpandat = expandeazaImporturi(
-            *continutImport, fisierImport.parent_path(), nivel + 1);
-        if (!continutExpandat.has_value()) {
-            return std::nullopt;
+        if (caracter == '/' &&
+            pozitie + 1 < sursa.size() &&
+            sursa[pozitie + 1] == '/') {
+            while (pozitie < sursa.size() &&
+                   sursa[pozitie] != '\n') {
+                rezultat += sursa[pozitie++];
+            }
+            continue;
         }
 
-        rezultat.replace(
-            pozitie,
-            sfarsitInstructiune - pozitie + 1,
-            *continutExpandat);
-        pozitie += continutExpandat->size();
+        if (caracter == '"') {
+            rezultat += sursa[pozitie++];
+            while (pozitie < sursa.size()) {
+                const char text = sursa[pozitie++];
+                rezultat += text;
+                if (text == '\\' && pozitie < sursa.size()) {
+                    rezultat += sursa[pozitie++];
+                } else if (text == '"') {
+                    break;
+                }
+            }
+            continue;
+        }
+
+        const unsigned char c =
+            static_cast<unsigned char>(caracter);
+        if (std::isalpha(c) != 0 || caracter == '_') {
+            const std::size_t inceput = pozitie;
+            ++pozitie;
+            while (pozitie < sursa.size()) {
+                const unsigned char urmator =
+                    static_cast<unsigned char>(sursa[pozitie]);
+                if (std::isalnum(urmator) == 0 &&
+                    sursa[pozitie] != '_') {
+                    break;
+                }
+                ++pozitie;
+            }
+
+            const std::string cuvant =
+                sursa.substr(inceput, pozitie - inceput);
+            if (cuvant != "importa") {
+                rezultat += cuvant;
+                continue;
+            }
+
+            while (pozitie < sursa.size() &&
+                   std::isspace(
+                       static_cast<unsigned char>(sursa[pozitie])) != 0) {
+                ++pozitie;
+            }
+            if (pozitie >= sursa.size() ||
+                sursa[pozitie] != '"') {
+                return std::nullopt;
+            }
+
+            ++pozitie;
+            const std::size_t inceputCale = pozitie;
+            while (pozitie < sursa.size() &&
+                   sursa[pozitie] != '"') {
+                ++pozitie;
+            }
+            if (pozitie >= sursa.size()) {
+                return std::nullopt;
+            }
+            const std::string caleImport =
+                sursa.substr(inceputCale, pozitie - inceputCale);
+            ++pozitie;
+
+            while (pozitie < sursa.size() &&
+                   std::isspace(
+                       static_cast<unsigned char>(sursa[pozitie])) != 0) {
+                ++pozitie;
+            }
+            if (pozitie >= sursa.size() ||
+                sursa[pozitie] != ';') {
+                return std::nullopt;
+            }
+            ++pozitie;
+
+            const std::filesystem::path fisierImport =
+                director / caleImport;
+            const auto continutImport =
+                citesteFisier(fisierImport.string());
+            if (!continutImport.has_value()) {
+                return std::nullopt;
+            }
+            const auto continutExpandat = expandeazaImporturi(
+                *continutImport,
+                fisierImport.parent_path(),
+                nivel + 1);
+            if (!continutExpandat.has_value()) {
+                return std::nullopt;
+            }
+            rezultat += *continutExpandat;
+            continue;
+        }
+
+        rezultat += caracter;
+        ++pozitie;
     }
 
     return rezultat;

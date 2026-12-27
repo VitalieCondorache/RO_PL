@@ -9,14 +9,14 @@ std::string GeneratorCod::genereaza(const Program& program) const {
     for (const auto& structura : program.structuri) {
         cod += "struct " + structura->nume + " {\n";
         for (const auto& camp : structura->campuri) {
-            cod += "    " + numeTipCpp(camp.tip) +
+            cod += "    " + numeTipDeclarare(camp.tip) +
                    ' ' + camp.nume + ";\n";
         }
         cod += "};\n\n";
     }
 
     for (const auto& functie : program.functii) {
-        cod += numeTipCpp(functie->tipReturn) + ' ';
+        cod += numeTipDeclarare(functie->tipReturn) + ' ';
         genereazaSemnatura(*functie, cod);
         cod += ";\n";
     }
@@ -47,11 +47,7 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* declarare =
             dynamic_cast<const Declarare*>(&instructiune)) {
-        cod += indent + numeTipDeclarare(
-            declarare->tip,
-            declarare->esteTablou,
-            declarare->estePointer,
-            declarare->tipStructura) +
+        cod += indent + numeTipDeclarare(declarare->tip) +
                ' ' + declarare->nume + " = ";
         genereazaExpresie(*declarare->valoare, cod);
         cod += ";\n";
@@ -60,7 +56,9 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* atribuire =
             dynamic_cast<const Atribuire*>(&instructiune)) {
-        cod += indent + atribuire->nume + " = ";
+        cod += indent;
+        genereazaExpresie(*atribuire->destinatie, cod);
+        cod += " = ";
         genereazaExpresie(*atribuire->valoare, cod);
         cod += ";\n";
         return;
@@ -132,7 +130,7 @@ void GeneratorCod::genereazaInstructiune(
 void GeneratorCod::genereazaFunctie(
     const Functie& functie,
     std::string& cod) const {
-    cod += numeTipCpp(functie.tipReturn) + ' ';
+    cod += numeTipDeclarare(functie.tipReturn) + ' ';
     genereazaSemnatura(functie, cod);
     cod += " {\n";
 
@@ -153,7 +151,7 @@ void GeneratorCod::genereazaSemnatura(
         if (index != 0) {
             cod += ", ";
         }
-        cod += numeTipCpp(functie.parametri[index].tip) +
+        cod += numeTipDeclarare(functie.parametri[index].tip) +
                ' ' + functie.parametri[index].nume;
     }
 
@@ -177,16 +175,14 @@ std::string GeneratorCod::numeTipCpp(const TipData tip) const {
 }
 
 std::string GeneratorCod::numeTipDeclarare(
-    const TipData tip,
-    const bool esteTablou,
-    const bool estePointer,
-    const std::string& tipStructura) const {
+    const TipValoare& tip) const {
     std::string rezultat =
-        tipStructura.empty() ? numeTipCpp(tip) : tipStructura;
-    if (esteTablou) {
+        tip.tipStructura.empty() ? numeTipCpp(tip.tip) :
+                                   tip.tipStructura;
+    if (tip.esteTablou) {
         rezultat = "std::vector<" + rezultat + ">";
     }
-    if (estePointer) {
+    if (tip.estePointer) {
         rezultat += '*';
     }
     return rezultat;

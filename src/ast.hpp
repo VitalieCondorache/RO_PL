@@ -16,7 +16,26 @@ enum class TipData {
     Text,
     Logic,
     Real,
-    Nimic
+    Nimic,
+    Necunoscut
+};
+
+struct TipValoare {
+    TipData tip = TipData::Intreg;
+    bool esteTablou = false;
+    bool estePointer = false;
+    std::string tipStructura;
+
+    bool operator==(const TipValoare& altul) const {
+        return tip == altul.tip &&
+               esteTablou == altul.esteTablou &&
+               estePointer == altul.estePointer &&
+               tipStructura == altul.tipStructura;
+    }
+
+    bool operator!=(const TipValoare& altul) const {
+        return !(*this == altul);
+    }
 };
 
 struct Expresie {
@@ -172,40 +191,31 @@ struct Instructiune {
 
 struct Declarare : Instructiune {
     Declarare(
-        TipData tip,
+        TipValoare tip,
         std::string nume,
         std::unique_ptr<Expresie> valoare,
-        Pozitie pozitie,
-        bool esteTablou = false,
-        bool estePointer = false,
-        std::string tipStructura = "")
+        Pozitie pozitie)
         : tip(tip),
           nume(std::move(nume)),
           valoare(std::move(valoare)),
-          pozitie(pozitie),
-          esteTablou(esteTablou),
-          estePointer(estePointer),
-          tipStructura(std::move(tipStructura)) {}
+          pozitie(pozitie) {}
 
-    TipData tip;
+    TipValoare tip;
     std::string nume;
     std::unique_ptr<Expresie> valoare;
     Pozitie pozitie;
-    bool esteTablou;
-    bool estePointer;
-    std::string tipStructura;
 };
 
 struct Atribuire : Instructiune {
     Atribuire(
-        std::string nume,
+        std::unique_ptr<Expresie> destinatie,
         std::unique_ptr<Expresie> valoare,
         Pozitie pozitie)
-        : nume(std::move(nume)),
+        : destinatie(std::move(destinatie)),
           valoare(std::move(valoare)),
           pozitie(pozitie) {}
 
-    std::string nume;
+    std::unique_ptr<Expresie> destinatie;
     std::unique_ptr<Expresie> valoare;
     Pozitie pozitie;
 };
@@ -270,14 +280,14 @@ struct Returneaza : Instructiune {
 
 struct Parametru {
     Parametru(
-        TipData tip,
+        TipValoare tip,
         std::string nume,
         Pozitie pozitie)
         : tip(tip),
           nume(std::move(nume)),
           pozitie(pozitie) {}
 
-    TipData tip;
+    TipValoare tip;
     std::string nume;
     Pozitie pozitie;
 };
@@ -285,7 +295,7 @@ struct Parametru {
 struct Functie : Instructiune {
     Functie(
         std::string nume,
-        TipData tipReturn,
+        TipValoare tipReturn,
         std::vector<Parametru> parametri,
         std::vector<std::unique_ptr<Instructiune>> corp,
         Pozitie pozitie)
@@ -296,14 +306,14 @@ struct Functie : Instructiune {
           pozitie(pozitie) {}
 
     std::string nume;
-    TipData tipReturn;
+    TipValoare tipReturn;
     std::vector<Parametru> parametri;
     std::vector<std::unique_ptr<Instructiune>> corp;
     Pozitie pozitie;
 };
 
 struct CampStructura {
-    TipData tip;
+    TipValoare tip;
     std::string nume;
     Pozitie pozitie;
 };

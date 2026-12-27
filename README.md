@@ -58,6 +58,122 @@ Rezultat:
 - CMake 3.16 sau o versiune mai noua pentru build-ul recomandat
 - `g++` disponibil in `PATH` pentru compilarea programelor `.ro`
 
+## Pornire rapida in Visual Studio Code
+
+Aceasta este cea mai simpla metoda pentru un developer junior.
+
+### 1. Deschide proiectul
+
+1. Deschide Visual Studio Code.
+2. Alege **File -> Open Folder**.
+3. Selecteaza folderul `RO-PL`.
+4. Deschide terminalul din VS Code cu **Terminal -> New Terminal**.
+
+Nu este necesara nicio extensie pentru a construi proiectul. Terminalul
+din VS Code va folosi acelasi compilator `g++` ca terminalul normal.
+
+### 2. Verifica compilatorul
+
+In terminalul VS Code, ruleaza:
+
+```bash
+g++ --version
+```
+
+Daca apare versiunea compilatorului, poti continua.
+
+### 3. Construieste compilatorul `rompp`
+
+Ruleaza:
+
+```bash
+mkdir -p build-direct
+g++ -std=c++17 -Wall -Wextra -Wpedantic \
+    src/main.cpp src/lexer.cpp src/parser.cpp \
+    src/semantic.cpp src/codegen.cpp \
+    -o build-direct/rompp
+```
+
+La sfarsit trebuie sa existe fisierul:
+
+```text
+build-direct/rompp
+```
+
+### 4. Creeaza primul program
+
+In folderul proiectului, creeaza fisierul `program.ro`:
+
+```text
+incepe
+    intreg x = 5;
+    afiseaza(x + 2);
+sfarsit
+```
+
+Poti crea fisierul in VS Code cu **File -> New File**, apoi il salvezi ca
+`program.ro`.
+
+### 5. Compileaza programul
+
+In terminalul VS Code:
+
+```bash
+./build-direct/rompp program.ro -o program
+```
+
+Comanda:
+
+- citeste `program.ro`;
+- verifica codul;
+- genereaza cod C++;
+- compileaza codul C++ cu `g++`;
+- creeaza executabilul `program`.
+
+### 6. Ruleaza programul
+
+```bash
+./program
+```
+
+Rezultat:
+
+```text
+7
+```
+
+### 7. Cand apare o eroare
+
+Eroarea va indica fisierul, linia si coloana:
+
+```text
+program.ro:3:5: eroare: ...
+```
+
+Citeste mai intai mesajul, apoi verifica linia indicata. Cele mai frecvente
+probleme sunt:
+
+- lipsa punctului si virgula `;`;
+- lipsa unui `)` sau `}`;
+- folosirea unei variabile neclare;
+- folosirea unui tip diferit de cel declarat.
+
+### Comenzi scurte pentru ziua de zi
+
+```bash
+# reconstruire rompp
+g++ -std=c++17 -Wall -Wextra -Wpedantic \
+    src/main.cpp src/lexer.cpp src/parser.cpp \
+    src/semantic.cpp src/codegen.cpp \
+    -o build-direct/rompp
+
+# compilare program
+./build-direct/rompp program.ro -o program
+
+# rulare program
+./program
+```
+
 ## Construirea proiectului
 
 ### Cu CMake
