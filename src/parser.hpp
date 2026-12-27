@@ -1,0 +1,43 @@
+#pragma once
+
+#include "ast.hpp"
+#include "lexer.hpp"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+struct EroareSintaxa {
+    std::string mesaj;
+    std::size_t linie;
+    std::size_t coloana;
+};
+
+class Parser {
+public:
+    explicit Parser(std::vector<Token> tokenuri);
+
+    Program analizeaza();
+    const std::vector<EroareSintaxa>& erori() const;
+
+private:
+    std::unique_ptr<Instructiune> parseazaInstructiune();
+    std::unique_ptr<Instructiune> parseazaDeclarare();
+    std::unique_ptr<Instructiune> parseazaAtribuire();
+    std::unique_ptr<Instructiune> parseazaAfisare();
+    std::unique_ptr<Expresie> parseazaExpresie();
+    std::unique_ptr<Expresie> parseazaTermen();
+    std::unique_ptr<Expresie> parseazaFactor();
+
+    bool asteapta(TipToken tip, const std::string& mesaj);
+    bool este(TipToken tip) const;
+    bool esteSfarsit() const;
+    const Token& curent() const;
+    const Token& avanseaza();
+    void adaugaEroare(const std::string& mesaj);
+    void sincronizeaza();
+
+    std::vector<Token> tokenuri_;
+    std::size_t pozitie_ = 0;
+    std::vector<EroareSintaxa> erori_;
+};

@@ -1,0 +1,4 @@
+incepe
+    intreg x = 5;
+    afiseaza(x + 2);
+sfarsit

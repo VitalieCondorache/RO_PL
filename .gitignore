@@ -1,0 +1,61 @@
+# Build directories
+/build/
+/build-direct/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+Makefile
+compile_commands.json
+
+# Compiled files
+*.o
+*.obj
+*.out
+*.exe
+*.rompp.cpp
+
+# Local executables
+/rompp
+/salut
+/examples/salut
+
+# macOS
+.DS_Store
+
+# AI assistant configuration and session artifacts
+.PLAN.md
+PLAN.md
+.copilot/
+.cursor/
+.continue/
+.claude/
+.windsurf/
+.aider*
+.codeium/
+.tabnine/
+.vscode/
+
+# AI tool instruction and state files
+AGENTS.md
+CLAUDE.md
+CLAUDE.local.md
+.cursorrules
+.cursorignore
+.aiignore
+.copilotignore
+.github/copilot-instructions.md
+
+# AI chat exports, prompts and generated scratch files
+*.copilot
+*.ai-chat
+*.ai-session
+*.prompt.md
+*.scratch
+*.tmp
+ai-chat/
+ai-sessions/
+prompts/
+scratch/

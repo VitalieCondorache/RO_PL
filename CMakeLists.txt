@@ -1,0 +1,94 @@
+cmake_minimum_required(VERSION 3.16)
+
+project(rompp LANGUAGES CXX)
+
+add_executable(rompp
+    src/main.cpp
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+)
+
+target_compile_features(rompp PRIVATE cxx_std_17)
+
+target_compile_options(rompp PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+enable_testing()
+
+add_executable(rompp_lexer_test
+    src/lexer.cpp
+    tests/lexer_test.cpp
+)
+
+target_compile_features(rompp_lexer_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_lexer_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME lexer COMMAND rompp_lexer_test)
+
+add_executable(rompp_parser_test
+    src/lexer.cpp
+    src/parser.cpp
+    tests/parser_test.cpp
+)
+
+target_compile_features(rompp_parser_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_parser_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME parser COMMAND rompp_parser_test)
+
+add_executable(rompp_semantic_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    tests/semantic_test.cpp
+)
+
+target_compile_features(rompp_semantic_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_semantic_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME semantic COMMAND rompp_semantic_test)
+
+add_executable(rompp_codegen_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/codegen.cpp
+    tests/codegen_test.cpp
+)
+
+target_compile_features(rompp_codegen_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_codegen_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME codegen COMMAND rompp_codegen_test)
+
+add_test(
+    NAME integration
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/salut.ro
+)

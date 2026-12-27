@@ -1,0 +1,74 @@
+#include "../src/parser.hpp"
+#include "../src/semantic.hpp"
+
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace {
+
+int esecur = 0;
+
+void verifica(bool conditie, const std::string& mesaj) {
+    if (!conditie) {
+        std::cerr << "ESEC: " << mesaj << '\n';
+        ++esecur;
+    }
+}
+
+void verificaValid() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = 5;\n"
+        "x = x + 2;\n"
+        "afiseaza(x);\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    VerificatorSemantic verificator;
+    const std::vector<EroareSemantica> erori =
+        verificator.verifica(program);
+
+    verifica(parser.erori().empty(), "parserul nu produce erori");
+    verifica(erori.empty(), "programul valid nu produce erori");
+}
+
+void verificaInvalide() {
+    Lexer lexer(
+        "incepe\n"
+        "intreg x = y;\n"
+        "intreg x = 2;\n"
+        "z = 3;\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    VerificatorSemantic verificator;
+    const std::vector<EroareSemantica> erori =
+        verificator.verifica(program);
+
+    verifica(erori.size() == 3,
+             "se raporteaza toate erorile semantice");
+    verifica(erori[0].linie == 2 && erori[0].coloana == 12,
+             "variabila nedeclarata indica pozitia corecta");
+    verifica(erori[1].linie == 3 && erori[1].coloana == 8,
+             "redeclararea indica pozitia corecta");
+    verifica(erori[2].linie == 4 && erori[2].coloana == 1,
+             "atribuirea nedeclarata indica pozitia corecta");
+}
+
+} // namespace
+
+int main() {
+    verificaValid();
+    verificaInvalide();
+
+    if (esecur != 0) {
+        std::cerr << esecur << " verificari au esuat.\n";
+        return 1;
+    }
+
+    std::cout << "Toate verificarile semantice au trecut.\n";
+    return 0;
+}
