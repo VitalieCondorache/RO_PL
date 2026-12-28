@@ -603,6 +603,41 @@ void verificaOrdineVerificare() {
              "cerintele claselor generice sunt verificate in functii");
 }
 
+void verificaTipGenericImbricat() {
+    const auto erori = verificaSursaSemantica(
+        "incepe\n"
+        "    sablon T\n"
+        "    clasa Cutie {\n"
+        "        T valoare;\n"
+        "    }\n"
+        "    sablon T\n"
+        "    functie intreg numara(Cutie<Cutie<T>> c) {\n"
+        "        returneaza 1;\n"
+        "    }\n"
+        "    Cutie<intreg> inner = {7};\n"
+        "    Cutie<Cutie<intreg>> c = {inner};\n"
+        "    afiseaza(numara<intreg>(c));\n"
+        "sfarsit\n");
+    verifica(erori.empty(),
+             "tipurile generice imbricate in parametri sunt acceptate");
+}
+
+void verificaParametruSablonNededus() {
+    const auto erori = verificaSursaSemantica(
+        "incepe\n"
+        "    sablon T, U\n"
+        "    functie T prima(T x) {\n"
+        "        returneaza x;\n"
+        "    }\n"
+        "    afiseaza(prima(5));\n"
+        "sfarsit\n");
+    verifica(contineEroare(
+                 erori,
+                 "nu se pot deduce argumentele sablon pentru "
+                 "functia 'prima'"),
+             "parametrul sablon nededus este raportat fara crash");
+}
+
 } // namespace
 
 int main() {
@@ -613,6 +648,8 @@ int main() {
     verificaEroriCapacitati();
     verificaEroriCapacitatiClasa();
     verificaOrdineVerificare();
+    verificaTipGenericImbricat();
+    verificaParametruSablonNededus();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

@@ -33,6 +33,17 @@ bool contineEroare(
     return false;
 }
 
+bool contineEroareSintaxa(
+    const std::vector<EroareSintaxa>& erori,
+    const std::string& fragment) {
+    for (const auto& eroare : erori) {
+        if (eroare.mesaj.find(fragment) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
 std::string sursaMinusValida() {
     return
         "incepe\n"
@@ -55,6 +66,7 @@ std::string sursaMinusValida() {
         "    afiseaza(2 - -3);\n"
         "    afiseaza(--5);\n"
         "    afiseaza(-(0 - 2147483647 - 1));\n"
+        "    afiseaza(-2147483648);\n"
         "    real r = -2.5;\n"
         "    afiseaza(r);\n"
         "    afiseaza(-r);\n"
@@ -98,6 +110,8 @@ void verificaMinusValid() {
              "inmultirea cu numar negativ este pliata");
     verifica(contine(cod, "-(-2147483648)"),
              "negarea valorii minime intregi nu depaseste domeniul");
+    verifica(contine(cod, "std::cout << -2147483648 << '\\n';"),
+             "numarul minim intreg este acceptat direct");
     verifica(contine(cod, "-(dublu(1))"),
              "minusul unar ramane in fata unui apel");
     verifica(contine(cod, "std::cout << -2.5 << '\\n';") &&
@@ -129,6 +143,34 @@ void verificaEroriMinus() {
     parserGol.analizeaza();
     verifica(!parserGol.erori().empty(),
              "minusul fara operand produce eroare de sintaxa");
+
+    std::string numarUrias = "1";
+    numarUrias += std::string(400, '0');
+    numarUrias += ".0";
+    const std::string sursaRealUrias =
+        "incepe\n    afiseaza(" + numarUrias + ");\nsfarsit\n";
+    Lexer lexerRealUrias(sursaRealUrias);
+    Parser parserRealUrias(lexerRealUrias.analizeaza());
+    parserRealUrias.analizeaza();
+    verifica(contineEroareSintaxa(
+                 parserRealUrias.erori(),
+                 "numarul real este prea mare"),
+             "numarul real urias este raportat fara exceptie");
+
+    const std::string numarIntregUrias(40, '9');
+    const std::vector<std::string> surseIntregiUriase = {
+        "incepe\n    afiseaza(" + numarIntregUrias + ");\nsfarsit\n",
+        "incepe\n    afiseaza(-" + numarIntregUrias + ");\nsfarsit\n"
+    };
+    for (const std::string& sursaUrias : surseIntregiUriase) {
+        Lexer lexerUrias(sursaUrias);
+        Parser parserUrias(lexerUrias.analizeaza());
+        parserUrias.analizeaza();
+        verifica(contineEroareSintaxa(
+                     parserUrias.erori(),
+                     "numarul intreg este prea mare"),
+                 "numarul intreg urias este raportat fara exceptie");
+    }
 
     const std::string sursaSablonTablou =
         "incepe\n"
@@ -194,12 +236,60 @@ void verificaMinusSabloane() {
              "minusul unar pe sablon cere numere la instantiere");
 }
 
+bool parserAreEroareCu(
+    const std::vector<EroareSintaxa>& erori,
+    const std::string& fragment) {
+    return contineEroareSintaxa(erori, fragment);
+}
+
+void verificaAdancimeMaxima() {
+    const std::string paranteze =
+        "incepe\n    afiseaza(" + std::string(500, '(') + "1" +
+        std::string(500, ')') + ");\nsfarsit\n";
+    Lexer lexerParanteze(paranteze);
+    Parser parserParanteze(lexerParanteze.analizeaza());
+    parserParanteze.analizeaza();
+    verifica(parserAreEroareCu(
+                 parserParanteze.erori(),
+                 "prea adanc imbricate"),
+             "parantezele foarte adanci sunt raportate fara crash");
+
+    const std::string minusuri =
+        "incepe\n    afiseaza(" + std::string(500, '-') +
+        "1);\nsfarsit\n";
+    Lexer lexerMinusuri(minusuri);
+    Parser parserMinusuri(lexerMinusuri.analizeaza());
+    parserMinusuri.analizeaza();
+    verifica(parserAreEroareCu(
+                 parserMinusuri.erori(),
+                 "prea adanc imbricate"),
+             "minusurile foarte multe sunt raportate fara crash");
+
+    std::string blocuri = "incepe\n";
+    for (int index = 0; index < 500; ++index) {
+        blocuri += "    daca (adevarat) {\n";
+    }
+    blocuri += "        afiseaza(1);\n";
+    for (int index = 0; index < 500; ++index) {
+        blocuri += "    }\n";
+    }
+    blocuri += "sfarsit\n";
+    Lexer lexerBlocuri(blocuri);
+    Parser parserBlocuri(lexerBlocuri.analizeaza());
+    parserBlocuri.analizeaza();
+    verifica(parserAreEroareCu(
+                 parserBlocuri.erori(),
+                 "prea adanc imbricat"),
+             "blocurile foarte adanci sunt raportate fara crash");
+}
+
 } // namespace
 
 int main() {
     verificaMinusValid();
     verificaEroriMinus();
     verificaMinusSabloane();
+    verificaAdancimeMaxima();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

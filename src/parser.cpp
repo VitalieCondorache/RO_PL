@@ -1,6 +1,62 @@
 #include "parser.hpp"
 
+#include <cerrno>
+#include <cmath>
+#include <cstdlib>
+#include <limits>
 #include <utility>
+
+namespace {
+
+constexpr long long LIMITA_INTREG = 2147483647LL;
+constexpr long long LIMITA_MIN_INTREG = 2147483648LL;
+constexpr std::size_t LIMITA_ADANCIME = 256;
+
+class GuardAdancime {
+public:
+    explicit GuardAdancime(std::size_t& adancime)
+        : adancime_(adancime) {
+        ++adancime_;
+    }
+
+    GuardAdancime(const GuardAdancime&) = delete;
+    GuardAdancime& operator=(const GuardAdancime&) = delete;
+
+    ~GuardAdancime() {
+        --adancime_;
+    }
+
+private:
+    std::size_t& adancime_;
+};
+
+std::optional<long long> parseazaMagnitudineIntreaga(
+    const std::string& text,
+    const long long limita) {
+    long long valoare = 0;
+    for (const char caracter : text) {
+        const long long cifra = caracter - '0';
+        if (valoare > (limita - cifra) / 10) {
+            return std::nullopt;
+        }
+        valoare = valoare * 10 + cifra;
+    }
+    return valoare;
+}
+
+std::optional<double> parseazaNumarZecimal(
+    const std::string& text) {
+    errno = 0;
+    char* sfarsit = nullptr;
+    const double valoare = std::strtod(text.c_str(), &sfarsit);
+    if (sfarsit == text.c_str() || *sfarsit != '\0' ||
+        errno == ERANGE || !std::isfinite(valoare)) {
+        return std::nullopt;
+    }
+    return valoare;
+}
+
+} // namespace
 
 Parser::Parser(std::vector<Token> tokenuri)
     : tokenuri_(std::move(tokenuri)) {}
@@ -427,6 +483,15 @@ std::vector<std::unique_ptr<Instructiune>> Parser::parseazaBloc(
     const bool permiteReturneaza) {
     std::vector<std::unique_ptr<Instructiune>> instructiuni;
 
+    if (adancimeBloc_ >= LIMITA_ADANCIME) {
+        adaugaEroare("codul este prea adanc imbricat");
+        while (!esteSfarsit()) {
+            avanseaza();
+        }
+        return instructiuni;
+    }
+    GuardAdancime guard(adancimeBloc_);
+
     if (!asteapta(TipToken::AccoladaStanga,
                   "se astepta '{' pentru inceputul blocului")) {
         sincronizeaza();
@@ -690,6 +755,12 @@ Parser::incearcaArgumenteSablon() {
 }
 
 std::unique_ptr<Expresie> Parser::parseazaExpresie() {
+    if (adancimeExpresie_ >= LIMITA_ADANCIME) {
+        adaugaEroare("expresiile sunt prea adanc imbricate");
+        sincronizeaza();
+        return std::make_unique<ExpresieNecunoscuta>();
+    }
+    GuardAdancime guard(adancimeExpresie_);
     return parseazaLogica();
 }
 
@@ -763,6 +834,12 @@ std::unique_ptr<Expresie> Parser::parseazaTermen() {
 }
 
 std::unique_ptr<Expresie> Parser::parseazaFactor() {
+    if (adancimeExpresie_ >= LIMITA_ADANCIME) {
+        adaugaEroare("expresiile sunt prea adanc imbricate");
+        return std::make_unique<ExpresieNecunoscuta>();
+    }
+    GuardAdancime guard(adancimeExpresie_);
+
     if ((este(TipToken::Intreg) ||
          este(TipToken::Text) ||
          este(TipToken::Real)) &&
@@ -772,16 +849,32 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
     }
 
     if (este(TipToken::Numar)) {
-        const int valoare = std::stoi(avanseaza().text);
+        const auto valoare =
+            parseazaMagnitudineIntreaga(curent().text, LIMITA_INTREG);
+        if (!valoare.has_value()) {
+            adaugaEroare("numarul intreg este prea mare");
+            avanseaza();
+            return parseazaPostfix(
+                std::make_unique<ExpresieNecunoscuta>());
+        }
+        avanseaza();
         return parseazaPostfix(
-            std::make_unique<ExpresieNumar>(valoare));
+            std::make_unique<ExpresieNumar>(
+                static_cast<int>(*valoare)));
     }
 
     if (este(TipToken::NumarReal)) {
-        const std::string text = avanseaza().text;
+        const std::string text = curent().text;
+        const auto valoare = parseazaNumarZecimal(text);
+        if (!valoare.has_value()) {
+            adaugaEroare("numarul real este prea mare");
+            avanseaza();
+            return parseazaPostfix(
+                std::make_unique<ExpresieNecunoscuta>());
+        }
+        avanseaza();
         return parseazaPostfix(
-            std::make_unique<ExpresieNumarReal>(
-                std::stod(text), text));
+            std::make_unique<ExpresieNumarReal>(*valoare, text));
     }
 
     if (este(TipToken::TextLiteral)) {
@@ -832,6 +925,25 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
 
     if (este(TipToken::Minus)) {
         avanseaza();
+        if (este(TipToken::Numar)) {
+            const auto valoare = parseazaMagnitudineIntreaga(
+                curent().text, LIMITA_MIN_INTREG);
+            if (!valoare.has_value()) {
+                adaugaEroare("numarul intreg este prea mare");
+                avanseaza();
+                return parseazaPostfix(
+                    std::make_unique<ExpresieNecunoscuta>());
+            }
+            avanseaza();
+            if (*valoare == LIMITA_MIN_INTREG) {
+                return parseazaPostfix(
+                    std::make_unique<ExpresieNumar>(
+                        std::numeric_limits<int>::min()));
+            }
+            return parseazaPostfix(std::make_unique<ExpresieMinus>(
+                std::make_unique<ExpresieNumar>(
+                    static_cast<int>(*valoare))));
+        }
         return parseazaPostfix(
             std::make_unique<ExpresieMinus>(parseazaFactor()));
     }

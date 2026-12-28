@@ -87,6 +87,17 @@ guidance and must be respected in every change.
   covered by valid and error tests. Statement codegen must call
   `emiteOrigine(...)` with its `Pozitie` so `#line` mapping stays
   complete.
+- **Lexer/parser robustness invariants.** The lexer skips a leading
+  UTF-8 BOM without changing line/column positions and rejects C++
+  reserved identifiers (keywords plus `std`, `main`, `NULL`) with a
+  lexical error. Numeric literals are parsed without `std::stoi`/
+  `std::stod` or exceptions: integer/real overflow produces friendly
+  parser errors (`numarul intreg este prea mare`,
+  `numarul real este prea mare`), and `-2147483648` is accepted as the
+  minimum integer literal. Expression nesting (parentheses/unary minus)
+  and block nesting are capped at 256 with friendly errors
+  (`expresiile sunt prea adanc imbricate`,
+  `codul este prea adanc imbricat`), never stack overflow.
 - **Annotation and aggregate-init contract.** Semantic data needed by
   codegen lives only in `mutable` AST fields documented in the AST
   annotation contract. Every new field on AST nodes and `TipValoare`
@@ -126,7 +137,11 @@ guidance and must be respected in every change.
   the cycle fallback remains deterministic.
 - **No identifier mangling.** Codegen emits user identifiers verbatim;
   collision handling belongs in semantic diagnostics, never in ad-hoc
-  codegen renaming.
+  codegen renaming. Because identifiers are emitted verbatim, the lexer
+  rejects C++ reserved names (including `std`, `main`, `NULL`) up front.
+- **Input hygiene.** A leading UTF-8 BOM is ignored, CRLF line endings
+  already work, and deep nesting is rejected with friendly errors so
+  user input cannot crash the compiler with stack overflow.
 
 ### Tests, coverage and documentation
 

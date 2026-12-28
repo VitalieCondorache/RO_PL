@@ -78,5 +78,7 @@ private:
     std::vector<Token> tokenuri_;
     std::size_t pozitie_ = 0;
     std::size_t adancimeBucla_ = 0;
+    std::size_t adancimeExpresie_ = 0;
+    std::size_t adancimeBloc_ = 0;
     std::vector<EroareSintaxa> erori_;
 };

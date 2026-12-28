@@ -1430,7 +1430,7 @@ TipValoare VerificatorSemantic::verificaApelGeneric(
                 neduse.push_back(nume);
             }
         }
-        nedeterminat = contineNumeSablon(rezultat, neduse);
+        nedeterminat = !neduse.empty();
     }
     for (std::size_t index = 0;
          index < semnatura.sabloane.size();

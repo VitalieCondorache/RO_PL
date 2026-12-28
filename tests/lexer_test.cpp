@@ -215,6 +215,37 @@ void verificaEroriText() {
     }
 }
 
+void verificaBomSiCuvinteRezervate() {
+    const std::string sursaBom =
+        std::string("\xEF\xBB\xBF") + "incepe\nsfarsit\n";
+    Lexer lexerBom(sursaBom);
+    const std::vector<Token> tokenuriBom = lexerBom.analizeaza();
+    verifica(lexerBom.erori().empty(), "BOM-ul UTF-8 este ignorat");
+    verifica(tokenuriBom.size() == 3, "tokenurile dupa BOM");
+    verifica(tokenuriBom[0].tip == TipToken::Incepe &&
+                 tokenuriBom[0].linie == 1 &&
+                 tokenuriBom[0].coloana == 1,
+             "primul token dupa BOM are pozitia 1:1");
+    verifica(tokenuriBom[1].tip == TipToken::Sfarsit,
+             "cuvantul sfarsit dupa BOM");
+
+    Lexer lexerRezervat("incepe\nintreg int = 5;\nsfarsit\n");
+    lexerRezervat.analizeaza();
+    verifica(lexerRezervat.erori().size() == 1,
+             "un singur nume rezervat raportat");
+    verifica(lexerRezervat.erori()[0].mesaj.find("'int'") !=
+                 std::string::npos,
+             "mesajul pentru numele rezervat");
+    verifica(lexerRezervat.erori()[0].linie == 2 &&
+                 lexerRezervat.erori()[0].coloana == 8,
+             "pozitia numelui rezervat");
+
+    Lexer lexerStd("incepe\nintreg std = 5;\nsfarsit\n");
+    lexerStd.analizeaza();
+    verifica(lexerStd.erori().size() == 1,
+             "numele std este rezervat");
+}
+
 } // namespace
 
 int main() {
@@ -227,6 +258,7 @@ int main() {
     verificaOperatoriSiErori();
     verificaCaractereLaSfarsit();
     verificaEroriText();
+    verificaBomSiCuvinteRezervate();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

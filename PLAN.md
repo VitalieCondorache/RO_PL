@@ -238,6 +238,8 @@ RO-PL/
 - [x] optimizari AST avansate (identitati algebrice, dubla negatie,
   propagare constante locale)
 - [x] numere negative si minus unar (`-5`, `-x`, `-(a + b)`)
+- [x] audit de robustete: numere mari fara exceptii, limita de
+  imbricare, BOM UTF-8, nume rezervate C++
 - [x] comanda simpla `rompp myprogram.ro` care creeaza automat
   `myprogram.exe`
 - [x] suport pentru fisiere `.exe` Windows cu `--windows` si MinGW-w64

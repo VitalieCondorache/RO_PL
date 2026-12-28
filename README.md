@@ -504,6 +504,30 @@ Corect:
 text x = "Ana";
 ```
 
+### Eroarea spune ca numarul este prea mare
+
+Numerele intregi pot fi de la `-2147483648` pana la `2147483647`.
+
+Daca ai scris un numar mai mare, scrie unul mai mic sau foloseste tipul
+`real` pentru numere cu zecimale.
+
+### Eroarea spune ca un nume este rezervat
+
+Unele nume sunt folosite de C++ (limbajul in care `rompp` traduce codul).
+Alege alt nume pentru variabila, functia, campul sau clasa ta.
+
+Gresit:
+
+```text
+intreg int = 5;
+```
+
+Corect:
+
+```text
+intreg numar = 5;
+```
+
 ### Am scris cu diacritice sau cu litera mare
 
 Limbajul foloseste numai litere mici, fara diacritice.
@@ -554,6 +578,8 @@ afiseaza("Ana");
 11. Pentru un numar negativ sau pentru a schimba semnul, scrie `-` in
     fata numarului, variabilei sau parantezei (de exemplu `-5`, `-x`,
     `-(x + 1)`).
+12. Nu folosi ca nume cuvinte rezervate din C++ (de exemplu `int`,
+    `class`, `return`, `std` sau `main`). Alege nume in romana.
 
 Exemplu cu comentariu:
 
@@ -1204,7 +1230,12 @@ Cateva cuvinte importante, pe scurt:
   functie `sablon` care apeleaza alta functie `sablon` cu `T`);
 - optimizari complexe: de exemplu `x * 0` nu devine `0`, iar
   propagarea constantelor nu trece peste bucle, apeluri de functii sau
-  ramuri care pot schimba variabilele.
+  ramuri care pot schimba variabilele;
+- sa verifice datele citite de la tastatura sau textul convertit cu
+  `intreg(...)` / `real(...)`: daca introduci un text care nu este
+  numar, programul generat se poate opri cu eroare;
+- sa foloseasca drept nume cuvinte rezervate din C++ (de exemplu `int`,
+  `class`, `return`, `std` sau `main`).
 
 ## Ce optimizeaza rompp
 
