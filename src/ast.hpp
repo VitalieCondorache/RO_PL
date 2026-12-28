@@ -200,6 +200,7 @@ struct ExpresieApelFunctie : Expresie {
     std::string nume;
     std::vector<std::unique_ptr<Expresie>> argumente;
     Pozitie pozitie;
+    std::vector<TipValoare> argumenteSablonExplicite;
     mutable std::vector<TipValoare> argumenteSablon;
 };
 

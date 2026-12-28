@@ -1,0 +1,54 @@
+incepe
+    sablon T
+    functie T identitate(T x) {
+        returneaza x;
+    }
+
+    sablon T
+    functie T dubluT(T x) {
+        returneaza x * 2;
+    }
+
+    sablon T
+    functie T adunaT(T a, T b) {
+        returneaza a + b;
+    }
+
+    sablon T
+    functie text exclamare(T x) {
+        returneaza x + "!";
+    }
+
+    sablon T
+    functie logic maiMareT(T a, T b) {
+        returneaza a > b;
+    }
+
+    sablon T
+    functie T primul(T[] v) {
+        returneaza v[0];
+    }
+
+    sablon T
+    clasa Numaratoare {
+        T val;
+
+        functie T dublu() {
+            returneaza val * 2;
+        }
+    }
+
+    intreg[] numere = [7, 8];
+
+    afiseaza(identitate<intreg>(5));
+    afiseaza(dubluT(4));
+    afiseaza(adunaT(2, 3));
+    afiseaza(adunaT("Salut", " lume"));
+    afiseaza(exclamare("Ana"));
+    afiseaza(maiMareT(3, 2));
+    afiseaza(identitate<text>("explicit"));
+    afiseaza(primul<intreg>(numere));
+
+    Numaratoare<intreg> n = {6};
+    afiseaza(n.dublu());
+sfarsit

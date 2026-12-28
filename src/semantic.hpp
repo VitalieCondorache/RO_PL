@@ -14,10 +14,28 @@ struct EroareSemantica {
     std::size_t coloana;
 };
 
+enum : unsigned {
+    CERINTA_NUMAR = 1u << 0,
+    CERINTA_NUMAR_SAU_TEXT = 1u << 1,
+    CERINTA_INTREG = 1u << 2,
+    CERINTA_ORDONABIL = 1u << 3,
+    CERINTA_EGALITATE = 1u << 4,
+    CERINTA_LOGIC = 1u << 5,
+    CERINTA_INDEXABIL = 1u << 6,
+    CERINTA_TEXT = 1u << 7,
+};
+
+struct CerintaSablon {
+    unsigned masti = 0;
+    std::vector<std::string> campuri;
+    std::vector<std::string> metode;
+};
+
 struct SemnaturaFunctie {
     TipValoare tipReturn;
     std::vector<TipValoare> parametri;
     std::vector<std::string> sabloane;
+    std::unordered_map<std::string, CerintaSablon> cerinte;
 };
 
 struct InfoStructura {
@@ -26,6 +44,7 @@ struct InfoStructura {
     std::unordered_map<std::string, TipValoare> campuri;
     std::vector<std::string> ordineaCampurilor;
     std::unordered_map<std::string, SemnaturaFunctie> metode;
+    std::unordered_map<std::string, CerintaSablon> cerinte;
 };
 
 class VerificatorSemantic {
@@ -56,6 +75,26 @@ private:
         const ExpresieApelFunctie& apel);
     bool esteNumeSablon(const std::string& nume) const;
     bool esteTipSablon(const TipValoare& tip) const;
+    void inregistreazaCerinta(
+        const TipValoare& operand,
+        unsigned masca);
+    void inregistreazaOperatieBinara(
+        char operatie,
+        const TipValoare& stanga,
+        const TipValoare& dreapta);
+    void inregistreazaMembru(
+        const TipValoare& operand,
+        const std::string& nume,
+        bool metoda);
+    void aplicaCerinte(
+        const std::string& eticheta,
+        const std::string& parametru,
+        const CerintaSablon& cerinta,
+        const TipValoare& tip,
+        const Pozitie& pozitie);
+    std::string motivCerinta(
+        const TipValoare& tip,
+        const CerintaSablon& cerinta) const;
     void verificaNumeSabloane(
         const std::vector<std::string>& nume,
         const Pozitie& pozitie);
@@ -128,5 +167,7 @@ private:
     std::optional<TipValoare> tipReturn_;
     const Structura* clasaCurenta_ = nullptr;
     std::vector<std::string> sabloaneCurente_;
+    std::unordered_map<std::string, CerintaSablon>* cerinteCurente_ =
+        nullptr;
     std::vector<EroareSemantica> erori_;
 };

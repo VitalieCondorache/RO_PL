@@ -4,6 +4,7 @@
 #include "lexer.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,10 @@ public:
 private:
     std::unique_ptr<Instructiune> parseazaInstructiune(
         bool permiteReturneaza = false);
+    std::unique_ptr<Instructiune> parseazaFinalApel(
+        std::unique_ptr<Expresie> expresie,
+        Pozitie pozitie);
+    std::optional<std::vector<TipValoare>> incearcaArgumenteSablon();
     std::unique_ptr<Instructiune> parseazaDeclarare();
     std::unique_ptr<Structura> parseazaStructura();
     void parseazaDeclaratieSablon(Program& program);

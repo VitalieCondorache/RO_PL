@@ -47,6 +47,7 @@ compileaza_test_obiect debug_symbols_test debug_symbols_test
 compileaza_test_obiect control_flow_test control_flow_test
 compileaza_test_obiect input_conversions_test input_conversions_test
 compileaza_test_obiect multidimensional_arrays_test multidimensional_arrays_test
+compileaza_test_obiect advanced_templates_test advanced_templates_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -122,6 +123,11 @@ g++ --coverage \
     "$director/multidimensional_arrays_test.o" \
     -o "$director/multidimensional_arrays_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/advanced_templates_test.o" \
+    -o "$director/advanced_templates_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -143,6 +149,7 @@ g++ --coverage \
 "$director/control_flow_test"
 "$director/input_conversions_test"
 "$director/multidimensional_arrays_test"
+"$director/advanced_templates_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -186,6 +193,11 @@ rezultat_sabloane="$(printf '42\nAna\n1\n2\n3\n7\n7\nSalut\nunu\n1')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/sabloane.ro" \
     "$rezultat_sabloane"
+
+rezultat_sabloane_avansate="$(printf '5\n8\n5\nSalut lume\nAna!\n1\nexplicit\n7\n12')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/sabloane_avansate.ro" \
+    "$rezultat_sabloane_avansate"
 
 cat >"$director/ordine.ro" <<'EOF'
 incepe

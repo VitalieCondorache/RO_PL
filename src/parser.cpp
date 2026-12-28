@@ -59,23 +59,30 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
             const Pozitie pozitie{
                 curent().linie, curent().coloana};
             const std::string nume = avanseaza().text;
-            auto expresie = parseazaPostfix(
-                parseazaApelFunctie(nume, pozitie));
-            if (dynamic_cast<ExpresieApelFunctie*>(expresie.get()) ==
-                    nullptr &&
-                dynamic_cast<ExpresieApelMetoda*>(expresie.get()) ==
-                    nullptr) {
-                adaugaEroare("se astepta o instructiune");
-                sincronizeaza();
-                return nullptr;
+            return parseazaFinalApel(
+                parseazaPostfix(parseazaApelFunctie(nume, pozitie)),
+                pozitie);
+        }
+        if (pozitie_ + 1 < tokenuri_.size() &&
+            tokenuri_[pozitie_ + 1].tip == TipToken::MaiMic) {
+            const std::size_t start = pozitie_;
+            const std::size_t eroriStart = erori_.size();
+            const Pozitie pozitie{
+                curent().linie, curent().coloana};
+            const std::string nume = avanseaza().text;
+            auto explicite = incearcaArgumenteSablon();
+            if (explicite.has_value() &&
+                este(TipToken::ParantezaStanga)) {
+                auto argumente = parseazaArgumente();
+                auto apel = std::make_unique<ExpresieApelFunctie>(
+                    nume, std::move(argumente), pozitie);
+                apel->argumenteSablonExplicite =
+                    std::move(*explicite);
+                return parseazaFinalApel(
+                    parseazaPostfix(std::move(apel)), pozitie);
             }
-            if (!asteapta(TipToken::PunctSiVirgula,
-                          "lipseste ';' la sfarsitul apelului")) {
-                sincronizeaza();
-                return nullptr;
-            }
-            return std::make_unique<ApelFunctieInstr>(
-                std::move(expresie), pozitie);
+            pozitie_ = start;
+            erori_.resize(eroriStart);
         }
         if (arataCaDeclarare()) {
             return parseazaDeclarare();
@@ -629,6 +636,59 @@ std::unique_ptr<Instructiune> Parser::parseazaPentru(
         pozitie);
 }
 
+std::unique_ptr<Instructiune> Parser::parseazaFinalApel(
+    std::unique_ptr<Expresie> expresie,
+    Pozitie pozitie) {
+    if (dynamic_cast<ExpresieApelFunctie*>(expresie.get()) ==
+            nullptr &&
+        dynamic_cast<ExpresieApelMetoda*>(expresie.get()) ==
+            nullptr) {
+        adaugaEroare("se astepta o instructiune");
+        sincronizeaza();
+        return nullptr;
+    }
+    if (!asteapta(TipToken::PunctSiVirgula,
+                  "lipseste ';' la sfarsitul apelului")) {
+        sincronizeaza();
+        return nullptr;
+    }
+    return std::make_unique<ApelFunctieInstr>(
+        std::move(expresie), pozitie);
+}
+
+std::optional<std::vector<TipValoare>>
+Parser::incearcaArgumenteSablon() {
+    const std::size_t start = pozitie_;
+    const std::size_t eroriStart = erori_.size();
+    avanseaza();
+    std::vector<TipValoare> argumente;
+    while (true) {
+        TipValoare argument;
+        if (!parseazaTipDeclarare(argument)) {
+            erori_.resize(eroriStart);
+            pozitie_ = start;
+            return std::nullopt;
+        }
+        argumente.push_back(std::move(argument));
+        if (!este(TipToken::Virgula)) {
+            break;
+        }
+        avanseaza();
+    }
+    if (!este(TipToken::MaiMare)) {
+        erori_.resize(eroriStart);
+        pozitie_ = start;
+        return std::nullopt;
+    }
+    avanseaza();
+    if (!este(TipToken::ParantezaStanga)) {
+        erori_.resize(eroriStart);
+        pozitie_ = start;
+        return std::nullopt;
+    }
+    return argumente;
+}
+
 std::unique_ptr<Expresie> Parser::parseazaExpresie() {
     return parseazaLogica();
 }
@@ -743,6 +803,18 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
         if (este(TipToken::ParantezaStanga)) {
             return parseazaPostfix(
                 parseazaApelFunctie(nume, pozitie));
+        }
+        if (este(TipToken::MaiMic)) {
+            auto explicite = incearcaArgumenteSablon();
+            if (explicite.has_value() &&
+                este(TipToken::ParantezaStanga)) {
+                auto argumente = parseazaArgumente();
+                auto apel = std::make_unique<ExpresieApelFunctie>(
+                    nume, std::move(argumente), pozitie);
+                apel->argumenteSablonExplicite =
+                    std::move(*explicite);
+                return parseazaPostfix(std::move(apel));
+            }
         }
         return parseazaPostfix(
             std::make_unique<ExpresieVariabila>(nume, pozitie));

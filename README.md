@@ -511,6 +511,13 @@ Scrie `sablon T` inainte de `functie` sau de `clasa`.
 Cand folosesti o clasa sablon, scrie tipul intre `<` si `>`, de exemplu
 `Cutie<intreg>`.
 
+Poti scrie tipul intre `<` si `>` si cand apelezi o functie sablon, de
+exemplu `identitate<intreg>(5)`.
+
+Daca o operatie nu se potriveste cu tipul cerut, rompp te anunta inainte
+de compilare. De exemplu, o functie care foloseste `*` cere numere, iar
+una care scrie `x.nume` cere o structura cu campul `nume`.
+
 ```text
 incepe
     sablon T
@@ -524,6 +531,7 @@ incepe
     }
 
     afiseaza(identitate(42));
+    afiseaza(identitate<intreg>(5));
     Cutie<text> c = {"Salut"};
     afiseaza(c.valoare);
 sfarsit
@@ -533,6 +541,7 @@ Rezultat:
 
 ```text
 42
+5
 Salut
 ```
 
@@ -729,6 +738,10 @@ rompp poate:
 - crea clase cu campuri si metode;
 - crea clase care mostenesc alte clase;
 - crea sabloane pentru functii si clase;
+- chema sabloane scrivand tipul intre `<` si `>`, de exemplu
+  `identitate<intreg>(5)`;
+- verifica cerintele tipurilor din sabloane inainte de compilare (de
+  exemplu `x * 2` cere numere);
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -739,9 +752,10 @@ rompp poate:
 rompp nu poate inca:
 
 - mostenire multipla (o clasa are un singur parinte);
-- apeluri de sabloane cu tipul scris manual, de exemplu
-  `identitate<intreg>(5)`;
-- verificarea tipurilor din interiorul sabloanelor inainte de compilare.
+- conversii de tip pe valori sablon, de exemplu `intreg(x)` cand `x`
+  este de tip `T`;
+- verificarea cerintelor sablon prin functii generice intermediare (o
+  functie `sablon` care apeleaza alta functie `sablon` cu `T`).
 
 ## Cum functioneaza in spate
 

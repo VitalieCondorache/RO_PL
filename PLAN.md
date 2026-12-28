@@ -23,7 +23,8 @@ LLVM va fi introdus numai dupa ce pipeline-ul complet functioneaza.
 Compilatorul implementeaza toate etapele POC si extensiile majore:
 
 - clase cu campuri si metode, mostenire simpla;
-- tablouri dinamice si sabloane pentru functii si clase;
+- tablouri dinamice si sabloane pentru functii si clase, cu apel
+  explicit si verificarea cerintelor tipurilor;
 - diagnostic cu linia sursa, indicator `^` si sugestii;
 - simboluri de depanare (`#line` catre fisierele `.ro`, compilare cu `-g`);
 - control de flux extins (`pentru`, `altfel daca`, `%`, `opreste`,
@@ -228,6 +229,8 @@ RO-PL/
 - [x] instructiunile `opreste` si `continua`
 - [x] citirea de la tastatura cu `citeste`
 - [x] conversii de tip `text(...)`, `intreg(...)`, `real(...)`
+- [x] apel explicit de sabloane (`identitate<intreg>(5)`) si
+  verificarea cerintelor tipurilor din sabloane inainte de compilare
 - [x] job de sanitizatoare in CI
 
 ## Gramatica initiala
@@ -333,5 +336,5 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
 - [ ] 8. Adaugarea optimizarilor.
 - [ ] 9. Adaugarea unui linker si a unui format propriu de obiect.
 - [x] 10. Tablouri cu mai multe dimensiuni (`intreg[][]`).
-- [ ] 11. Apel explicit de sabloane (`functie<intreg>(...)`) si
+- [x] 11. Apel explicit de sabloane (`functie<intreg>(...)`) si
   verificarea tipurilor din sabloane.

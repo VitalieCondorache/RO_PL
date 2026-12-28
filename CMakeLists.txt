@@ -301,6 +301,27 @@ add_test(
     COMMAND rompp_multidimensional_arrays_test
 )
 
+add_executable(rompp_advanced_templates_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/advanced_templates_test.cpp
+)
+
+target_compile_features(rompp_advanced_templates_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_advanced_templates_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(
+    NAME advanced_templates
+    COMMAND rompp_advanced_templates_test
+)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -415,6 +436,15 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/pentru.ro
         "16\nok\nslab"
+)
+
+add_test(
+    NAME integration_sabloane_avansate
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/sabloane_avansate.ro
+        "5\n8\n5\nSalut lume\nAna!\n1\nexplicit\n7\n12"
 )
 
 add_test(

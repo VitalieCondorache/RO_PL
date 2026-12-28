@@ -304,8 +304,12 @@ generated C++ for these features, run semantic first:
 
 - `ExpresieApelMetoda::tablou`: true for built-in array methods
   (`adauga`, `lungime`, `sterge`, `insereaza`, `goleste`, `ultimul`).
-- `ExpresieApelFunctie::argumenteSablon`: deduced explicit template
-  arguments emitted for generic function calls.
+- `ExpresieApelFunctie::argumenteSablon`: explicit/validated template
+  arguments emitted for generic function calls. The parser fills
+  `argumenteSablonExplicite` from `f<T1, T2>(...)`; semantic validates
+  them and copies them into `argumenteSablon` (deduction fills it
+  otherwise), so tests asserting generated C++ for explicit calls must
+  run semantic first.
 - `Citeste::esteText`: true when reading a `text` variable (emits
   `std::getline(std::cin >> std::ws, name)`); otherwise `std::cin >> name`.
 - `ExpresieConversie::sursaTip`: source type recorded for conversion
@@ -327,7 +331,13 @@ paths in tests.
   with fields and methods, single inheritance with value/pointer upcasts,
   dynamic arrays (`std::vector`) with built-in methods, multidimensional
   arrays such as `intreg[][]` (nested `std::vector`), function/class
-  templates with deduction and explicit generated template arguments,
+  templates with deduction, user-written explicit template calls for
+  free functions (`f<T1, T2>(...)`, parsed with backtracking so `<`
+  comparisons keep working) and generated template arguments, template
+  requirement checking (`CerintaSablon` masks for numbers/intreg/text/
+  order/equality/logic/indexing plus required field/method names,
+  recorded during symbolic verification and validated against concrete
+  template arguments for functions and classes),
   `pentru (init; conditie; pas)`, `altfel daca`, integer-only `%`,
   loop-only `opreste`/`continua`, `citeste` for `intreg`/`real`/`text`,
   conversions `text(x)`, `intreg(x)`, `real(x)`, friendly diagnostics
@@ -336,10 +346,14 @@ paths in tests.
   because its element type is `TipData::Necunoscut` with one array
   dimension.
 - Documented limitations (do not contradict or silently change): single
-  inheritance only; template classes cannot inherit or be inherited; no
-  user-written explicit template call syntax; template bodies are
-  type-checked loosely and validated by `g++` at instantiation; runtime
-  bounds/parse errors are unchecked, like raw indexing.
+  inheritance only; template classes cannot inherit or be inherited;
+  explicit template arguments are only for free functions (methods
+  belong to generic classes); conversions on template values are still
+  rejected; template requirement checking is direct-only (it does not
+  propagate through generic wrappers calling generic functions with
+  symbolic `T`, nor into nested generic type arguments), remaining
+  template body mismatches are validated by `g++` at instantiation;
+  runtime bounds/parse errors are unchecked, like raw indexing.
 
 ## Workflow for every change
 
