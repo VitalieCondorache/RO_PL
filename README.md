@@ -1226,6 +1226,18 @@ Trebuie sa vezi la final:
 Acoperirea de linii este 100% pentru tot codul sursa.
 ```
 
+Daca ai MinGW-w64 instalat, poti verifica si compilarea pentru Windows:
+
+```bash
+sh tests/windows_cross_test.sh ./build-direct/rompp
+```
+
+Trebuie sa vezi la final:
+
+```text
+Testul Windows cross-compile a trecut.
+```
+
 Pentru verificari cu sanitizatoare:
 
 ```bash

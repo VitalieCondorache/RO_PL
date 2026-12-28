@@ -241,6 +241,7 @@ RO-PL/
   `myprogram.exe`
 - [x] suport pentru fisiere `.exe` Windows cu `--windows` si MinGW-w64
 - [x] test complet end-to-end (`tests/full_test.sh`)
+- [x] CI: test complet + verificare reala `.exe` Windows cu MinGW-w64
 - [x] job de sanitizatoare in CI
 
 ## Gramatica initiala

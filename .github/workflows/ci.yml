@@ -26,3 +26,37 @@ jobs:
 
       - name: Run sanitizers
         run: sh tests/sanitizers_test.sh
+
+      - name: Run full compiler test suite
+        run: sh tests/full_test.sh
+
+  windows-cross:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install MinGW-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64
+          if ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
+            if [ -x /usr/bin/x86_64-w64-mingw32-g++-posix ]; then
+              sudo ln -sf /usr/bin/x86_64-w64-mingw32-g++-posix /usr/local/bin/x86_64-w64-mingw32-g++
+            elif [ -x /usr/bin/x86_64-w64-mingw32-g++-win32 ]; then
+              sudo ln -sf /usr/bin/x86_64-w64-mingw32-g++-win32 /usr/local/bin/x86_64-w64-mingw32-g++
+            fi
+          fi
+          x86_64-w64-mingw32-g++ --version
+
+      - name: Build rompp
+        run: |
+          mkdir -p build-direct
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
+            src/main.cpp src/lexer.cpp src/parser.cpp \
+            src/semantic.cpp src/codegen.cpp src/optimizer.cpp \
+            -o build-direct/rompp
+
+      - name: Verify real Windows .exe
+        run: sh tests/windows_cross_test.sh ./build-direct/rompp

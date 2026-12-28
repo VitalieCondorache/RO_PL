@@ -264,7 +264,12 @@ sh tests/coverage_test.sh
   `tests/sanitizers_test.sh`: ASan + UBSan run of all tests and examples;
   `tests/full_test.sh`: complete end-to-end suite (strict GCC and Clang
   builds, coverage, sanitizers, all examples, all README programs, CLI
-  `.exe` and `--windows` scenarios).
+  `.exe` and `--windows` scenarios); `tests/windows_cross_test.sh`: real
+  MinGW-w64 cross-compile check producing a Windows PE `.exe` and
+  verifying the MZ/PE header with `file`/`objdump`.
+- `.github/workflows/ci.yml`: CMake build + ctest, coverage, sanitizers,
+  `tests/full_test.sh`, and a `windows-cross` Ubuntu job with real
+  MinGW-w64 that runs `tests/windows_cross_test.sh`.
 - `examples/*.ro`: user-facing examples, each wired into
   `tests/coverage_test.sh` and `CMakeLists.txt` integration tests.
 - `README.md`: beginner guide in Romanian (ASCII only, no diacritics).
