@@ -1167,6 +1167,31 @@ Cateva cuvinte importante, pe scurt:
   propagarea constantelor nu trece peste bucle, apeluri de functii sau
   ramuri care pot schimba variabilele.
 
+## Ce optimizeaza rompp
+
+Optimizarea nu schimba rezultatul programului tau. Doar face codul
+generat mai scurt si mai rapid.
+
+`rompp` poate:
+
+- sa calculeze expresiile constante: `2 + 3 * 4` devine `14`, iar
+  `"Sa" + "lut"` devine `"Salut"`;
+- sa simplifice expresii simple: `x + 0` devine `x`, `x * 1` devine `x`,
+  `x - 0` devine `x`, `x / 1` devine `x`, `nu nu x` devine `x`, iar
+  `x + ""` devine `x`;
+- sa foloseasca valorile constante ale variabilelor in acelasi bloc:
+  `intreg x = 5; afiseaza(x + 2);` poate deveni `afiseaza(7);`;
+- sa scoata ramurile care nu se mai executa:
+  `daca (adevarat) { ... }` sau `cat timp (fals) { ... }`;
+- sa scoata codul scris dupa `returneaza`, `opreste` sau `continua`.
+
+Ce nu face:
+
+- nu schimba `x * 0` in `0`;
+- nu schimba `x + 0.0` (pentru a pastra tipul `real`);
+- nu trece cu constantele peste bucle, apeluri de functii sau ramuri
+  care pot schimba variabilele.
+
 ## Cum functioneaza in spate
 
 Nu trebuie sa intelegi aceasta parte pentru a folosi `rompp`.
