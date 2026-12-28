@@ -17,10 +17,12 @@ struct EroareSemantica {
 struct SemnaturaFunctie {
     TipValoare tipReturn;
     std::vector<TipValoare> parametri;
+    std::vector<std::string> sabloane;
 };
 
 struct InfoStructura {
     std::string baza;
+    std::vector<std::string> sabloane;
     std::unordered_map<std::string, TipValoare> campuri;
     std::vector<std::string> ordineaCampurilor;
     std::unordered_map<std::string, SemnaturaFunctie> metode;
@@ -48,6 +50,34 @@ private:
         const SemnaturaFunctie& semnatura,
         const std::vector<std::unique_ptr<Expresie>>& argumente,
         const Pozitie& pozitie);
+    TipValoare verificaApelGeneric(
+        const std::string& eticheta,
+        const SemnaturaFunctie& semnatura,
+        const std::vector<std::unique_ptr<Expresie>>& argumente,
+        const Pozitie& pozitie);
+    bool esteNumeSablon(const std::string& nume) const;
+    bool esteTipSablon(const TipValoare& tip) const;
+    void verificaNumeSabloane(
+        const std::vector<std::string>& nume,
+        const Pozitie& pozitie);
+    void verificaTipStructura(
+        const TipValoare& tip,
+        const Pozitie& pozitie);
+    TipValoare substituieSabloane(
+        const TipValoare& tip,
+        const std::unordered_map<std::string, TipValoare>& substitutie) const;
+    void deduceSablon(
+        const TipValoare& parametru,
+        const TipValoare& argument,
+        const std::vector<std::string>& sabloane,
+        std::unordered_map<std::string, TipValoare>& substitutie) const;
+    bool contineNumeSablon(
+        const TipValoare& tip,
+        const std::vector<std::string>& nume) const;
+    std::unordered_map<std::string, TipValoare> substitutieClasa(
+        const InfoStructura& info,
+        const TipValoare& tip) const;
+    bool esteNumar(const TipValoare& tip) const;
     const SemnaturaFunctie* cautaMetoda(
         const std::string& clasa,
         const std::string& nume) const;
@@ -89,5 +119,6 @@ private:
     std::unordered_map<std::string, InfoStructura> structuri_;
     std::optional<TipValoare> tipReturn_;
     const Structura* clasaCurenta_ = nullptr;
+    std::vector<std::string> sabloaneCurente_;
     std::vector<EroareSemantica> erori_;
 };

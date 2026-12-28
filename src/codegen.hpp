@@ -32,6 +32,9 @@ private:
         std::string& cod) const;
     std::string numeTipCpp(TipData tip) const;
     std::string numeTipDeclarare(const TipValoare& tip) const;
+    std::string antetSablon(
+        const std::vector<std::string>& nume) const;
+    std::string numeClasa(const Structura& structura) const;
     void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;

@@ -1,0 +1,41 @@
+incepe
+    sablon T
+    functie T identitate(T x) {
+        returneaza x;
+    }
+
+    sablon T
+    functie T[] pereche(T a, T b) {
+        returneaza [a, b];
+    }
+
+    sablon T
+    clasa Cutie {
+        T valoare;
+
+        functie T obtine() {
+            returneaza valoare;
+        }
+    }
+
+    sablon T, U
+    clasa Pereche {
+        T primul;
+        U alDoilea;
+    }
+
+    afiseaza(identitate(42));
+    afiseaza(identitate("Ana"));
+    afiseaza(identitate(adevarat));
+    intreg[] numere = pereche(1, 2);
+    afiseaza(numere.lungime());
+    afiseaza(numere[0] + numere[1]);
+    Cutie<intreg> c = {7};
+    afiseaza(c.valoare);
+    afiseaza(c.obtine());
+    Cutie<text> ct = {"Salut"};
+    afiseaza(ct.obtine());
+    Pereche<intreg, text> p = {1, "unu"};
+    afiseaza(p.alDoilea);
+    afiseaza(p.primul);
+sfarsit

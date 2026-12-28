@@ -11,11 +11,13 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
     structuri_.clear();
     tipReturn_.reset();
     clasaCurenta_ = nullptr;
+    sabloaneCurente_.clear();
     intraInBloc();
 
     for (const auto& structura : program.structuri) {
         InfoStructura info;
         info.baza = structura->baza;
+        info.sabloane = structura->sabloane;
         for (const auto& camp : structura->campuri) {
             if (!info.campuri.insert(
                     {camp.nume, camp.tip}).second) {
@@ -42,7 +44,7 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
                     metoda->pozitie);
             }
             SemnaturaFunctie semnatura{
-                metoda->tipReturn, {}};
+                metoda->tipReturn, {}, {}};
             for (const auto& parametru : metoda->parametri) {
                 semnatura.parametri.push_back(parametru.tip);
             }
@@ -63,27 +65,36 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
         }
     }
 
+    for (const auto& structura : program.structuri) {
+        verificaNumeSabloane(structura->sabloane, structura->pozitie);
+    }
+    for (const auto& functie : program.functii) {
+        verificaNumeSabloane(functie->sabloane, functie->pozitie);
+    }
+
     verificaMosteniri(program);
 
     for (const auto& structura : program.structuri) {
+        for (const auto& nume : structura->sabloane) {
+            sabloaneCurente_.push_back(nume);
+        }
         for (const auto& camp : structura->campuri) {
-            if (!camp.tip.tipStructura.empty() &&
-                structuri_.find(camp.tip.tipStructura) ==
-                    structuri_.end()) {
-                adaugaEroare(
-                    "structura '" + camp.tip.tipStructura +
-                        "' nu este declarata",
-                    camp.pozitie);
-            }
+            verificaTipStructura(camp.tip, camp.pozitie);
+        }
+        for (std::size_t index = 0;
+             index < structura->sabloane.size();
+             ++index) {
+            sabloaneCurente_.pop_back();
         }
     }
 
     for (const auto& functie : program.functii) {
         SemnaturaFunctie semnatura{
-            functie->tipReturn, {}};
+            functie->tipReturn, {}, {}};
         for (const auto& parametru : functie->parametri) {
             semnatura.parametri.push_back(parametru.tip);
         }
+        semnatura.sabloane = functie->sabloane;
 
         if (!functii_.insert(
                 {functie->nume, std::move(semnatura)}).second) {
@@ -134,7 +145,7 @@ TipValoare VerificatorSemantic::verificaMetodaTablou(
                     ", se astepta " + numeTip(element),
                 apel.pozitie);
         }
-        return TipValoare{TipData::Nimic, false, false, ""};
+        return TipValoare{TipData::Nimic, false, false, "", {}};
     }
 
     if (apel.nume == "lungime") {
@@ -145,7 +156,7 @@ TipValoare VerificatorSemantic::verificaMetodaTablou(
                     numarArgumente(0),
                 apel.pozitie);
         }
-        return TipValoare{TipData::Intreg, false, false, ""};
+        return TipValoare{TipData::Intreg, false, false, "", {}};
     }
 
     if (apel.nume == "sterge") {
@@ -156,7 +167,7 @@ TipValoare VerificatorSemantic::verificaMetodaTablou(
                     numarArgumente(0),
                 apel.pozitie);
         }
-        return TipValoare{TipData::Nimic, false, false, ""};
+        return TipValoare{TipData::Nimic, false, false, "", {}};
     }
 
     if (apel.nume == "goleste") {
@@ -167,7 +178,7 @@ TipValoare VerificatorSemantic::verificaMetodaTablou(
                     numarArgumente(0),
                 apel.pozitie);
         }
-        return TipValoare{TipData::Nimic, false, false, ""};
+        return TipValoare{TipData::Nimic, false, false, "", {}};
     }
 
     if (apel.nume == "ultimul") {
@@ -206,26 +217,42 @@ TipValoare VerificatorSemantic::verificaMetodaTablou(
                     apel.pozitie);
             }
         }
-        return TipValoare{TipData::Nimic, false, false, ""};
+        return TipValoare{TipData::Nimic, false, false, "", {}};
     }
 
     adaugaEroare(
         "tabloul nu are metoda '" + apel.nume + "'",
         apel.pozitie);
-    return TipValoare{TipData::Necunoscut, false, false, ""};
+    return TipValoare{TipData::Necunoscut, false, false, "", {}};
 }
 
 void VerificatorSemantic::verificaMosteniri(const Program& program) {
     for (const auto& structura : program.structuri) {
+        auto& info = structuri_.at(structura->nume);
         if (structura->baza.empty()) {
             continue;
         }
-        if (structuri_.find(structura->baza) == structuri_.end()) {
+        if (!info.sabloane.empty()) {
+            adaugaEroare(
+                "clasa sablon '" + structura->nume +
+                    "' nu poate mosteni",
+                structura->pozitie);
+            info.baza.clear();
+            continue;
+        }
+        const auto baza = structuri_.find(structura->baza);
+        if (baza == structuri_.end()) {
             adaugaEroare(
                 "clasa de baza '" + structura->baza +
                     "' nu este declarata",
                 structura->pozitieBaza);
-            structuri_.at(structura->nume).baza.clear();
+            info.baza.clear();
+        } else if (!baza->second.sabloane.empty()) {
+            adaugaEroare(
+                "mostenirea de la clasa sablon '" + structura->baza +
+                    "' nu este suportata",
+                structura->pozitieBaza);
+            info.baza.clear();
         }
     }
 
@@ -306,14 +333,7 @@ void VerificatorSemantic::verificaInstructiune(
                 declarare->pozitie);
         }
 
-        if (!declarare->tip.tipStructura.empty() &&
-            structuri_.find(declarare->tip.tipStructura) ==
-                structuri_.end()) {
-            adaugaEroare(
-                "structura '" + declarare->tip.tipStructura +
-                    "' nu este declarata",
-                declarare->pozitie);
-        }
+        verificaTipStructura(declarare->tip, declarare->pozitie);
 
         if (!declarare->tip.tipStructura.empty() &&
             !declarare->tip.esteTablou &&
@@ -496,19 +516,19 @@ TipValoare VerificatorSemantic::verificaExpresie(
     const Expresie& expresie,
     const Pozitie& pozitie) {
     if (dynamic_cast<const ExpresieNumar*>(&expresie) != nullptr) {
-        return TipValoare{TipData::Intreg, false, false, ""};
+        return TipValoare{TipData::Intreg, false, false, "", {}};
     }
 
     if (dynamic_cast<const ExpresieNumarReal*>(&expresie) != nullptr) {
-        return TipValoare{TipData::Real, false, false, ""};
+        return TipValoare{TipData::Real, false, false, "", {}};
     }
 
     if (dynamic_cast<const ExpresieText*>(&expresie) != nullptr) {
-        return TipValoare{TipData::Text, false, false, ""};
+        return TipValoare{TipData::Text, false, false, "", {}};
     }
 
     if (dynamic_cast<const ExpresieLogic*>(&expresie) != nullptr) {
-        return TipValoare{TipData::Logic, false, false, ""};
+        return TipValoare{TipData::Logic, false, false, "", {}};
     }
 
     if (const auto* variabila =
@@ -519,7 +539,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "variabila '" + variabila->nume +
                     "' nu este declarata",
                 variabila->pozitie);
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
         return *tip;
     }
@@ -538,17 +558,14 @@ TipValoare VerificatorSemantic::verificaExpresie(
             !dreapta.esteTablou &&
             !stanga.estePointer &&
             !dreapta.estePointer) {
-            return TipValoare{TipData::Text, false, false, ""};
+            return TipValoare{TipData::Text, false, false, "", {}};
         }
 
-        if ((stanga.tip == TipData::Intreg ||
-             stanga.tip == TipData::Real) &&
-            (dreapta.tip == TipData::Intreg ||
-             dreapta.tip == TipData::Real) &&
-            !stanga.esteTablou &&
-            !dreapta.esteTablou &&
-            !stanga.estePointer &&
-            !dreapta.estePointer) {
+        if (esteTipSablon(stanga) || esteTipSablon(dreapta)) {
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
+
+        if (esteNumar(stanga) && esteNumar(dreapta)) {
             return tipPromovat(stanga, dreapta);
         }
 
@@ -557,7 +574,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "' nu este valid pentru tipurile " +
                 numeTip(stanga) + " si " + numeTip(dreapta),
             pozitie);
-        return TipValoare{TipData::Necunoscut, false, false, ""};
+        return TipValoare{TipData::Necunoscut, false, false, "", {}};
     }
 
     if (const auto* comparatie =
@@ -566,6 +583,10 @@ TipValoare VerificatorSemantic::verificaExpresie(
             verificaExpresie(*comparatie->stanga, pozitie);
         const TipValoare dreapta =
             verificaExpresie(*comparatie->dreapta, pozitie);
+
+        if (esteTipSablon(stanga) || esteTipSablon(dreapta)) {
+            return TipValoare{TipData::Logic, false, false, "", {}};
+        }
 
         if ((stanga.tip == TipData::Nimic ||
              dreapta.tip == TipData::Nimic ||
@@ -577,25 +598,17 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "comparatia nu este valida pentru tipurile " +
                     numeTip(stanga) + " si " + numeTip(dreapta),
                 pozitie);
-            return TipValoare{TipData::Logic, false, false, ""};
+            return TipValoare{TipData::Logic, false, false, "", {}};
         }
 
         if ((comparatie->operatie == "==" ||
              comparatie->operatie == "!=") &&
             (suntCompatibile(stanga, dreapta) ||
              suntCompatibile(dreapta, stanga))) {
-            return TipValoare{TipData::Logic, false, false, ""};
+            return TipValoare{TipData::Logic, false, false, "", {}};
         }
 
-        const bool comparatieNumerica =
-            (stanga.tip == TipData::Intreg ||
-             stanga.tip == TipData::Real) &&
-            (dreapta.tip == TipData::Intreg ||
-             dreapta.tip == TipData::Real) &&
-            !stanga.esteTablou &&
-            !dreapta.esteTablou &&
-            !stanga.estePointer &&
-            !dreapta.estePointer;
+        const bool comparatieNumerica = esteNumar(stanga) && esteNumar(dreapta);
         const bool comparatieText =
             stanga.tip == TipData::Text &&
             dreapta.tip == TipData::Text &&
@@ -604,14 +617,14 @@ TipValoare VerificatorSemantic::verificaExpresie(
             !stanga.estePointer &&
             !dreapta.estePointer;
         if (comparatieNumerica || comparatieText) {
-            return TipValoare{TipData::Logic, false, false, ""};
+            return TipValoare{TipData::Logic, false, false, "", {}};
         }
 
         adaugaEroare(
             "comparatia nu este valida pentru tipurile " +
                 numeTip(stanga) + " si " + numeTip(dreapta),
             pozitie);
-        return TipValoare{TipData::Logic, false, false, ""};
+        return TipValoare{TipData::Logic, false, false, "", {}};
     }
 
     if (const auto* logica =
@@ -626,12 +639,12 @@ TipValoare VerificatorSemantic::verificaExpresie(
             !dreapta.esteTablou &&
             !stanga.estePointer &&
             !dreapta.estePointer) {
-            return TipValoare{TipData::Logic, false, false, ""};
+            return TipValoare{TipData::Logic, false, false, "", {}};
         }
         adaugaEroare(
             "operatorul logic necesita valori logic",
             pozitie);
-        return TipValoare{TipData::Logic, false, false, ""};
+        return TipValoare{TipData::Logic, false, false, "", {}};
     }
 
     if (const auto* negare =
@@ -645,14 +658,14 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "operatorul nu necesita o valoare logic",
                 pozitie);
         }
-        return TipValoare{TipData::Logic, false, false, ""};
+        return TipValoare{TipData::Logic, false, false, "", {}};
     }
 
     if (const auto* lista =
             dynamic_cast<const ExpresieLista*>(&expresie)) {
         if (lista->elemente.empty()) {
             return TipValoare{
-                TipData::Intreg, true, false, ""};
+                TipData::Intreg, true, false, "", {}};
         }
 
         TipValoare tipElement =
@@ -691,11 +704,14 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "indexul tabloului trebuie sa fie intreg",
                 pozitie);
         }
+        if (esteTipSablon(baza)) {
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
         if (!baza.esteTablou && !baza.estePointer) {
             adaugaEroare(
                 "indexarea necesita un tablou sau pointer",
                 pozitie);
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
 
         TipValoare rezultat = baza;
@@ -717,7 +733,10 @@ TipValoare VerificatorSemantic::verificaExpresie(
             adaugaEroare(
                 "accesul la membru necesita o structura",
                 pozitie);
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
+        if (esteTipSablon(baza)) {
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
 
         const auto structura =
@@ -727,7 +746,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "structura '" + baza.tipStructura +
                     "' nu este declarata",
                 pozitie);
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
         const auto camp = cautaCamp(baza.tipStructura, membru->membru);
         if (!camp.has_value()) {
@@ -742,9 +761,11 @@ TipValoare VerificatorSemantic::verificaExpresie(
                         "' nu contine membrul '" + membru->membru + "'",
                     pozitie);
             }
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
-        return *camp;
+        const auto substitutie =
+            substitutieClasa(structura->second, baza);
+        return substituieSabloane(*camp, substitutie);
     }
 
     if (const auto* apelMetoda =
@@ -753,6 +774,12 @@ TipValoare VerificatorSemantic::verificaExpresie(
             verificaExpresie(*apelMetoda->baza, apelMetoda->pozitie);
         if (baza.esteTablou && !baza.estePointer) {
             return verificaMetodaTablou(baza, *apelMetoda);
+        }
+        if (esteTipSablon(baza)) {
+            for (const auto& argument : apelMetoda->argumente) {
+                verificaExpresie(*argument, apelMetoda->pozitie);
+            }
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
         if (baza.tipStructura.empty() ||
             baza.esteTablou ||
@@ -763,7 +790,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
             for (const auto& argument : apelMetoda->argumente) {
                 verificaExpresie(*argument, apelMetoda->pozitie);
             }
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
 
         const auto structura = structuri_.find(baza.tipStructura);
@@ -775,7 +802,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
             for (const auto& argument : apelMetoda->argumente) {
                 verificaExpresie(*argument, apelMetoda->pozitie);
             }
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
 
         const SemnaturaFunctie* metoda =
@@ -795,15 +822,24 @@ TipValoare VerificatorSemantic::verificaExpresie(
             for (const auto& argument : apelMetoda->argumente) {
                 verificaExpresie(*argument, apelMetoda->pozitie);
             }
-            return TipValoare{TipData::Necunoscut, false, false, ""};
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
 
+        const auto substitutie =
+            substitutieClasa(structura->second, baza);
+        SemnaturaFunctie semnatura;
+        semnatura.tipReturn =
+            substituieSabloane(metoda->tipReturn, substitutie);
+        for (const auto& tipParametru : metoda->parametri) {
+            semnatura.parametri.push_back(
+                substituieSabloane(tipParametru, substitutie));
+        }
         verificaArgumente(
             "metoda '" + apelMetoda->nume + "'",
-            *metoda,
+            semnatura,
             apelMetoda->argumente,
             apelMetoda->pozitie);
-        return metoda->tipReturn;
+        return semnatura.tipReturn;
     }
 
     if (const auto* adresa =
@@ -815,7 +851,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "nu se poate lua adresa unei valori nimic",
                 pozitie);
             return TipValoare{
-                TipData::Necunoscut, false, false, ""};
+                TipData::Necunoscut, false, false, "", {}};
         }
         tip.estePointer = true;
         return tip;
@@ -830,7 +866,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 "dereferentierea necesita un pointer",
                 pozitie);
             return TipValoare{
-                TipData::Necunoscut, false, false, ""};
+                TipData::Necunoscut, false, false, "", {}};
         }
         TipValoare rezultat = tip;
         rezultat.estePointer = false;
@@ -843,12 +879,11 @@ TipValoare VerificatorSemantic::verificaExpresie(
             const SemnaturaFunctie* metoda =
                 cautaMetoda(clasaCurenta_->nume, apel->nume);
             if (metoda != nullptr) {
-                verificaArgumente(
+                return verificaApelGeneric(
                     "metoda '" + apel->nume + "'",
                     *metoda,
                     apel->argumente,
                     apel->pozitie);
-                return metoda->tipReturn;
             }
         }
 
@@ -861,25 +896,25 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 verificaExpresie(*argument, apel->pozitie);
             }
             return TipValoare{
-                TipData::Necunoscut, false, false, ""};
+                TipData::Necunoscut, false, false, "", {}};
         }
 
-        verificaArgumente(
+        return verificaApelGeneric(
             "functia '" + apel->nume + "'",
             functie->second,
             apel->argumente,
             apel->pozitie);
-        return functie->second.tipReturn;
     }
 
-    return TipValoare{TipData::Necunoscut, false, false, ""};
+    return TipValoare{TipData::Necunoscut, false, false, "", {}};
 }
 
 void VerificatorSemantic::verificaInitializareStructura(
     const TipValoare& tip,
     const ExpresieLista& lista,
     const Pozitie& pozitie) {
-    if (structuri_.find(tip.tipStructura) == structuri_.end()) {
+    const auto structura = structuri_.find(tip.tipStructura);
+    if (structura == structuri_.end()) {
         adaugaEroare(
             "structura '" + tip.tipStructura +
                 "' nu este declarata",
@@ -887,6 +922,8 @@ void VerificatorSemantic::verificaInitializareStructura(
         return;
     }
 
+    const auto substitutie =
+        substitutieClasa(structura->second, tip);
     const auto campuri = campuriEffective(tip.tipStructura);
     if (lista.elemente.size() != campuri.size()) {
         adaugaEroare(
@@ -902,7 +939,8 @@ void VerificatorSemantic::verificaInitializareStructura(
          index < lista.elemente.size();
          ++index) {
         const std::string& numeCamp = campuri[index].first;
-        const TipValoare& tipCamp = campuri[index].second;
+        const TipValoare tipCamp =
+            substituieSabloane(campuri[index].second, substitutie);
         const TipValoare tipValoare =
             verificaExpresie(*lista.elemente[index], pozitie);
         if (!suntCompatibile(tipCamp, tipValoare)) {
@@ -917,32 +955,20 @@ void VerificatorSemantic::verificaInitializareStructura(
 
 void VerificatorSemantic::verificaFunctie(const Functie& functie) {
     intraInBloc();
+    for (const auto& nume : functie.sabloane) {
+        sabloaneCurente_.push_back(nume);
+    }
     for (const auto& parametru : functie.parametri) {
-        if (!parametru.tip.tipStructura.empty() &&
-            structuri_.find(parametru.tip.tipStructura) ==
-                structuri_.end()) {
-            adaugaEroare(
-                "structura '" + parametru.tip.tipStructura +
-                    "' nu este declarata",
-                parametru.pozitie);
-        }
+        verificaTipStructura(parametru.tip, parametru.pozitie);
         if (!declara(parametru.nume, parametru.tip)) {
             adaugaEroare(
                 "parametrul '" + parametru.nume +
                     "' este declarat de doua ori",
                 parametru.pozitie);
         }
-
     }
 
-    if (!functie.tipReturn.tipStructura.empty() &&
-        structuri_.find(functie.tipReturn.tipStructura) ==
-            structuri_.end()) {
-        adaugaEroare(
-            "structura '" + functie.tipReturn.tipStructura +
-                "' nu este declarata",
-            functie.pozitie);
-    }
+    verificaTipStructura(functie.tipReturn, functie.pozitie);
 
     tipReturn_ = functie.tipReturn;
     for (const auto& instructiune : functie.corp) {
@@ -956,6 +982,11 @@ void VerificatorSemantic::verificaFunctie(const Functie& functie) {
             functie.pozitie);
     }
     tipReturn_.reset();
+    for (std::size_t index = 0;
+         index < functie.sabloane.size();
+         ++index) {
+        sabloaneCurente_.pop_back();
+    }
     iesiDinBloc();
 }
 
@@ -963,19 +994,15 @@ void VerificatorSemantic::verificaMetoda(
     const Structura& structura,
     const Functie& metoda) {
     intraInBloc();
+    for (const auto& nume : structura.sabloane) {
+        sabloaneCurente_.push_back(nume);
+    }
     for (const auto& camp : campuriEffective(structura.nume)) {
         declara(camp.first, camp.second);
     }
     intraInBloc();
     for (const auto& parametru : metoda.parametri) {
-        if (!parametru.tip.tipStructura.empty() &&
-            structuri_.find(parametru.tip.tipStructura) ==
-                structuri_.end()) {
-            adaugaEroare(
-                "structura '" + parametru.tip.tipStructura +
-                    "' nu este declarata",
-                parametru.pozitie);
-        }
+        verificaTipStructura(parametru.tip, parametru.pozitie);
         if (!declara(parametru.nume, parametru.tip)) {
             adaugaEroare(
                 "parametrul '" + parametru.nume +
@@ -984,14 +1011,7 @@ void VerificatorSemantic::verificaMetoda(
         }
     }
 
-    if (!metoda.tipReturn.tipStructura.empty() &&
-        structuri_.find(metoda.tipReturn.tipStructura) ==
-            structuri_.end()) {
-        adaugaEroare(
-            "structura '" + metoda.tipReturn.tipStructura +
-                "' nu este declarata",
-            metoda.pozitie);
-    }
+    verificaTipStructura(metoda.tipReturn, metoda.pozitie);
 
     tipReturn_ = metoda.tipReturn;
     clasaCurenta_ = &structura;
@@ -1007,6 +1027,11 @@ void VerificatorSemantic::verificaMetoda(
     }
     clasaCurenta_ = nullptr;
     tipReturn_.reset();
+    for (std::size_t index = 0;
+         index < structura.sabloane.size();
+         ++index) {
+        sabloaneCurente_.pop_back();
+    }
     iesiDinBloc();
     iesiDinBloc();
 }
@@ -1061,6 +1086,246 @@ void VerificatorSemantic::verificaArgumente(
                 pozitie);
         }
     }
+}
+
+void VerificatorSemantic::deduceSablon(
+    const TipValoare& parametru,
+    const TipValoare& argument,
+    const std::vector<std::string>& sabloane,
+    std::unordered_map<std::string, TipValoare>& substitutie) const {
+    if (!parametru.tipStructura.empty() &&
+        std::find(sabloane.begin(), sabloane.end(),
+                  parametru.tipStructura) != sabloane.end()) {
+        if (substitutie.find(parametru.tipStructura) ==
+            substitutie.end()) {
+            TipValoare valoare = argument;
+            if (parametru.esteTablou) {
+                valoare.esteTablou = false;
+            }
+            if (parametru.estePointer) {
+                valoare.estePointer = false;
+            }
+            substitutie[parametru.tipStructura] = valoare;
+        }
+        return;
+    }
+
+    if (!parametru.tipStructura.empty() &&
+        parametru.tipStructura == argument.tipStructura) {
+        for (std::size_t index = 0;
+             index < parametru.argumenteSablon.size() &&
+             index < argument.argumenteSablon.size();
+             ++index) {
+            deduceSablon(
+                parametru.argumenteSablon[index],
+                argument.argumenteSablon[index],
+                sabloane,
+                substitutie);
+        }
+    }
+}
+
+TipValoare VerificatorSemantic::verificaApelGeneric(
+    const std::string& eticheta,
+    const SemnaturaFunctie& semnatura,
+    const std::vector<std::unique_ptr<Expresie>>& argumente,
+    const Pozitie& pozitie) {
+    if (semnatura.sabloane.empty()) {
+        verificaArgumente(eticheta, semnatura, argumente, pozitie);
+        return semnatura.tipReturn;
+    }
+
+    std::vector<TipValoare> tipuriArgumente;
+    for (const auto& argument : argumente) {
+        tipuriArgumente.push_back(verificaExpresie(*argument, pozitie));
+    }
+
+    if (semnatura.parametri.size() != argumente.size()) {
+        adaugaEroare(
+            eticheta + " asteapta " +
+                numarArgumente(semnatura.parametri.size()),
+            pozitie);
+    }
+
+    std::unordered_map<std::string, TipValoare> substitutie;
+    for (std::size_t index = 0;
+         index < tipuriArgumente.size() &&
+         index < semnatura.parametri.size();
+         ++index) {
+        deduceSablon(
+            semnatura.parametri[index],
+            tipuriArgumente[index],
+            semnatura.sabloane,
+            substitutie);
+    }
+
+    for (const auto& nume : semnatura.sabloane) {
+        sabloaneCurente_.push_back(nume);
+    }
+    for (std::size_t index = 0;
+         index < tipuriArgumente.size() &&
+         index < semnatura.parametri.size();
+         ++index) {
+        const TipValoare asteptat = substituieSabloane(
+            semnatura.parametri[index], substitutie);
+        if (!suntCompatibile(asteptat, tipuriArgumente[index])) {
+            adaugaEroare(
+                "argumentul " + std::to_string(index + 1) +
+                    " este de tip " +
+                    numeTip(tipuriArgumente[index]) +
+                    ", se astepta " + numeTip(asteptat),
+                pozitie);
+        }
+    }
+    TipValoare rezultat = substituieSabloane(
+        semnatura.tipReturn, substitutie);
+    std::vector<std::string> neduse;
+    for (const auto& nume : semnatura.sabloane) {
+        if (substitutie.find(nume) == substitutie.end()) {
+            neduse.push_back(nume);
+        }
+    }
+    const bool nedeterminat = contineNumeSablon(rezultat, neduse);
+    for (std::size_t index = 0;
+         index < semnatura.sabloane.size();
+         ++index) {
+        sabloaneCurente_.pop_back();
+    }
+    if (nedeterminat) {
+        adaugaEroare(
+            "nu se pot deduce argumentele sablon pentru " +
+                eticheta,
+            pozitie);
+        return TipValoare{TipData::Necunoscut, false, false, "", {}};
+    }
+    return rezultat;
+}
+
+bool VerificatorSemantic::esteNumeSablon(const std::string& nume) const {
+    return std::find(sabloaneCurente_.begin(), sabloaneCurente_.end(),
+                     nume) != sabloaneCurente_.end();
+}
+
+bool VerificatorSemantic::esteTipSablon(const TipValoare& tip) const {
+    return !tip.tipStructura.empty() &&
+           esteNumeSablon(tip.tipStructura);
+}
+
+void VerificatorSemantic::verificaNumeSabloane(
+    const std::vector<std::string>& nume,
+    const Pozitie& pozitie) {
+    for (std::size_t index = 0; index < nume.size(); ++index) {
+        for (std::size_t anterior = 0; anterior < index; ++anterior) {
+            if (nume[index] == nume[anterior]) {
+                adaugaEroare(
+                    "parametrul sablon '" + nume[index] +
+                        "' este declarat de doua ori",
+                    pozitie);
+            }
+        }
+        if (structuri_.find(nume[index]) != structuri_.end()) {
+            adaugaEroare(
+                "sablonul '" + nume[index] +
+                    "' are acelasi nume ca structura",
+                pozitie);
+        }
+    }
+}
+
+void VerificatorSemantic::verificaTipStructura(
+    const TipValoare& tip,
+    const Pozitie& pozitie) {
+    for (const auto& argument : tip.argumenteSablon) {
+        verificaTipStructura(argument, pozitie);
+    }
+    if (tip.tipStructura.empty()) {
+        return;
+    }
+    if (esteNumeSablon(tip.tipStructura)) {
+        if (!tip.argumenteSablon.empty()) {
+            adaugaEroare(
+                "sablonul '" + tip.tipStructura +
+                    "' nu poate avea argumente sablon",
+                pozitie);
+        }
+        return;
+    }
+    const auto structura = structuri_.find(tip.tipStructura);
+    if (structura == structuri_.end()) {
+        adaugaEroare(
+            "structura '" + tip.tipStructura +
+                "' nu este declarata",
+            pozitie);
+        return;
+    }
+    if (structura->second.sabloane.size() !=
+        tip.argumenteSablon.size()) {
+        adaugaEroare(
+            "structura '" + tip.tipStructura + "' asteapta " +
+                numarArgumente(structura->second.sabloane.size()) +
+                " sablon",
+            pozitie);
+    }
+}
+
+TipValoare VerificatorSemantic::substituieSabloane(
+    const TipValoare& tip,
+    const std::unordered_map<std::string, TipValoare>& substitutie) const {
+    if (!tip.tipStructura.empty()) {
+        const auto inlocuitor = substitutie.find(tip.tipStructura);
+        if (inlocuitor != substitutie.end()) {
+            TipValoare rezultat = inlocuitor->second;
+            if (tip.esteTablou) {
+                rezultat.esteTablou = true;
+            }
+            if (tip.estePointer) {
+                rezultat.estePointer = true;
+            }
+            return rezultat;
+        }
+    }
+    TipValoare rezultat = tip;
+    for (auto& argument : rezultat.argumenteSablon) {
+        argument = substituieSabloane(argument, substitutie);
+    }
+    return rezultat;
+}
+
+bool VerificatorSemantic::contineNumeSablon(
+    const TipValoare& tip,
+    const std::vector<std::string>& nume) const {
+    if (!tip.tipStructura.empty() &&
+        std::find(nume.begin(), nume.end(), tip.tipStructura) !=
+            nume.end()) {
+        return true;
+    }
+    for (const auto& argument : tip.argumenteSablon) {
+        if (contineNumeSablon(argument, nume)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::unordered_map<std::string, TipValoare>
+VerificatorSemantic::substitutieClasa(
+    const InfoStructura& info,
+    const TipValoare& tip) const {
+    std::unordered_map<std::string, TipValoare> substitutie;
+    for (std::size_t index = 0;
+         index < info.sabloane.size() &&
+         index < tip.argumenteSablon.size();
+         ++index) {
+        substitutie[info.sabloane[index]] = tip.argumenteSablon[index];
+    }
+    return substitutie;
+}
+
+bool VerificatorSemantic::esteNumar(const TipValoare& tip) const {
+    return tip.tipStructura.empty() &&
+           !tip.esteTablou &&
+           !tip.estePointer &&
+           (tip.tip == TipData::Intreg || tip.tip == TipData::Real);
 }
 
 const SemnaturaFunctie* VerificatorSemantic::cautaMetoda(
@@ -1160,6 +1425,9 @@ bool VerificatorSemantic::suntCompatibile(
         primit.tip == TipData::Necunoscut) {
         return true;
     }
+    if (esteTipSablon(asteptat) || esteTipSablon(primit)) {
+        return true;
+    }
     if (asteptat == primit) {
         return true;
     }
@@ -1186,9 +1454,9 @@ TipValoare VerificatorSemantic::tipPromovat(
     const TipValoare& dreapta) const {
     if (stanga.tip == TipData::Real ||
         dreapta.tip == TipData::Real) {
-        return TipValoare{TipData::Real, false, false, ""};
+        return TipValoare{TipData::Real, false, false, "", {}};
     }
-    return TipValoare{TipData::Intreg, false, false, ""};
+    return TipValoare{TipData::Intreg, false, false, "", {}};
 }
 
 std::string VerificatorSemantic::numeTip(

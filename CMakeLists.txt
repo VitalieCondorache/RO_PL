@@ -175,6 +175,24 @@ target_compile_options(rompp_dynamic_arrays_test PRIVATE
 
 add_test(NAME dynamic_arrays COMMAND rompp_dynamic_arrays_test)
 
+add_executable(rompp_templates_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/templates_test.cpp
+)
+
+target_compile_features(rompp_templates_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_templates_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME templates COMMAND rompp_templates_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -271,4 +289,13 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/tablouri.ro
         "3\n7\n3\n0"
+)
+
+add_test(
+    NAME integration_sabloane
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/sabloane.ro
+        "42\nAna\n1\n2\n3\n7\n7\nSalut\nunu\n1"
 )

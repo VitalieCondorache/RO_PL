@@ -40,6 +40,7 @@ compileaza_test_obiect advanced_test advanced_test
 compileaza_test_obiect class_methods_test class_methods_test
 compileaza_test_obiect inheritance_test inheritance_test
 compileaza_test_obiect dynamic_arrays_test dynamic_arrays_test
+compileaza_test_obiect templates_test templates_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -82,6 +83,11 @@ g++ --coverage \
     "$director/dynamic_arrays_test.o" \
     -o "$director/dynamic_arrays_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/templates_test.o" \
+    -o "$director/templates_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -96,6 +102,7 @@ g++ --coverage \
 "$director/class_methods_test"
 "$director/inheritance_test"
 "$director/dynamic_arrays_test"
+"$director/templates_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -134,6 +141,11 @@ rezultat_tablouri="$(printf '3\n7\n3\n0')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/tablouri.ro" \
     "$rezultat_tablouri"
+
+rezultat_sabloane="$(printf '42\nAna\n1\n2\n3\n7\n7\nSalut\nunu\n1')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/sabloane.ro" \
+    "$rezultat_sabloane"
 
 cat >"$director/missing_import.ro" <<'EOF'
 incepe

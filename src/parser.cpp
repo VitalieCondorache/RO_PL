@@ -25,6 +25,8 @@ Program Parser::analizeaza() {
             if (functie != nullptr) {
                 program.functii.push_back(std::move(functie));
             }
+        } else if (este(TipToken::Sablon)) {
+            parseazaDeclaratieSablon(program);
         } else {
             auto instructiune = parseazaInstructiune();
             if (instructiune != nullptr) {
@@ -64,6 +66,8 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
                  TipToken::Identificator ||
              tokenuri_[pozitie_ + 1].tip ==
                  TipToken::Inmultire ||
+             tokenuri_[pozitie_ + 1].tip ==
+                 TipToken::MaiMic ||
              (tokenuri_[pozitie_ + 1].tip ==
                   TipToken::ParantezaPatrataStanga &&
               pozitie_ + 2 < tokenuri_.size() &&
@@ -207,6 +211,44 @@ std::unique_ptr<Structura> Parser::parseazaStructura() {
     return std::make_unique<Structura>(
         nume, baza, pozitieBaza,
         std::move(campuri), std::move(metode), pozitie);
+}
+
+void Parser::parseazaDeclaratieSablon(Program& program) {
+    avanseaza();
+    std::vector<std::string> parametri;
+    while (true) {
+        if (!este(TipToken::Identificator)) {
+            adaugaEroare("se astepta numele parametrului sablon");
+            sincronizeaza();
+            return;
+        }
+        parametri.push_back(avanseaza().text);
+        if (!este(TipToken::Virgula)) {
+            break;
+        }
+        avanseaza();
+    }
+
+    if (este(TipToken::Functie)) {
+        auto functie = parseazaFunctie();
+        if (functie != nullptr) {
+            functie->sabloane = std::move(parametri);
+            program.functii.push_back(std::move(functie));
+        }
+        return;
+    }
+
+    if (este(TipToken::Structura) || este(TipToken::Clasa)) {
+        auto structura = parseazaStructura();
+        if (structura != nullptr) {
+            structura->sabloane = std::move(parametri);
+            program.structuri.push_back(std::move(structura));
+        }
+        return;
+    }
+
+    adaugaEroare("dupa 'sablon' se astepta 'functie' sau 'clasa'");
+    sincronizeaza();
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaAtribuire() {
@@ -740,6 +782,25 @@ bool Parser::parseazaTipDeclarare(TipValoare& tip) {
         tip.tip = parseazaTip();
     } else if (este(TipToken::Identificator)) {
         tip.tipStructura = avanseaza().text;
+        if (este(TipToken::MaiMic)) {
+            avanseaza();
+            while (true) {
+                TipValoare argument;
+                if (!parseazaTipDeclarare(argument)) {
+                    adaugaEroare("se astepta un tip sablon");
+                    return false;
+                }
+                tip.argumenteSablon.push_back(std::move(argument));
+                if (!este(TipToken::Virgula)) {
+                    break;
+                }
+                avanseaza();
+            }
+            if (!asteapta(TipToken::MaiMare,
+                          "se astepta '>' dupa argumentele sablon")) {
+                return false;
+            }
+        }
     } else {
         return false;
     }
@@ -808,6 +869,7 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Structura ||
             curent().tip == TipToken::Clasa ||
             curent().tip == TipToken::Mosteneste ||
+            curent().tip == TipToken::Sablon ||
             curent().tip == TipToken::Nimic ||
             curent().tip == TipToken::Returneaza ||
             curent().tip == TipToken::AltFel ||

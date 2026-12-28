@@ -53,6 +53,7 @@ enum class TipToken {
     Structura,
     Clasa,
     Mosteneste,
+    Sablon,
     Importa,
     SfarsitFisier,
     Necunoscut

@@ -82,6 +82,9 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "mosteneste") {
         return TipToken::Mosteneste;
     }
+    if (text == "sablon") {
+        return TipToken::Sablon;
+    }
     if (text == "importa") {
         return TipToken::Importa;
     }

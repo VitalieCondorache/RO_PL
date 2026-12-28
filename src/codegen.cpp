@@ -7,6 +7,7 @@ std::string GeneratorCod::genereaza(const Program& program) const {
         "#include <vector>\n\n";
 
     for (const auto& structura : program.structuri) {
+        cod += antetSablon(structura->sabloane);
         cod += "struct " + structura->nume;
         if (!structura->baza.empty()) {
             cod += " : public " + structura->baza;
@@ -26,6 +27,7 @@ std::string GeneratorCod::genereaza(const Program& program) const {
     }
 
     for (const auto& functie : program.functii) {
+        cod += antetSablon(functie->sabloane);
         cod += numeTipDeclarare(functie->tipReturn) + ' ';
         genereazaSemnatura(*functie, cod);
         cod += ";\n";
@@ -146,6 +148,7 @@ void GeneratorCod::genereazaInstructiune(
 void GeneratorCod::genereazaFunctie(
     const Functie& functie,
     std::string& cod) const {
+    cod += antetSablon(functie.sabloane);
     cod += numeTipDeclarare(functie.tipReturn) + ' ';
     genereazaSemnatura(functie, cod);
     cod += " {\n";
@@ -161,8 +164,9 @@ void GeneratorCod::genereazaMetoda(
     const Structura& structura,
     const Functie& metoda,
     std::string& cod) const {
+    cod += antetSablon(structura.sabloane);
     cod += numeTipDeclarare(metoda.tipReturn) + ' ' +
-           structura.nume + "::" + metoda.nume;
+           numeClasa(structura) + "::" + metoda.nume;
     genereazaParametri(metoda, cod);
     cod += " {\n";
 
@@ -218,12 +222,58 @@ std::string GeneratorCod::numeTipDeclarare(
     std::string rezultat =
         tip.tipStructura.empty() ? numeTipCpp(tip.tip) :
                                    tip.tipStructura;
+    if (!tip.argumenteSablon.empty()) {
+        rezultat += '<';
+        for (std::size_t index = 0;
+             index < tip.argumenteSablon.size();
+             ++index) {
+            if (index != 0) {
+                rezultat += ", ";
+            }
+            rezultat += numeTipDeclarare(tip.argumenteSablon[index]);
+        }
+        rezultat += '>';
+    }
     if (tip.esteTablou) {
         rezultat = "std::vector<" + rezultat + ">";
     }
     if (tip.estePointer) {
         rezultat += '*';
     }
+    return rezultat;
+}
+
+std::string GeneratorCod::antetSablon(
+    const std::vector<std::string>& nume) const {
+    if (nume.empty()) {
+        return "";
+    }
+    std::string antet = "template <";
+    for (std::size_t index = 0; index < nume.size(); ++index) {
+        if (index != 0) {
+            antet += ", ";
+        }
+        antet += "typename " + nume[index];
+    }
+    antet += ">\n";
+    return antet;
+}
+
+std::string GeneratorCod::numeClasa(
+    const Structura& structura) const {
+    if (structura.sabloane.empty()) {
+        return structura.nume;
+    }
+    std::string rezultat = structura.nume + '<';
+    for (std::size_t index = 0;
+         index < structura.sabloane.size();
+         ++index) {
+        if (index != 0) {
+            rezultat += ", ";
+        }
+        rezultat += structura.sabloane[index];
+    }
+    rezultat += '>';
     return rezultat;
 }
 

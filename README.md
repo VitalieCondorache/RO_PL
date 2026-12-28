@@ -392,6 +392,7 @@ si
 sau
 nu
 mosteneste
+sablon
 importa
 ```
 
@@ -412,6 +413,7 @@ rompp poate:
 - crea structuri;
 - crea clase simple cu metode;
 - crea clase care mostenesc alte clase;
+- crea sabloane;
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -421,7 +423,11 @@ rompp poate:
 
 rompp nu poate inca:
 
-- face sabloane.
+- mostenire multipla (o clasa are un singur parinte);
+- tablouri cu mai multe dimensiuni;
+- apeluri de sabloane cu tipul scris manual, de exemplu
+  `identitate<intreg>(5)`;
+- verificarea tipurilor din interiorul sabloanelor inainte de compilare.
 
 ## Cum functioneaza in spate
 

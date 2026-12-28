@@ -25,12 +25,14 @@ struct TipValoare {
     bool esteTablou = false;
     bool estePointer = false;
     std::string tipStructura;
+    std::vector<TipValoare> argumenteSablon;
 
     bool operator==(const TipValoare& altul) const {
         return tip == altul.tip &&
                esteTablou == altul.esteTablou &&
                estePointer == altul.estePointer &&
-               tipStructura == altul.tipStructura;
+               tipStructura == altul.tipStructura &&
+               argumenteSablon == altul.argumenteSablon;
     }
 
     bool operator!=(const TipValoare& altul) const {
@@ -331,6 +333,7 @@ struct Functie : Instructiune {
     std::vector<Parametru> parametri;
     std::vector<std::unique_ptr<Instructiune>> corp;
     Pozitie pozitie;
+    std::vector<std::string> sabloane;
 };
 
 struct CampStructura {
@@ -360,6 +363,7 @@ struct Structura : Instructiune {
     std::vector<CampStructura> campuri;
     std::vector<std::unique_ptr<Functie>> metode;
     Pozitie pozitie;
+    std::vector<std::string> sabloane;
 };
 
 struct Program {

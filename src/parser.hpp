@@ -27,6 +27,7 @@ private:
         bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaDeclarare();
     std::unique_ptr<Structura> parseazaStructura();
+    void parseazaDeclaratieSablon(Program& program);
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
     std::unique_ptr<Instructiune> parseazaApelFunctieInstructiune(
