@@ -882,8 +882,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 return verificaApelGeneric(
                     "metoda '" + apel->nume + "'",
                     *metoda,
-                    apel->argumente,
-                    apel->pozitie);
+                    *apel);
             }
         }
 
@@ -902,8 +901,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
         return verificaApelGeneric(
             "functia '" + apel->nume + "'",
             functie->second,
-            apel->argumente,
-            apel->pozitie);
+            *apel);
     }
 
     return TipValoare{TipData::Necunoscut, false, false, "", {}};
@@ -1128,8 +1126,9 @@ void VerificatorSemantic::deduceSablon(
 TipValoare VerificatorSemantic::verificaApelGeneric(
     const std::string& eticheta,
     const SemnaturaFunctie& semnatura,
-    const std::vector<std::unique_ptr<Expresie>>& argumente,
-    const Pozitie& pozitie) {
+    const ExpresieApelFunctie& apel) {
+    const auto& argumente = apel.argumente;
+    const auto& pozitie = apel.pozitie;
     if (semnatura.sabloane.empty()) {
         verificaArgumente(eticheta, semnatura, argumente, pozitie);
         return semnatura.tipReturn;
@@ -1197,6 +1196,9 @@ TipValoare VerificatorSemantic::verificaApelGeneric(
                 eticheta,
             pozitie);
         return TipValoare{TipData::Necunoscut, false, false, "", {}};
+    }
+    for (const auto& nume : semnatura.sabloane) {
+        apel.argumenteSablon.push_back(substitutie.at(nume));
     }
     return rezultat;
 }

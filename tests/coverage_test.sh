@@ -181,6 +181,23 @@ rezultat_ordine="$(printf '3\n7')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$director/ordine.ro" "$rezultat_ordine"
 
+cat >"$director/sabloane_explicit.ro" <<'EOF'
+incepe
+    sablon T
+    functie T identitate(T x) {
+        returneaza x;
+    }
+    afiseaza("Salut " + identitate("Ana"));
+    intreg[] numere = identitate([1, 2]);
+    afiseaza(numere.lungime());
+    afiseaza(numere[1]);
+sfarsit
+EOF
+rezultat_sabloane_explicit="$(printf 'Salut Ana\n2\n2')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$director/sabloane_explicit.ro" \
+    "$rezultat_sabloane_explicit"
+
 cat >"$director/missing_import.ro" <<'EOF'
 incepe
     importa "lipsa.ro";

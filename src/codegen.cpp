@@ -594,7 +594,20 @@ void GeneratorCod::genereazaExpresie(
 
     if (const auto* apel =
             dynamic_cast<const ExpresieApelFunctie*>(&expresie)) {
-        cod += apel->nume + '(';
+        cod += apel->nume;
+        if (!apel->argumenteSablon.empty()) {
+            cod += '<';
+            for (std::size_t index = 0;
+                 index < apel->argumenteSablon.size();
+                 ++index) {
+                if (index != 0) {
+                    cod += ", ";
+                }
+                cod += numeTipDeclarare(apel->argumenteSablon[index]);
+            }
+            cod += '>';
+        }
+        cod += '(';
         for (std::size_t index = 0;
              index < apel->argumente.size();
              ++index) {

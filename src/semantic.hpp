@@ -53,8 +53,7 @@ private:
     TipValoare verificaApelGeneric(
         const std::string& eticheta,
         const SemnaturaFunctie& semnatura,
-        const std::vector<std::unique_ptr<Expresie>>& argumente,
-        const Pozitie& pozitie);
+        const ExpresieApelFunctie& apel);
     bool esteNumeSablon(const std::string& nume) const;
     bool esteTipSablon(const TipValoare& tip) const;
     void verificaNumeSabloane(

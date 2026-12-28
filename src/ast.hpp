@@ -183,6 +183,7 @@ struct ExpresieApelFunctie : Expresie {
     std::string nume;
     std::vector<std::unique_ptr<Expresie>> argumente;
     Pozitie pozitie;
+    mutable std::vector<TipValoare> argumenteSablon;
 };
 
 struct ExpresieApelMetoda : Expresie {

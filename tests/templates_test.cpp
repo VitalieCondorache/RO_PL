@@ -140,6 +140,9 @@ std::string sursaSabloaneValide() {
         "intreg* ptr = &numar;\n"
         "afiseaza(identitate(42));\n"
         "afiseaza(identitate(\"Ana\"));\n"
+        "afiseaza(\"Salut \" + identitate(\"Ana\"));\n"
+        "intreg[] copie = identitate([1, 2]);\n"
+        "afiseaza(copie.lungime());\n"
         "afiseaza(dubluIdent(5));\n"
         "afiseaza(adunaUnu(4));\n"
         "daca (maiMare(3, 2)) {\n"
@@ -248,16 +251,31 @@ void verificaSabloaneValide() {
              "instantierea imbricata este generata");
     verifica(cod.find("    c.pune(9);\n") != std::string::npos,
              "apelul metodei generice este generat");
-    verifica(cod.find("std::vector<int> per = pereche(1, 2);") !=
+    verifica(cod.find("std::vector<int> per = pereche<int>(1, 2);") !=
                  std::string::npos,
              "apelul functiei sablon cu tablou este generat");
     verifica(cod.find("return x.nume;") != std::string::npos,
              "accesul la membru pe un tip sablon este generat");
-    verifica(cod.find("return identitate(x);") != std::string::npos,
+    verifica(cod.find("return identitate<T>(x);") != std::string::npos,
              "apelul unei functii sablon din alta functie sablon este generat");
-    verifica(cod.find("Cutie<int> c3 = faCutie(11);") !=
+    verifica(cod.find("Cutie<int> c3 = faCutie<int>(11);") !=
                  std::string::npos,
              "functia sablon care returneaza o clasa sablon este generata");
+    verifica(cod.find("identitate<int>(42)") != std::string::npos,
+             "argumentul sablon dedus este generat explicit");
+    verifica(cod.find("identitate<std::string>(\"Ana\")") !=
+                 std::string::npos,
+             "argumentul sablon text este generat explicit");
+    verifica(cod.find("(\"Salut \" + identitate<std::string>(\"Ana\"))") !=
+                 std::string::npos,
+             "textul sablon este generat pentru concatenare");
+    verifica(cod.find("std::vector<int> copie = "
+                      "identitate<std::vector<int>>({1, 2});") !=
+                 std::string::npos,
+             "argumentul sablon tablou este generat explicit");
+    verifica(cod.find("primulDintre<int, std::string>(7, \"x\")") !=
+                 std::string::npos,
+             "ambii parametri sablon dedusi sunt generati");
 }
 
 void verificaTokenSablon() {
