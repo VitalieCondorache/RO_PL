@@ -193,6 +193,9 @@ De exemplu:
 Fisierul `.exe` apare langa fisierul tau cu cod. In folderul `RO-PL`
 apare acum fisierul `program.exe`.
 
+Detalii despre obtinerea unui fisier `.exe` gasesti si in sectiunea
+"Cum obtii un fisier .exe".
+
 Daca vrei sa ii dai tu alt nume programului, poti scrie si:
 
 ```bash
@@ -244,6 +247,67 @@ inlocuieste cu programul nou.
 
 Important: dupa fiecare modificare, salveaza fisierul si compileaza din
 nou. Daca doar salvezi si rulezi vechiul program, vezi rezultatul vechi.
+
+## Cum obtii un fisier .exe
+
+Un fisier `.exe` este programul executabil. Pe el il rulezi pe calculator.
+
+`rompp` il face automat din fisierul tau `.ro`. Nu trebuie sa scrii tu
+extensia `.exe`.
+
+### Pasii, pe scurt
+
+1. Scrie programul intr-un fisier `.ro`. Numele poate fi orice, de
+   exemplu `myprogram.ro` sau `jocul_meu.ro`.
+2. Deschide terminalul in folderul `RO-PL`.
+3. Scrie comanda:
+
+```bash
+./build-direct/rompp myprogram.ro
+```
+
+4. In acelasi folder apare fisierul `myprogram.exe`.
+5. Ruleaza-l:
+
+```bash
+./myprogram.exe
+```
+
+### Ce nume va avea fisierul .exe
+
+`rompp` pastreaza numele fisierului tau si schimba `.ro` cu `.exe`:
+
+```text
+myprogram.ro   -> myprogram.exe
+salut.ro       -> salut.exe
+jocul_meu.ro   -> jocul_meu.exe
+```
+
+Daca fisierul `.ro` este intr-un subfolder, fisierul `.exe` apare in
+acelasi subfolder:
+
+```text
+examples/clase.ro -> examples/clase.exe
+```
+
+### Daca vrei alt nume pentru .exe
+
+Poti scrie si cu `-o`:
+
+```bash
+./build-direct/rompp myprogram.ro -o programul_meu.exe
+```
+
+Atunci fisierul se va numi exact `programul_meu.exe`.
+
+### Pe ce calculator ruleaza fisierul .exe
+
+Fisierul `.exe` este facut pentru calculatorul pe care rulezi `rompp` si
+`g++`.
+
+- Pe macOS si Linux il rulezi cu `./myprogram.exe` (cu `./` in fata).
+- Extensia `.exe` este doar numele fisierului. Important este ca
+  fisierul sa fie rulat pe calculatorul pe care a fost facut.
 
 ## Cum citesti o eroare
 
@@ -301,6 +365,22 @@ Apoi ruleaza:
 ```bash
 ./program.exe
 ```
+
+### Nu gasesc fisierul .exe
+
+Fisierul `.exe` apare in acelasi folder cu fisierul `.ro`, si are acelasi
+nume, dar cu `.exe` la final.
+
+De exemplu, daca ai scris codul in `myprogram.ro` si ai rulat:
+
+```bash
+./build-direct/rompp myprogram.ro
+```
+
+atunci fisierul `myprogram.exe` apare langa `myprogram.ro`.
+
+Verifica sa scrii corect numele fisierului si sa fii in folderul `RO-PL`
+cand rulezi comanda.
 
 ### Eroarea spune ca lipseste `;`
 
