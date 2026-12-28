@@ -10,6 +10,28 @@ C++ code generation -> `g++` -> executable.
 
 These instructions are mandatory for every change in this repository.
 
+## Strict rules (always apply)
+
+These five rules are strict, global rules. They override any other
+guidance and must be respected in every change.
+
+1. **No diacritics in the `.ro` language.** Never use diacritics in the
+   keywords of the `.ro` language or anywhere in the language surface
+   (keywords, error messages, suggestions, examples, README). The entire
+   source language and all user-facing text stay ASCII-only.
+2. **C++17 without external dependencies.** All C++ code must be C++17
+   and must not use external dependencies; the C++ standard library is
+   the only allowed dependency.
+3. **`const` correctness in lexer and parser.** Functions in
+   `src/lexer.{hpp,cpp}` and `src/parser.{hpp,cpp}` must be marked
+   `const` whenever they do not modify object state.
+4. **Codegen functions require tests.** Every new function in codegen
+   (`src/codegen.{hpp,cpp}`) must have a test in `tests/` that exercises
+   it, including its error or fallback branches.
+5. **No `using namespace std;` in headers.** Never write
+   `using namespace std;` in header files (`*.hpp`). Use explicit `std::`
+   qualification; doing the same in `.cpp` files is preferred.
+
 ## Required verification commands
 
 Run these before declaring any task finished. All must pass.
