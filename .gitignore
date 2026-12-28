@@ -26,8 +26,6 @@ compile_commands.json
 .DS_Store
 
 # AI assistant configuration and session artifacts
-.PLAN.md
-PLAN.md
 .copilot/
 .cursor/
 .continue/

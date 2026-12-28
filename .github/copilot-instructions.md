@@ -31,13 +31,10 @@ sh tests/coverage_test.sh
 # Required last line:
 # Acoperirea de linii este 100% pentru tot codul sursa.
 
-# 4. Sanitizers (at minimum on the driver and on new tests)
-g++ -std=c++17 -O1 -g -fsanitize=address,undefined \
-    -fno-omit-frame-pointer \
-    src/main.cpp src/lexer.cpp src/parser.cpp \
-    src/semantic.cpp src/codegen.cpp \
-    -o build-direct/rompp_san
-sh tests/driver_test.sh build-direct/rompp_san examples/salut.ro
+# 4. Sanitizers (ASan + UBSan) for all tests, driver and key examples
+sh tests/sanitizers_test.sh
+# Required last line:
+# Sanitizatoarele au trecut pentru toate testele.
 
 # 5. Whitespace / patch hygiene
 git diff --check
@@ -68,7 +65,8 @@ sh tests/coverage_test.sh
   sources, struct ordering (bases and field dependencies first).
 - `tests/*_test.cpp`: unit tests per stage; `tests/driver_test.sh`,
   `tests/integration_test.sh`, `tests/input_integration_test.sh`: shell
-  tests; `tests/coverage_test.sh`: canonical full verification.
+  tests; `tests/coverage_test.sh`: canonical full verification;
+  `tests/sanitizers_test.sh`: ASan + UBSan run of all tests and examples.
 - `examples/*.ro`: user-facing examples, each wired into
   `tests/coverage_test.sh` and `CMakeLists.txt` integration tests.
 - `README.md`: beginner guide in Romanian (ASCII only, no diacritics).
@@ -94,10 +92,12 @@ sh tests/coverage_test.sh
 - Every behavior change requires tests in the same change:
   - unit tests in a dedicated `tests/<feature>_test.cpp` (or additions to
     the matching existing test file);
-  - register new test binaries in `tests/coverage_test.sh` AND
-    `CMakeLists.txt` (`add_executable` + `add_test`);
+  - register new test binaries in `tests/coverage_test.sh`,
+    `tests/sanitizers_test.sh` AND `CMakeLists.txt` (`add_executable` +
+    `add_test`);
   - user-visible features require an `examples/<name>.ro` plus an
-    integration test in `tests/coverage_test.sh` and `CMakeLists.txt`;
+    integration test in `tests/coverage_test.sh`, `CMakeLists.txt` and
+    the sanitizer script;
   - codegen changes must be verified by compiling and running a real
     example through the driver, not only by string assertions.
 - Do not add dead code, unused helpers, hidden defaults, broad `catch (...)`
@@ -208,10 +208,10 @@ paths in tests.
 ## Definition of done
 
 - [ ] Requirement implemented with no regressions.
-- [ ] Unit tests added/updated and registered in `tests/coverage_test.sh`
-      and `CMakeLists.txt`.
+- [ ] Unit tests added/updated and registered in `tests/coverage_test.sh`,
+      `tests/sanitizers_test.sh` and `CMakeLists.txt`.
 - [ ] `sh tests/coverage_test.sh` ends with the 100% coverage message.
-- [ ] ASan/UBSan clean on new tests and on the driver.
+- [ ] `sh tests/sanitizers_test.sh` ends with its success message.
 - [ ] Zero compiler warnings; `git diff --check` clean.
 - [ ] `README.md` updated for user-visible changes; all README programs
       verified end-to-end.

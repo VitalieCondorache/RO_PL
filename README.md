@@ -747,6 +747,18 @@ Trebuie sa vezi:
 Acoperirea de linii este 100% pentru tot codul sursa.
 ```
 
+Pentru verificari cu sanitizatoare:
+
+```bash
+sh tests/sanitizers_test.sh
+```
+
+Trebuie sa vezi:
+
+```text
+Sanitizatoarele au trecut pentru toate testele.
+```
+
 ## Structura proiectului
 
 ```text

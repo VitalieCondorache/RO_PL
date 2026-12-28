@@ -23,3 +23,6 @@ jobs:
 
       - name: Verify source coverage
         run: sh tests/coverage_test.sh
+
+      - name: Run sanitizers
+        run: sh tests/sanitizers_test.sh
