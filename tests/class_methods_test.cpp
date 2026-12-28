@@ -332,6 +332,7 @@ void verificaEroriSemantice() {
 
 void verificaEroriSintaxa() {
     const std::vector<std::string> surse = {
+        "incepe f().nume; sfarsit",
         "incepe clasa P { functie } sfarsit",
         "incepe clasa P { intreg x; functie nimic f() { afiseaza(1); } sfarsit",
         "incepe clasa P { intreg x functie } sfarsit",
@@ -352,6 +353,57 @@ void verificaEroriSintaxa() {
         verifica(!parser.erori().empty(),
                  "sintaxa invalida a metodelor produce eroare");
     }
+}
+
+void verificaApelInLant() {
+    Lexer lexer(
+        "incepe\n"
+        "clasa P {\n"
+        "    intreg x;\n"
+        "    functie nimic arata() {\n"
+        "        afiseaza(x);\n"
+        "    }\n"
+        "    functie P copie() {\n"
+        "        returneaza {x};\n"
+        "    }\n"
+        "}\n"
+        "functie P crea() {\n"
+        "    returneaza {1};\n"
+        "}\n"
+        "crea().arata();\n"
+        "P p = {2};\n"
+        "p.copie().arata();\n"
+        "sfarsit");
+
+    Parser parser(lexer.analizeaza());
+    Program program = parser.analizeaza();
+    verifica(parser.erori().empty(),
+             "apelurile in lant ca instructiuni sunt parsate");
+    verifica(program.instructiuni.size() == 3,
+             "programul contine declaratia si apelurile in lant");
+    auto* apel =
+        dynamic_cast<ApelFunctieInstr*>(program.instructiuni[0].get());
+    verifica(apel != nullptr,
+             "primul apel in lant este instructiune");
+    if (apel != nullptr) {
+        auto* metoda =
+            dynamic_cast<ExpresieApelMetoda*>(apel->expresie.get());
+        verifica(metoda != nullptr, "primul apel este metoda");
+        if (metoda != nullptr) {
+            verifica(dynamic_cast<ExpresieApelFunctie*>(
+                         metoda->baza.get()) != nullptr,
+                     "metoda este apelata pe rezultatul unei functii");
+        }
+    }
+    verifica(dynamic_cast<ApelFunctieInstr*>(
+                 program.instructiuni[2].get()) != nullptr,
+             "lantul de metode pe variabila este instructiune");
+
+    VerificatorSemantic verificator;
+    const std::vector<EroareSemantica> erori =
+        verificator.verifica(program);
+    verifica(erori.empty(),
+             "apelurile in lant valide nu produc erori semantice");
 }
 
 void verificaMetodaInStructura() {
@@ -387,6 +439,7 @@ int main() {
     verificaApelMetodaCaInstructiune();
     verificaEroriSemantice();
     verificaEroriSintaxa();
+    verificaApelInLant();
     verificaMetodaInStructura();
 
     if (esecur != 0) {

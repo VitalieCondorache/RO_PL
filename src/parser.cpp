@@ -59,7 +59,23 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
             const Pozitie pozitie{
                 curent().linie, curent().coloana};
             const std::string nume = avanseaza().text;
-            return parseazaApelFunctieInstructiune(nume, pozitie);
+            auto expresie = parseazaPostfix(
+                parseazaApelFunctie(nume, pozitie));
+            if (dynamic_cast<ExpresieApelFunctie*>(expresie.get()) ==
+                    nullptr &&
+                dynamic_cast<ExpresieApelMetoda*>(expresie.get()) ==
+                    nullptr) {
+                adaugaEroare("se astepta o instructiune");
+                sincronizeaza();
+                return nullptr;
+            }
+            if (!asteapta(TipToken::PunctSiVirgula,
+                          "lipseste ';' la sfarsitul apelului")) {
+                sincronizeaza();
+                return nullptr;
+            }
+            return std::make_unique<ApelFunctieInstr>(
+                std::move(expresie), pozitie);
         }
         if (pozitie_ + 1 < tokenuri_.size() &&
             (tokenuri_[pozitie_ + 1].tip ==
@@ -315,19 +331,6 @@ std::unique_ptr<Instructiune> Parser::parseazaAfisare() {
     }
 
     return std::make_unique<Afisare>(std::move(expresie), pozitie);
-}
-
-std::unique_ptr<Instructiune>
-Parser::parseazaApelFunctieInstructiune(
-    std::string nume,
-    const Pozitie pozitie) {
-    auto apel = parseazaApelFunctie(nume, pozitie);
-    if (!asteapta(TipToken::PunctSiVirgula,
-                  "lipseste ';' la sfarsitul apelului")) {
-        sincronizeaza();
-    }
-    return std::make_unique<ApelFunctieInstr>(
-        std::move(apel), pozitie);
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaDaca(

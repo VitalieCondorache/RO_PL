@@ -47,6 +47,9 @@ void verificaTablouriValide() {
         "    }\n"
         "    returneaza s;\n"
         "}\n"
+        "functie intreg[] fa() {\n"
+        "    returneaza [1, 2];\n"
+        "}\n"
         "intreg[] valori = [];\n"
         "valori.adauga(3);\n"
         "valori.adauga(7);\n"
@@ -60,6 +63,7 @@ void verificaTablouriValide() {
         "afiseaza(valori.lungime());\n"
         "valori.adauga(5);\n"
         "afiseaza(suma(valori));\n"
+        "fa().insereaza(1, 9);\n"
         "Persoana p = {\"Ana\", 20};\n"
         "Persoana[] lista = [p];\n"
         "lista.adauga(p);\n"
@@ -96,6 +100,10 @@ void verificaTablouriValide() {
                       "t.insert(t.begin() + (0), 1); }();") !=
                  std::string::npos,
              "inserarea in tablou este generata");
+    verifica(cod.find("[&]() { auto&& t = fa(); "
+                      "t.insert(t.begin() + (1), 9); }();") !=
+                 std::string::npos,
+             "inserarea pe rezultatul unei functii este generata");
     verifica(cod.find("std::cout << valori.back()") !=
                  std::string::npos,
              "ultimul element este generat");

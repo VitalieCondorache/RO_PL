@@ -30,9 +30,6 @@ private:
     void parseazaDeclaratieSablon(Program& program);
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
-    std::unique_ptr<Instructiune> parseazaApelFunctieInstructiune(
-        std::string nume,
-        Pozitie pozitie);
     std::unique_ptr<Instructiune> parseazaDaca(
         bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaCatTimp(

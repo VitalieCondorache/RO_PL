@@ -198,6 +198,32 @@ sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$director/sabloane_explicit.ro" \
     "$rezultat_sabloane_explicit"
 
+cat >"$director/lant.ro" <<'EOF'
+incepe
+    clasa Persoana {
+        text nume;
+        functie nimic salut() {
+            afiseaza("Salut " + nume);
+        }
+    }
+    functie Persoana crea() {
+        returneaza {"Ana"};
+    }
+    functie intreg[] fa() {
+        returneaza [1, 2];
+    }
+    crea().salut();
+    fa().insereaza(1, 9);
+    intreg[] v = [4, 5];
+    v.insereaza(2, 6);
+    afiseaza(v.lungime());
+    afiseaza(v.ultimul());
+sfarsit
+EOF
+rezultat_lant="$(printf 'Salut Ana\n3\n6')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$director/lant.ro" "$rezultat_lant"
+
 cat >"$director/missing_import.ro" <<'EOF'
 incepe
     importa "lipsa.ro";
