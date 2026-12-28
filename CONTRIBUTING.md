@@ -5,6 +5,8 @@ Multumesc pentru interesul acordat proiectului `rompp`.
 ## Inainte de modificari
 
 - citeste [PLAN.md](PLAN.md);
+- citeste [.github/copilot-instructions.md](.github/copilot-instructions.md)
+  pentru regulile stricte ale proiectului;
 - pastreaza sintaxa limbajului fara diacritice;
 - evita conceptele avansate in POC-ul initial;
 - adauga teste pentru orice comportament nou.
