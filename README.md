@@ -371,6 +371,158 @@ Rezultat:
 5
 ```
 
+In folderul `examples/` ai si programe gata facute pentru lucrurile noi:
+`clase.ro`, `mostenire.ro`, `tablouri.ro` si `sabloane.ro`.
+
+### Program 7 - clasa cu metode
+
+O clasa poate avea campuri si metode.
+
+O metoda se scrie cu `functie` in interiorul clasei.
+
+In metoda poti folosi direct numele campurilor.
+
+O metoda se cheama cu `obiect.metoda()`.
+
+```text
+incepe
+    clasa Persoana {
+        text nume;
+        intreg varsta;
+
+        functie nimic salut() {
+            afiseaza("Salut " + nume);
+        }
+
+        functie intreg aniPanaLa(intreg an) {
+            returneaza an - varsta;
+        }
+    }
+
+    Persoana p = {"Ana", 20};
+    p.salut();
+    afiseaza(p.aniPanaLa(2026));
+sfarsit
+```
+
+Rezultat:
+
+```text
+Salut Ana
+2006
+```
+
+### Program 8 - mostenire
+
+O clasa poate mosteni o alta clasa cu `mosteneste`.
+
+Clasa copil primeste campurile si metodele parintelui.
+
+```text
+incepe
+    clasa Persoana {
+        text nume;
+
+        functie nimic salut() {
+            afiseaza("Salut " + nume);
+        }
+    }
+
+    clasa Student mosteneste Persoana {
+        text scoala;
+
+        functie text descrie() {
+            returneaza nume + " - " + scoala;
+        }
+    }
+
+    Student s = {"Ana", "Liceu"};
+    s.salut();
+    afiseaza(s.descrie());
+sfarsit
+```
+
+Rezultat:
+
+```text
+Salut Ana
+Ana - Liceu
+```
+
+### Program 9 - tablou dinamic
+
+Un tablou dinamic poate creste si se poate micsora.
+
+```text
+incepe
+    intreg[] numere = [];
+
+    numere.adauga(3);
+    numere.adauga(7);
+    numere.insereaza(0, 1);
+    afiseaza(numere.lungime());
+    afiseaza(numere.ultimul());
+    numere.sterge();
+    numere.goleste();
+    afiseaza(numere.lungime());
+sfarsit
+```
+
+Rezultat:
+
+```text
+3
+7
+0
+```
+
+Ce poti face cu un tablou:
+
+```text
+adauga(valoare)            -> pune valoarea la sfarsit
+lungime()                  -> spune cate elemente sunt
+sterge()                   -> scoate ultimul element
+insereaza(index, valoare)  -> pune valoarea la o pozitie
+goleste()                  -> scoate toate elementele
+ultimul()                  -> spune ultimul element
+```
+
+Ai grija: nu chema `sterge()` sau `ultimul()` cand tabloul este gol.
+
+### Program 10 - sablon
+
+Un sablon este o functie sau o clasa care merge cu orice tip.
+
+Scrie `sablon T` inainte de `functie` sau de `clasa`.
+
+Cand folosesti o clasa sablon, scrie tipul intre `<` si `>`, de exemplu
+`Cutie<intreg>`.
+
+```text
+incepe
+    sablon T
+    functie T identitate(T x) {
+        returneaza x;
+    }
+
+    sablon T
+    clasa Cutie {
+        T valoare;
+    }
+
+    afiseaza(identitate(42));
+    Cutie<text> c = {"Salut"};
+    afiseaza(c.valoare);
+sfarsit
+```
+
+Rezultat:
+
+```text
+42
+Salut
+```
+
 ## Cuvinte pe care le poti folosi
 
 ```text
@@ -380,6 +532,7 @@ intreg
 text
 logic
 real
+nimic
 afiseaza
 daca
 altfel
@@ -391,6 +544,8 @@ fals
 si
 sau
 nu
+structura
+clasa
 mosteneste
 sablon
 importa
@@ -409,11 +564,12 @@ rompp poate:
 - repeta instructiuni;
 - crea functii;
 - crea tablouri;
-- crea tablouri dinamice;
+- crea tablouri dinamice (`adauga`, `lungime`, `sterge`, `insereaza`,
+  `goleste`, `ultimul`);
 - crea structuri;
-- crea clase simple cu metode;
+- crea clase cu campuri si metode;
 - crea clase care mostenesc alte clase;
-- crea sabloane;
+- crea sabloane pentru functii si clase;
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
