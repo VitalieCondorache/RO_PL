@@ -49,11 +49,20 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "timp") {
         return TipToken::Timp;
     }
+    if (text == "pentru") {
+        return TipToken::Pentru;
+    }
     if (text == "functie") {
         return TipToken::Functie;
     }
     if (text == "returneaza") {
         return TipToken::Returneaza;
+    }
+    if (text == "opreste") {
+        return TipToken::Opreste;
+    }
+    if (text == "continua") {
+        return TipToken::Continua;
     }
     if (text == "nimic") {
         return TipToken::Nimic;
@@ -171,6 +180,10 @@ std::vector<Token> Lexer::analizeaza() {
             case '/':
                 avanseaza();
                 adaugaToken(TipToken::Impartire, "/");
+                break;
+            case '%':
+                avanseaza();
+                adaugaToken(TipToken::Modulo, "%");
                 break;
             case '=':
                 if (caracterUrmat() == '=') {

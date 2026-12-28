@@ -34,6 +34,8 @@ private:
         bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaCatTimp(
         bool permiteReturneaza = false);
+    std::unique_ptr<Instructiune> parseazaPentru(
+        bool permiteReturneaza = false);
     std::unique_ptr<Functie> parseazaFunctie();
     std::unique_ptr<Instructiune> parseazaReturneaza();
     std::vector<std::unique_ptr<Instructiune>> parseazaBloc(
@@ -56,6 +58,7 @@ private:
     std::unique_ptr<Expresie> parseazaPostfix(
         std::unique_ptr<Expresie> expresie);
     bool esteTip() const;
+    bool arataCaDeclarare() const;
 
     bool asteapta(TipToken tip, const std::string& mesaj);
     bool este(TipToken tip) const;
@@ -67,5 +70,6 @@ private:
 
     std::vector<Token> tokenuri_;
     std::size_t pozitie_ = 0;
+    std::size_t adancimeBucla_ = 0;
     std::vector<EroareSintaxa> erori_;
 };

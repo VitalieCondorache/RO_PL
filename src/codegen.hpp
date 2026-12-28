@@ -23,6 +23,9 @@ private:
         std::string& cod,
         std::size_t nivelIndentare,
         const std::vector<OrigineLinie>& origini) const;
+    void genereazaInstructiuneInHeader(
+        const Instructiune& instructiune,
+        std::string& cod) const;
     void genereazaExpresie(
         const Expresie& expresie,
         std::string& cod) const;

@@ -1,0 +1,28 @@
+incepe
+    intreg suma = 0;
+
+    pentru (intreg i = 1; i <= 10; i = i + 1) {
+        daca (i % 2 == 0) {
+            continua;
+        }
+        daca (i > 7) {
+            opreste;
+        }
+        suma = suma + i;
+    }
+
+    afiseaza(suma);
+
+    functie text nota(intreg n) {
+        daca (n >= 5) {
+            returneaza "bine";
+        } altfel daca (n >= 3) {
+            returneaza "ok";
+        } altfel {
+            returneaza "slab";
+        }
+    }
+
+    afiseaza(nota(4));
+    afiseaza(nota(2));
+sfarsit

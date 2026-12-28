@@ -183,6 +183,59 @@ void GeneratorCod::genereazaInstructiune(
         }
 
         cod += indent + "}\n";
+        return;
+    }
+
+    if (const auto* pentru =
+            dynamic_cast<const Pentru*>(&instructiune)) {
+        emiteOrigine(cod, pentru->pozitie, origini);
+        cod += indent + "for (";
+        genereazaInstructiuneInHeader(*pentru->initializare, cod);
+        cod += "; ";
+        genereazaConditie(*pentru->conditie, cod);
+        cod += "; ";
+        genereazaInstructiuneInHeader(*pentru->pas, cod);
+        cod += ") {\n";
+
+        for (const auto& instructiuneCorp : pentru->corp) {
+            genereazaInstructiune(
+                *instructiuneCorp, cod, nivelIndentare + 1, origini);
+        }
+
+        cod += indent + "}\n";
+        return;
+    }
+
+    if (const auto* opreste =
+            dynamic_cast<const Opreste*>(&instructiune)) {
+        emiteOrigine(cod, opreste->pozitie, origini);
+        cod += indent + "break;\n";
+        return;
+    }
+
+    if (const auto* continua =
+            dynamic_cast<const Continua*>(&instructiune)) {
+        emiteOrigine(cod, continua->pozitie, origini);
+        cod += indent + "continue;\n";
+        return;
+    }
+}
+
+void GeneratorCod::genereazaInstructiuneInHeader(
+    const Instructiune& instructiune,
+    std::string& cod) const {
+    if (const auto* declarare =
+            dynamic_cast<const Declarare*>(&instructiune)) {
+        cod += numeTipDeclarare(declarare->tip) + ' ' +
+               declarare->nume + " = ";
+        genereazaExpresie(*declarare->valoare, cod);
+        return;
+    }
+    if (const auto* atribuire =
+            dynamic_cast<const Atribuire*>(&instructiune)) {
+        genereazaExpresie(*atribuire->destinatie, cod);
+        cod += " = ";
+        genereazaExpresie(*atribuire->valoare, cod);
     }
 }
 

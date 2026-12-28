@@ -44,6 +44,7 @@ compileaza_test_obiect templates_test templates_test
 compileaza_test_obiect struct_order_test struct_order_test
 compileaza_test_obiect diagnostics_test diagnostics_test
 compileaza_test_obiect debug_symbols_test debug_symbols_test
+compileaza_test_obiect control_flow_test control_flow_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -104,6 +105,11 @@ g++ --coverage \
     "$director/codegen.o" "$director/debug_symbols_test.o" \
     -o "$director/debug_symbols_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/control_flow_test.o" \
+    -o "$director/control_flow_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -122,6 +128,7 @@ g++ --coverage \
 "$director/struct_order_test"
 "$director/diagnostics_test"
 "$director/debug_symbols_test"
+"$director/control_flow_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -236,6 +243,11 @@ EOF
 rezultat_lant="$(printf 'Salut Ana\n3\n6')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$director/lant.ro" "$rezultat_lant"
+
+rezultat_pentru="$(printf '16\nok\nslab')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/pentru.ro" \
+    "$rezultat_pentru"
 
 cat >"$director/missing_import.ro" <<'EOF'
 incepe

@@ -536,6 +536,64 @@ Rezultat:
 Salut
 ```
 
+### Program 11 - bucla pentru
+
+Bucla `pentru` are trei parti: pornirea, conditia si pasul.
+
+`continua` sare la pasul urmator.
+
+`opreste` iese din bucla.
+
+Semnul `%` este restul impartirii.
+
+```text
+incepe
+    intreg suma = 0;
+
+    pentru (intreg i = 1; i <= 10; i = i + 1) {
+        daca (i % 2 == 0) {
+            continua;
+        }
+        daca (i > 7) {
+            opreste;
+        }
+        suma = suma + i;
+    }
+
+    afiseaza(suma);
+sfarsit
+```
+
+Rezultat:
+
+```text
+16
+```
+
+### Program 12 - altfel daca
+
+Poti lega mai multe verificari cu `altfel daca`.
+
+```text
+incepe
+    intreg puncte = 4;
+
+    daca (puncte >= 9) {
+        afiseaza("excelent");
+    } altfel daca (puncte >= 5) {
+        afiseaza("bine");
+    } altfel {
+        afiseaza("inca putin");
+    }
+sfarsit
+```
+
+Rezultat:
+
+```text
+inca putin
+```
+
 ## Cuvinte pe care le poti folosi
 
 ```text
@@ -550,8 +608,11 @@ afiseaza
 daca
 altfel
 cat timp
+pentru
 functie
 returneaza
+opreste
+continua
 adevarat
 fals
 si
@@ -571,10 +632,11 @@ rompp poate:
 - pune numere in variabile;
 - pune cuvinte in variabile;
 - pune adevarat sau fals in variabile;
-- face calcule;
+- face calcule cu `+`, `-`, `*`, `/` si `%`;
 - compara numere;
-- face decizii;
-- repeta instructiuni;
+- face decizii cu `daca`, `altfel` si `altfel daca`;
+- repeta instructiuni cu `cat timp` si `pentru`;
+- sari peste pasi cu `continua` si opri bucla cu `opreste`;
 - crea functii;
 - crea tablouri;
 - crea tablouri dinamice (`adauga`, `lungime`, `sterge`, `insereaza`,

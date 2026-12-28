@@ -244,6 +244,24 @@ target_compile_options(rompp_debug_symbols_test PRIVATE
 
 add_test(NAME debug_symbols COMMAND rompp_debug_symbols_test)
 
+add_executable(rompp_control_flow_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/control_flow_test.cpp
+)
+
+target_compile_features(rompp_control_flow_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_control_flow_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME control_flow COMMAND rompp_control_flow_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -349,4 +367,13 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/sabloane.ro
         "42\nAna\n1\n2\n3\n7\n7\nSalut\nunu\n1"
+)
+
+add_test(
+    NAME integration_pentru
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/pentru.ro
+        "16\nok\nslab"
 )

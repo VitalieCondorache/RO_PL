@@ -77,18 +77,7 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
             return std::make_unique<ApelFunctieInstr>(
                 std::move(expresie), pozitie);
         }
-        if (pozitie_ + 1 < tokenuri_.size() &&
-            (tokenuri_[pozitie_ + 1].tip ==
-                 TipToken::Identificator ||
-             tokenuri_[pozitie_ + 1].tip ==
-                 TipToken::Inmultire ||
-             tokenuri_[pozitie_ + 1].tip ==
-                 TipToken::MaiMic ||
-             (tokenuri_[pozitie_ + 1].tip ==
-                  TipToken::ParantezaPatrataStanga &&
-              pozitie_ + 2 < tokenuri_.size() &&
-              tokenuri_[pozitie_ + 2].tip ==
-                  TipToken::ParantezaPatrataDreapta))) {
+        if (arataCaDeclarare()) {
             return parseazaDeclarare();
         }
         return parseazaAtribuire();
@@ -105,6 +94,9 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
     if (este(TipToken::Cat)) {
         return parseazaCatTimp(permiteReturneaza);
     }
+    if (este(TipToken::Pentru)) {
+        return parseazaPentru(permiteReturneaza);
+    }
     if (este(TipToken::Returneaza)) {
         if (!permiteReturneaza) {
             adaugaEroare(
@@ -114,6 +106,29 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
             return nullptr;
         }
         return parseazaReturneaza();
+    }
+    if (este(TipToken::Opreste) || este(TipToken::Continua)) {
+        const bool esteOpreste = este(TipToken::Opreste);
+        const Pozitie pozitie{
+            curent().linie, curent().coloana};
+        if (adancimeBucla_ == 0) {
+            adaugaEroare(
+                std::string("'") +
+                    (esteOpreste ? "opreste" : "continua") +
+                    "' este permis numai in interiorul unei bucle");
+            avanseaza();
+            sincronizeaza();
+            return nullptr;
+        }
+        avanseaza();
+        if (!asteapta(TipToken::PunctSiVirgula,
+                      "lipseste ';' la sfarsitul instructiunii")) {
+            sincronizeaza();
+        }
+        if (esteOpreste) {
+            return std::make_unique<Opreste>(pozitie);
+        }
+        return std::make_unique<Continua>(pozitie);
     }
 
     adaugaEroare("se astepta o instructiune");
@@ -360,7 +375,14 @@ std::unique_ptr<Instructiune> Parser::parseazaDaca(
     if (este(TipToken::AltFel)) {
         areAltFel = true;
         avanseaza();
-        altfel = parseazaBloc(permiteReturneaza);
+        if (este(TipToken::Daca)) {
+            auto imbricat = parseazaDaca(permiteReturneaza);
+            if (imbricat != nullptr) {
+                altfel.push_back(std::move(imbricat));
+            }
+        } else {
+            altfel = parseazaBloc(permiteReturneaza);
+        }
     }
 
     return std::make_unique<Daca>(
@@ -510,9 +532,78 @@ std::unique_ptr<Instructiune> Parser::parseazaCatTimp(
         return nullptr;
     }
 
+    ++adancimeBucla_;
     auto corp = parseazaBloc(permiteReturneaza);
+    --adancimeBucla_;
     return std::make_unique<CatTimp>(
         std::move(conditie), std::move(corp), pozitie);
+}
+
+std::unique_ptr<Instructiune> Parser::parseazaPentru(
+    const bool permiteReturneaza) {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    avanseaza();
+
+    if (!asteapta(TipToken::ParantezaStanga,
+                  "se astepta '(' dupa 'pentru'")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    std::unique_ptr<Instructiune> initializare;
+    if (arataCaDeclarare()) {
+        initializare = parseazaDeclarare();
+    } else {
+        initializare = parseazaAtribuire();
+    }
+    if (initializare == nullptr) {
+        return nullptr;
+    }
+
+    auto conditie = parseazaExpresie();
+    if (!asteapta(TipToken::PunctSiVirgula,
+                  "lipseste ';' dupa conditia buclei pentru")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    const Pozitie pozitiePas{
+        curent().linie, curent().coloana};
+    std::unique_ptr<Expresie> destinatie;
+    if (este(TipToken::Identificator)) {
+        const Token& token = curent();
+        const std::string nume = avanseaza().text;
+        destinatie = parseazaPostfix(
+            std::make_unique<ExpresieVariabila>(
+                nume,
+                Pozitie{token.linie, token.coloana}));
+    } else {
+        destinatie = parseazaFactor();
+    }
+    if (!asteapta(TipToken::Egal,
+                  "se astepta '=' in pasul buclei pentru")) {
+        sincronizeaza();
+        return nullptr;
+    }
+    auto valoarePas = parseazaExpresie();
+    auto pas = std::make_unique<Atribuire>(
+        std::move(destinatie), std::move(valoarePas), pozitiePas);
+    if (!asteapta(TipToken::ParantezaDreapta,
+                  "se astepta ')' dupa pasul buclei")) {
+        sincronizeaza();
+        return nullptr;
+    }
+
+    ++adancimeBucla_;
+    auto corp = parseazaBloc(permiteReturneaza);
+    --adancimeBucla_;
+    return std::make_unique<Pentru>(
+        std::move(initializare),
+        std::move(conditie),
+        std::move(pas),
+        std::move(corp),
+        pozitie);
 }
 
 std::unique_ptr<Expresie> Parser::parseazaExpresie() {
@@ -576,7 +667,9 @@ std::unique_ptr<Expresie> Parser::parseazaAritmetica() {
 std::unique_ptr<Expresie> Parser::parseazaTermen() {
     auto stanga = parseazaFactor();
 
-    while (este(TipToken::Inmultire) || este(TipToken::Impartire)) {
+    while (este(TipToken::Inmultire) ||
+           este(TipToken::Impartire) ||
+           este(TipToken::Modulo)) {
         const char operatie = avanseaza().text[0];
         auto dreapta = parseazaFactor();
         stanga = std::make_unique<ExpresieBinara>(
@@ -832,6 +925,26 @@ bool Parser::esteTip() const {
            este(TipToken::Real);
 }
 
+bool Parser::arataCaDeclarare() const {
+    if (esteTip()) {
+        return true;
+    }
+    if (!este(TipToken::Identificator) ||
+        pozitie_ + 1 >= tokenuri_.size()) {
+        return false;
+    }
+    const TipToken urmator = tokenuri_[pozitie_ + 1].tip;
+    if (urmator == TipToken::Identificator ||
+        urmator == TipToken::Inmultire ||
+        urmator == TipToken::MaiMic) {
+        return true;
+    }
+    return urmator == TipToken::ParantezaPatrataStanga &&
+           pozitie_ + 2 < tokenuri_.size() &&
+           tokenuri_[pozitie_ + 2].tip ==
+               TipToken::ParantezaPatrataDreapta;
+}
+
 bool Parser::esteSfarsit() const {
     return este(TipToken::SfarsitFisier);
 }
@@ -868,6 +981,7 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Afiseaza ||
             curent().tip == TipToken::Daca ||
             curent().tip == TipToken::Cat ||
+            curent().tip == TipToken::Pentru ||
             curent().tip == TipToken::Functie ||
             curent().tip == TipToken::Structura ||
             curent().tip == TipToken::Clasa ||
@@ -875,6 +989,8 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Sablon ||
             curent().tip == TipToken::Nimic ||
             curent().tip == TipToken::Returneaza ||
+            curent().tip == TipToken::Opreste ||
+            curent().tip == TipToken::Continua ||
             curent().tip == TipToken::AltFel ||
             curent().tip == TipToken::AccoladaDreapta ||
             curent().tip == TipToken::Sfarsit) {

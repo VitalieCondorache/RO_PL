@@ -294,6 +294,38 @@ struct CatTimp : Instructiune {
     Pozitie pozitie;
 };
 
+struct Pentru : Instructiune {
+    Pentru(
+        std::unique_ptr<Instructiune> initializare,
+        std::unique_ptr<Expresie> conditie,
+        std::unique_ptr<Instructiune> pas,
+        std::vector<std::unique_ptr<Instructiune>> corp,
+        Pozitie pozitie)
+        : initializare(std::move(initializare)),
+          conditie(std::move(conditie)),
+          pas(std::move(pas)),
+          corp(std::move(corp)),
+          pozitie(pozitie) {}
+
+    std::unique_ptr<Instructiune> initializare;
+    std::unique_ptr<Expresie> conditie;
+    std::unique_ptr<Instructiune> pas;
+    std::vector<std::unique_ptr<Instructiune>> corp;
+    Pozitie pozitie;
+};
+
+struct Opreste : Instructiune {
+    explicit Opreste(Pozitie pozitie) : pozitie(pozitie) {}
+
+    Pozitie pozitie;
+};
+
+struct Continua : Instructiune {
+    explicit Continua(Pozitie pozitie) : pozitie(pozitie) {}
+
+    Pozitie pozitie;
+};
+
 struct Returneaza : Instructiune {
     Returneaza(std::unique_ptr<Expresie> expresie, Pozitie pozitie)
         : expresie(std::move(expresie)), pozitie(pozitie) {}

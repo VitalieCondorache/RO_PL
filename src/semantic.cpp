@@ -525,6 +525,34 @@ void VerificatorSemantic::verificaInstructiune(
         }
         iesiDinBloc();
     }
+
+    if (const auto* pentru =
+            dynamic_cast<const Pentru*>(&instructiune)) {
+        intraInBloc();
+        verificaInstructiune(*pentru->initializare);
+        const TipValoare tipConditie =
+            verificaExpresie(*pentru->conditie, pentru->pozitie);
+        if (tipConditie.tip != TipData::Logic ||
+            tipConditie.esteTablou ||
+            tipConditie.estePointer) {
+            adaugaEroare(
+                "conditia pentru trebuie sa fie de tip logic",
+                pentru->pozitie);
+        }
+        verificaInstructiune(*pentru->pas);
+
+        intraInBloc();
+        for (const auto& instructiuneCorp : pentru->corp) {
+            verificaInstructiune(*instructiuneCorp);
+        }
+        iesiDinBloc();
+        iesiDinBloc();
+    }
+
+    if (dynamic_cast<const Opreste*>(&instructiune) != nullptr ||
+        dynamic_cast<const Continua*>(&instructiune) != nullptr) {
+        return;
+    }
 }
 
 bool VerificatorSemantic::esteLValue(
@@ -590,6 +618,16 @@ TipValoare VerificatorSemantic::verificaExpresie(
         }
 
         if (esteTipSablon(stanga) || esteTipSablon(dreapta)) {
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
+
+        if (binara->operatie == '%' &&
+            esteNumar(stanga) && esteNumar(dreapta) &&
+            (stanga.tip != TipData::Intreg ||
+             dreapta.tip != TipData::Intreg)) {
+            adaugaEroare(
+                "operatorul '%' necesita numere intregi",
+                pozitie);
             return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
 
