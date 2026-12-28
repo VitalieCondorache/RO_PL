@@ -39,6 +39,8 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
     clasaCurenta_ = nullptr;
     sabloaneCurente_.clear();
     cerinteCurente_ = nullptr;
+    cerinteFunctiiInAsteptare_.clear();
+    cerinteClaseInAsteptare_.clear();
     intraInBloc();
 
     for (const auto& structura : program.structuri) {
@@ -146,6 +148,7 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
         verificaInstructiune(*instructiune);
     }
 
+    valideazaCerinteInAsteptare();
     return erori_; }
 
 TipValoare VerificatorSemantic::verificaMetodaTablou(
@@ -687,13 +690,11 @@ TipValoare VerificatorSemantic::verificaExpresie(
             verificaExpresie(*comparatie->dreapta, pozitie);
 
         if (esteTipSablon(stanga) || esteTipSablon(dreapta)) {
-            const unsigned masca =
-                (comparatie->operatie == "==" ||
-                 comparatie->operatie == "!=")
-                    ? CERINTA_EGALITATE
-                    : CERINTA_ORDONABIL;
-            inregistreazaCerinta(stanga, masca);
-            inregistreazaCerinta(dreapta, masca);
+            const bool egalitate =
+                comparatie->operatie == "==" ||
+                comparatie->operatie == "!=";
+            inregistreazaComparatie(stanga, dreapta, egalitate);
+            inregistreazaComparatie(dreapta, stanga, egalitate);
             return TipValoare{TipData::Logic, false, false, "", {}, 1};
         }
 
@@ -1414,15 +1415,16 @@ TipValoare VerificatorSemantic::verificaApelGeneric(
          ++index) {
         sabloaneCurente_.pop_back();
     }
-    for (const auto& intrare : semnatura.cerinte) {
-        const auto gasit = substitutie.find(intrare.first);
-        if (gasit != substitutie.end()) {
-            aplicaCerinte(
-                eticheta,
-                intrare.first,
-                intrare.second,
-                gasit->second,
-                pozitie);
+    if (!semnatura.sabloane.empty()) {
+        std::unordered_map<std::string, TipValoare> concrete;
+        for (const auto& intrare : substitutie) {
+            if (!contineNumeSablon(intrare.second, sabloaneCurente_)) {
+                concrete.insert(intrare);
+            }
+        }
+        if (!concrete.empty()) {
+            cerinteFunctiiInAsteptare_.push_back(
+                {eticheta, &semnatura, std::move(concrete), pozitie});
         }
     }
     if (nedeterminat) {
@@ -1484,10 +1486,6 @@ void VerificatorSemantic::inregistreazaOperatieBinara(
                 masca = CERINTA_NUMAR_SAU_TEXT;
             } else if (simplu && celalalt.tip == TipData::Text) {
                 masca = CERINTA_TEXT;
-            } else if (simplu && esteNumar(celalalt)) {
-                masca = CERINTA_NUMAR;
-            } else {
-                masca = CERINTA_NUMAR_SAU_TEXT;
             }
         } else if (operatie == '%') {
             masca = CERINTA_INTREG;
@@ -1496,6 +1494,35 @@ void VerificatorSemantic::inregistreazaOperatieBinara(
     };
     cere(stanga, dreapta);
     cere(dreapta, stanga);
+}
+
+void VerificatorSemantic::inregistreazaComparatie(
+    const TipValoare& operand,
+    const TipValoare& celalalt,
+    const bool egalitate) {
+    if (!esteTipSablon(operand) ||
+        operand.esteTablou ||
+        operand.estePointer) {
+        return;
+    }
+    unsigned masca =
+        egalitate ? CERINTA_EGALITATE : CERINTA_ORDONABIL;
+    if (esteTipSablon(celalalt)) {
+        inregistreazaCerinta(operand, masca);
+        return;
+    }
+    const bool simplu = celalalt.tipStructura.empty() &&
+                        !celalalt.esteTablou &&
+                        !celalalt.estePointer;
+    if (simplu && celalalt.tip == TipData::Text) {
+        masca = CERINTA_TEXT;
+    } else if (simplu && esteNumar(celalalt)) {
+        masca = CERINTA_NUMAR;
+    } else if (egalitate && simplu &&
+               celalalt.tip == TipData::Logic) {
+        masca = CERINTA_LOGIC;
+    }
+    inregistreazaCerinta(operand, masca);
 }
 
 void VerificatorSemantic::inregistreazaMembru(
@@ -1517,9 +1544,6 @@ void VerificatorSemantic::aplicaCerinte(
     const CerintaSablon& cerinta,
     const TipValoare& tip,
     const Pozitie& pozitie) {
-    if (esteTipSablon(tip)) {
-        return;
-    }
     const std::string motiv = motivCerinta(tip, cerinta);
     if (!motiv.empty()) {
         adaugaEroare(
@@ -1527,6 +1551,40 @@ void VerificatorSemantic::aplicaCerinte(
                 " pentru parametrul sablon '" + parametru +
                 "': " + motiv,
             pozitie);
+    }
+}
+
+void VerificatorSemantic::valideazaCerinteInAsteptare() {
+    for (const auto& cerinta : cerinteFunctiiInAsteptare_) {
+        for (const auto& intrare : cerinta.substitutie) {
+            const auto cerintaParam =
+                cerinta.semnatura->cerinte.find(intrare.first);
+            if (cerintaParam != cerinta.semnatura->cerinte.end()) {
+                aplicaCerinte(
+                    cerinta.eticheta,
+                    intrare.first,
+                    cerintaParam->second,
+                    intrare.second,
+                    cerinta.pozitie);
+            }
+        }
+    }
+    for (const auto& cerinta : cerinteClaseInAsteptare_) {
+        for (std::size_t index = 0;
+             index < cerinta.argumente.size();
+             ++index) {
+            const auto cerintaParam =
+                cerinta.info->cerinte.find(
+                    cerinta.info->sabloane[index]);
+            if (cerintaParam != cerinta.info->cerinte.end()) {
+                aplicaCerinte(
+                    cerinta.eticheta,
+                    cerinta.info->sabloane[index],
+                    cerintaParam->second,
+                    cerinta.argumente[index],
+                    cerinta.pozitie);
+            }
+        }
     }
 }
 
@@ -1643,22 +1701,21 @@ void VerificatorSemantic::verificaTipStructura(
                 " sablon",
             pozitie);
     }
-    if (structura->second.sabloane.size() ==
-        tip.argumenteSablon.size()) {
-        for (std::size_t index = 0;
-             index < structura->second.sabloane.size();
-             ++index) {
-            const auto cerinta =
-                structura->second.cerinte.find(
-                    structura->second.sabloane[index]);
-            if (cerinta != structura->second.cerinte.end()) {
-                aplicaCerinte(
-                    "clasa '" + tip.tipStructura + "'",
-                    structura->second.sabloane[index],
-                    cerinta->second,
-                    tip.argumenteSablon[index],
-                    pozitie);
+    if (!structura->second.sabloane.empty() &&
+        structura->second.sabloane.size() ==
+            tip.argumenteSablon.size()) {
+        bool simbolic = false;
+        for (const auto& argument : tip.argumenteSablon) {
+            if (contineNumeSablon(argument, sabloaneCurente_)) {
+                simbolic = true;
             }
+        }
+        if (!simbolic) {
+            cerinteClaseInAsteptare_.push_back(
+                {"clasa '" + tip.tipStructura + "'",
+                 &structura->second,
+                 tip.argumenteSablon,
+                 pozitie});
         }
     }
 }

@@ -47,6 +47,20 @@ struct InfoStructura {
     std::unordered_map<std::string, CerintaSablon> cerinte;
 };
 
+struct CerintaFunctieInAsteptare {
+    std::string eticheta;
+    const SemnaturaFunctie* semnatura = nullptr;
+    std::unordered_map<std::string, TipValoare> substitutie;
+    Pozitie pozitie;
+};
+
+struct CerintaClasaInAsteptare {
+    std::string eticheta;
+    const InfoStructura* info = nullptr;
+    std::vector<TipValoare> argumente;
+    Pozitie pozitie;
+};
+
 class VerificatorSemantic {
 public:
     std::vector<EroareSemantica> verifica(const Program& program);
@@ -82,6 +96,11 @@ private:
         char operatie,
         const TipValoare& stanga,
         const TipValoare& dreapta);
+    void inregistreazaComparatie(
+        const TipValoare& operand,
+        const TipValoare& celalalt,
+        bool egalitate);
+    void valideazaCerinteInAsteptare();
     void inregistreazaMembru(
         const TipValoare& operand,
         const std::string& nume,
@@ -169,5 +188,9 @@ private:
     std::vector<std::string> sabloaneCurente_;
     std::unordered_map<std::string, CerintaSablon>* cerinteCurente_ =
         nullptr;
+    std::vector<CerintaFunctieInAsteptare>
+        cerinteFunctiiInAsteptare_;
+    std::vector<CerintaClasaInAsteptare>
+        cerinteClaseInAsteptare_;
     std::vector<EroareSemantica> erori_;
 };

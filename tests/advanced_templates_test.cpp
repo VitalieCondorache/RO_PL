@@ -244,6 +244,14 @@ std::string sursaCapacitatiValide() {
         "        returneaza a == b;\n"
         "    }\n"
         "    sablon T\n"
+        "    functie logic egalCuText(T x) {\n"
+        "        returneaza x == \"da\";\n"
+        "    }\n"
+        "    sablon T\n"
+        "    functie logic egalCuLogic(T x) {\n"
+        "        returneaza x == adevarat;\n"
+        "    }\n"
+        "    sablon T\n"
         "    functie logic siT(T a, T b) {\n"
         "        returneaza a si b;\n"
         "    }\n"
@@ -304,6 +312,8 @@ std::string sursaCapacitatiValide() {
         "    afiseaza(pozitivT(3));\n"
         "    afiseaza(egalT(1, 1));\n"
         "    afiseaza(egalT(\"a\", \"a\"));\n"
+        "    afiseaza(egalCuText(\"da\"));\n"
+        "    afiseaza(egalCuLogic(adevarat));\n"
         "    afiseaza(siT(adevarat, fals));\n"
         "    afiseaza(nuT(adevarat));\n"
         "    intreg[] valori = [7, 8];\n"
@@ -345,6 +355,10 @@ void verificaEroriCapacitati() {
         "        returneaza x + \"!\";\n"
         "    }\n"
         "    sablon T\n"
+        "    functie T plusLogicT(T x) {\n"
+        "        returneaza x + adevarat;\n"
+        "    }\n"
+        "    sablon T\n"
         "    functie T adunaT(T a, T b) {\n"
         "        returneaza a + b;\n"
         "    }\n"
@@ -353,8 +367,20 @@ void verificaEroriCapacitati() {
         "        returneaza a > b;\n"
         "    }\n"
         "    sablon T\n"
+        "    functie logic pozitivT(T x) {\n"
+        "        returneaza x > 0;\n"
+        "    }\n"
+        "    sablon T\n"
         "    functie logic egalT(T a, T b) {\n"
         "        returneaza a == b;\n"
+        "    }\n"
+        "    sablon T\n"
+        "    functie logic egalCuText(T x) {\n"
+        "        returneaza x == \"da\";\n"
+        "    }\n"
+        "    sablon T\n"
+        "    functie logic egalCuLogic(T x) {\n"
+        "        returneaza x == adevarat;\n"
         "    }\n"
         "    sablon T\n"
         "    functie logic siT(T a, T b) {\n"
@@ -391,9 +417,13 @@ void verificaEroriCapacitati() {
         "    afiseaza(dubluT<text>(\"Ana\"));\n"
         "    afiseaza(modT(\"Ana\"));\n"
         "    afiseaza(exclamareT(5));\n"
+        "    afiseaza(plusLogicT(\"Ana\"));\n"
         "    afiseaza(adunaT(adevarat, fals));\n"
         "    afiseaza(mareT(adevarat, fals));\n"
+        "    afiseaza(pozitivT(\"a\"));\n"
         "    afiseaza(egalT(p, p));\n"
+        "    afiseaza(egalCuText(5));\n"
+        "    afiseaza(egalCuLogic(1));\n"
         "    afiseaza(siT(1, 2));\n"
         "    afiseaza(nuT(5));\n"
         "    afiseaza(primulT(5));\n"
@@ -433,9 +463,31 @@ void verificaEroriCapacitati() {
              "cerinta de valori ordonabile este verificata");
     verifica(contineEroare(
                  erori,
+                 "functia 'plusLogicT' nu accepta tipul text pentru "
+                 "parametrul sablon 'T': necesita numere (intreg sau "
+                 "real)"),
+             "adunarea cu logic cere numere");
+    verifica(contineEroare(
+                 erori,
+                 "functia 'pozitivT' nu accepta tipul text pentru "
+                 "parametrul sablon 'T': necesita numere (intreg sau "
+                 "real)"),
+             "comparatia cu numar cere numere");
+    verifica(contineEroare(
+                 erori,
                  "functia 'egalT' nu accepta tipul P pentru "
                  "parametrul sablon 'T': necesita valori simple"),
              "cerinta de valori comparabile este verificata");
+    verifica(contineEroare(
+                 erori,
+                 "functia 'egalCuText' nu accepta tipul intreg pentru "
+                 "parametrul sablon 'T': necesita text"),
+             "comparatia cu text cere text");
+    verifica(contineEroare(
+                 erori,
+                 "functia 'egalCuLogic' nu accepta tipul intreg pentru "
+                 "parametrul sablon 'T': necesita valori logic"),
+             "comparatia cu logic cere valori logic");
 
     verifica(contineEroare(
                  erori,
@@ -511,6 +563,46 @@ void verificaEroriCapacitatiClasa() {
              "cerinta de camp a clasei generice este verificata");
 }
 
+void verificaOrdineVerificare() {
+    const std::string sursa =
+        "incepe\n"
+        "    functie nimic arataDublu() {\n"
+        "        afiseaza(dubluT(\"Ana\"));\n"
+        "    }\n"
+        "    sablon T\n"
+        "    functie T dubluT(T x) {\n"
+        "        returneaza x * 2;\n"
+        "    }\n"
+        "    sablon T\n"
+        "    clasa Numaratoare {\n"
+        "        T val;\n"
+        "        functie T dublu() {\n"
+        "            returneaza val * 2;\n"
+        "        }\n"
+        "    }\n"
+        "    functie intreg fa() {\n"
+        "        Numaratoare<text> g = {\"x\"};\n"
+        "        returneaza 0;\n"
+        "    }\n"
+        "    arataDublu();\n"
+        "    afiseaza(fa());\n"
+        "sfarsit\n";
+    const auto erori = verificaSursaSemantica(sursa);
+    verifica(contineEroare(
+                 erori,
+                 "functia 'dubluT' nu accepta tipul text pentru "
+                 "parametrul sablon 'T': necesita numere (intreg sau "
+                 "real)"),
+             "cerintele functiilor generice sunt verificate indiferent "
+             "de ordine");
+    verifica(contineEroare(
+                 erori,
+                 "clasa 'Numaratoare' nu accepta tipul text pentru "
+                 "parametrul sablon 'T': necesita numere (intreg sau "
+                 "real)"),
+             "cerintele claselor generice sunt verificate in functii");
+}
+
 } // namespace
 
 int main() {
@@ -520,6 +612,7 @@ int main() {
     verificaCapacitatiValide();
     verificaEroriCapacitati();
     verificaEroriCapacitatiClasa();
+    verificaOrdineVerificare();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";
