@@ -30,7 +30,8 @@ Compilatorul implementeaza toate etapele POC si extensiile majore:
 - control de flux extins (`pentru`, `altfel daca`, `%`, `opreste`,
   `continua`);
 - citire de la tastatura (`citeste`) si conversii de tip;
-- optimizari AST simple (pliere constanta si eliminare cod mort);
+- optimizari AST (pliere constanta, identitati algebrice, dubla negatie,
+  propagare constante locale si eliminare cod mort);
 - verificare completa cu coverage 100% si sanitizatoare in CI.
 
 Urmatorii pasi sunt marcati in sectiunea "Evolutii dupa POC".
@@ -234,6 +235,8 @@ RO-PL/
   verificarea cerintelor tipurilor din sabloane inainte de compilare
 - [x] optimizari AST simple (pliere constanta, ramuri constante si
   eliminare cod mort)
+- [x] optimizari AST avansate (identitati algebrice, dubla negatie,
+  propagare constante locale)
 - [x] comanda simpla `rompp myprogram.ro` care creeaza automat
   `myprogram.exe`
 - [x] suport pentru fisiere `.exe` Windows cu `--windows` si MinGW-w64

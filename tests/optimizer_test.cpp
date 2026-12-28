@@ -380,12 +380,185 @@ void verificaIdempotenta() {
         "        afiseaza(1 + 2 * 3);\n"
         "    }\n"
         "    intreg x = 4 + 5;\n"
+        "    x = x + 1;\n"
         "    afiseaza(x);\n"
         "sfarsit\n";
     const std::string oData = optimizeazaSursa(sursa);
     const std::string deDouaOri = optimizeazaSursa(sursa, true);
     verifica(oData == deDouaOri, "optimizarea este idempotenta");
 }
+
+void verificaIdentitatiAlgebrice() {
+    const std::string cod = optimizeazaSursa(
+        "incepe\n"
+        "    functie intreg simplifica(intreg x, intreg y) {\n"
+        "        returneaza (x + 0) + (0 + y) + (x - 0) + (x * 1) + (1 * y) + (x / 1);\n"
+        "    }\n"
+        "    functie text lipeste(text s) {\n"
+        "        returneaza (s + \"\") + (\"\" + s);\n"
+        "    }\n"
+        "    functie real pastreaza(real r) {\n"
+        "        returneaza r + 0.0;\n"
+        "    }\n"
+        "    functie intreg zero(intreg x) {\n"
+        "        returneaza x * 0 + x;\n"
+        "    }\n"
+        "    functie logic dubluNu(logic v) {\n"
+        "        returneaza nu nu v;\n"
+        "    }\n"
+        "    functie logic simpluNu(logic v) {\n"
+        "        returneaza nu v;\n"
+        "    }\n"
+        "    afiseaza(simplifica(1, 2));\n"
+        "    afiseaza(lipeste(\"a\"));\n"
+        "    afiseaza(pastreaza(2.5));\n"
+        "    afiseaza(zero(3));\n"
+        "    afiseaza(dubluNu(adevarat));\n"
+        "    afiseaza(simpluNu(fals));\n"
+        "sfarsit\n");
+    verifica(!contine(cod, "x + 0") && !contine(cod, "0 + y") &&
+                 !contine(cod, "x - 0") && !contine(cod, "x * 1") &&
+                 !contine(cod, "1 * y") && !contine(cod, "x / 1"),
+             "identitatile cu 0 si 1 sunt simplificate");
+    verifica(contine(cod, "(x * 0)"),
+             "inmultirea cu 0 nu este simplificata");
+    verifica(contine(cod, "(s + s)") && !contine(cod, "\"\""),
+             "textul gol este eliminat din concatenare");
+    verifica(contine(cod, "(r + 0.0)"),
+             "zero real nu este eliminat");
+    verifica(contine(cod, "return v;"),
+             "dubla negatie este simplificata");
+    verifica(contine(cod, "return (!v);"),
+             "negatia simpla ramane neschimbata");
+}
+
+void verificaPropagareConstante() {
+    const std::string cod = optimizeazaSursa(
+        "incepe\n"
+        "    functie nimic schimba(intreg v) {\n"
+        "        intreg z = 1;\n"
+        "        z = v;\n"
+        "        z = v;\n"
+        "        afiseaza(z);\n"
+        "    }\n"
+        "    functie real jumatate() {\n"
+        "        real rr = 5;\n"
+        "        returneaza rr / 2;\n"
+        "    }\n"
+        "    intreg a = 1 + 2;\n"
+        "    intreg b = a + 4;\n"
+        "    intreg c = b * 2;\n"
+        "    text mesaj = \"Sa\";\n"
+        "    mesaj = mesaj + \"lut\";\n"
+        "    intreg n = 4;\n"
+        "    n = n + 1;\n"
+        "    real r = 2.5;\n"
+        "    r = r + 1.0;\n"
+        "    logic f = fals;\n"
+        "    intreg[] lista = [a, a + 1];\n"
+        "    afiseaza(a);\n"
+        "    afiseaza(b);\n"
+        "    afiseaza(c);\n"
+        "    afiseaza(mesaj);\n"
+        "    afiseaza(n);\n"
+        "    afiseaza(r);\n"
+        "    afiseaza(f);\n"
+        "    afiseaza(lista[1]);\n"
+        "    logic ok = adevarat;\n"
+        "    daca (ok) {\n"
+        "        intreg local = 2 + 3;\n"
+        "        afiseaza(local);\n"
+        "    } altfel {\n"
+        "        afiseaza(\"nu\");\n"
+        "    }\n"
+        "    schimba(1);\n"
+        "    afiseaza(jumatate());\n"
+        "sfarsit\n");
+    verifica(contine(cod, "int a = 3;") &&
+                 contine(cod, "int b = 7;") &&
+                 contine(cod, "int c = 14;"),
+             "lantul de constante este pliat in declaratii");
+    verifica(contine(cod, "std::cout << 3 << '\\n';") &&
+                 contine(cod, "std::cout << 7 << '\\n';") &&
+                 contine(cod, "std::cout << 14 << '\\n';"),
+             "valorile constante sunt propagate in afiseaza");
+    verifica(contine(cod, "std::string mesaj = \"Sa\";") &&
+                 contine(cod, "mesaj = \"Salut\";") &&
+                 contine(cod, "std::cout << \"Salut\" << '\\n';"),
+             "constantul de text este propagat prin atribuire");
+    verifica(contine(cod, "int n = 4;") &&
+                 contine(cod, "n = 5;") &&
+                 contine(cod, "double r = 2.5;") &&
+                 contine(cod, "r = 3.5;") &&
+                 contine(cod, "std::cout << 3.5 << '\\n';"),
+             "atribuirile actualizeaza constantele");
+    verifica(contine(cod, "bool f = false;") &&
+                 contine(cod, "std::cout << false << '\\n';"),
+             "constantul logic este propagat");
+    verifica(contine(cod, "std::vector<int> lista = {3, 4};") &&
+                 contine(cod, "std::cout << lista[1] << '\\n';"),
+             "lista foloseste constantele propagate");
+    verifica(contine(cod, "if (true)") &&
+                 contine(cod, "int local = 5;") &&
+                 contine(cod, "std::cout << 5 << '\\n';") &&
+                 !contine(cod, "\"nu\""),
+             "conditia constanta este propagata si ramura este pliata");
+    verifica(contine(cod, "return (rr / 2);"),
+             "realul initializat cu intreg nu este propagat gresit");
+    verifica(contine(cod, "z = v;"),
+             "atribuirea catre o variabila necunoscuta nu este pliata");
+}
+
+void verificaPropagareSiguranta() {
+    const std::string cod = optimizeazaSursa(
+        "incepe\n"
+        "    functie nimic muta(intreg* q) {\n"
+        "        *q = 8;\n"
+        "    }\n"
+        "    functie intreg dublu(intreg v) {\n"
+        "        returneaza v * 2;\n"
+        "    }\n"
+        "    functie intreg apel() {\n"
+        "        returneaza dublu(1);\n"
+        "    }\n"
+        "    intreg x = 5;\n"
+        "    intreg* p = &x;\n"
+        "    *p = 9;\n"
+        "    afiseaza(x);\n"
+        "    intreg y = 7;\n"
+        "    citeste y;\n"
+        "    afiseaza(y);\n"
+        "    intreg z = 3;\n"
+        "    muta(&z);\n"
+        "    afiseaza(z);\n"
+        "    intreg w = 4;\n"
+        "    w = dublu(1);\n"
+        "    afiseaza(w);\n"
+        "    intreg q = 6;\n"
+        "    afiseaza(q + dublu(1));\n"
+        "    afiseaza(q);\n"
+        "    intreg t = 8;\n"
+        "    intreg u = t + q;\n"
+        "    afiseaza(u);\n"
+        "    afiseaza(apel());\n"
+        "sfarsit\n");
+    verifica(contine(cod, "std::cout << x << '\\n';"),
+             "adresa pastreaza variabila nepropagata");
+    verifica(contine(cod, "std::cout << y << '\\n';"),
+             "citeste invalideaza constanta");
+    verifica(contine(cod, "std::cout << z << '\\n';"),
+             "apelul invalideaza constantele");
+    verifica(contine(cod, "std::cout << w << '\\n';"),
+             "atribuirea cu apel invalideaza constantele");
+    verifica(contine(cod, "(q + dublu(1))") &&
+                 contine(cod, "std::cout << q << '\\n';"),
+             "expresia cu apel nu propaga constante");
+    verifica(contine(cod, "std::cout << u << '\\n';"),
+             "declaratia neconstanta nu este inlocuita");
+    verifica(contine(cod, "return dublu(1);"),
+             "returneaza cu apel nu propaga constante");
+}
+
 
 } // namespace
 
@@ -400,6 +573,9 @@ int main() {
     verificaFluxSiCodMort();
     verificaExpresiiDiverse();
     verificaIdempotenta();
+    verificaIdentitatiAlgebrice();
+    verificaPropagareConstante();
+    verificaPropagareSiguranta();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";

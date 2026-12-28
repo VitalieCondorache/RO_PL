@@ -246,7 +246,18 @@ sh tests/coverage_test.sh
   only when the kept branch has no direct `Declarare` (otherwise the block
   stays as `if (true/false)` to preserve scopes); `cat timp (fals)` is
   dropped. Text comparisons decode escapes before folding while text
-  concatenation keeps the raw escaped literal representation.
+  concatenation keeps the raw escaped literal representation. It also
+  applies algebraic identities for integer `0`/`1` literals (`x + 0`,
+  `0 + x`, `x - 0`, `x * 1`, `1 * x`, `x / 1` -> `x`), empty-text
+  concatenation identities (`x + ""`, `"" + x` -> `x`) and double
+  negation (`nu nu x` -> `x`). Local constant propagation runs per
+  instruction list: exact scalar-type literals (`intreg`, `real`,
+  `text`, `logic`; declared type must match the literal type) are
+  substituted into later pure expressions and updated through simple
+  assignments; constants are invalidated on calls, address-of,
+  complex assignments, `citeste` and control flow, and loops never
+  inherit outer constants. Constant `daca` conditions are propagated
+  before splicing.
 - `tests/*_test.cpp`: unit tests per stage; `tests/driver_test.sh`,
   `tests/integration_test.sh`, `tests/input_integration_test.sh`: shell
   tests; `tests/coverage_test.sh`: canonical full verification;
@@ -308,7 +319,8 @@ sh tests/coverage_test.sh
     `Citeste`, `ExpresieConversie`, ...);
   - parser methods: `parseazaX`; semantic methods: `verificaX`, `cautaX`,
     `sugestie`, `substituieSabloane`; optimizer methods: `optimizeazaX`,
-    `pliazaX`, `esteTerminator`, `contineDeclarari`; codegen methods:
+    `pliazaX`, `propagaX`, `actualizeazaX`, `esteTerminator`,
+    `contineDeclarari`; codegen methods:
     `genereazaX`, `numeX`, `emiteX`, `escapaX`;
   - classes/structs PascalCase; functions/methods lowerCamelCase; class
     data members end with `_` (`sabloaneCurente_`, `adancimeBucla_`);
@@ -372,10 +384,11 @@ never erase or invalidate these annotations when folding expressions.
   requirement checking (`CerintaSablon` masks for numbers/intreg/text/
   order/equality/logic/indexing plus required field/method names,
   recorded during symbolic verification and validated against concrete
-  template arguments for functions and classes), simple AST
-  optimizations (constant folding for integer/real/text/logic expressions
-  and comparisons, constant `daca`/`cat timp` handling, dead-code removal
-  after terminators),
+  template arguments for functions and classes), AST optimizations
+  (constant folding for integer/real/text/logic expressions and
+  comparisons, integer `0`/`1` and empty-text algebraic identities,
+  double negation, local constant propagation, constant `daca`/`cat timp`
+  handling, dead-code removal after terminators),
   `pentru (init; conditie; pas)`, `altfel daca`, integer-only `%`,
   loop-only `opreste`/`continua`, `citeste` for `intreg`/`real`/`text`,
   conversions `text(x)`, `intreg(x)`, `real(x)`, friendly diagnostics
@@ -392,10 +405,11 @@ never erase or invalidate these annotations when folding expressions.
   symbolic `T`, nor into nested generic type arguments), remaining
   template body mismatches are validated by `g++` at instantiation;
   runtime bounds/parse errors are unchecked, like raw indexing. The
-  optimizer is intentionally simple: it folds literal-only expressions and
-  does not simplify expressions with variables (`x + 0`, `x * 1` stay
-  unchanged), does not fold conversions, and keeps `if (true/false)` when
-  the kept branch declares variables directly.
+  optimizer is intentionally conservative: it does not fold conversions,
+  does not simplify `x * 0` or real literal `0.0`/`1.0` identities, does
+  not propagate constants through loops, calls or control-flow boundaries,
+  and keeps `if (true/false)` when the kept branch declares variables
+  directly.
 
 ## Workflow for every change
 

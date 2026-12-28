@@ -3,8 +3,10 @@
 #include <cmath>
 #include <limits>
 #include <locale>
+#include <optional>
 #include <sstream>
 #include <string>
+#include <unordered_map>
 #include <utility>
 
 namespace {
@@ -120,6 +122,120 @@ FelNumar felNumar(
     return FelNumar::Niciunul;
 }
 
+bool esteZeroIntreg(const Expresie& expresie) {
+    const auto* numar = dynamic_cast<const ExpresieNumar*>(&expresie);
+    return numar != nullptr && numar->valoare == 0;
+}
+
+bool esteUnuIntreg(const Expresie& expresie) {
+    const auto* numar = dynamic_cast<const ExpresieNumar*>(&expresie);
+    return numar != nullptr && numar->valoare == 1;
+}
+
+bool esteTextGol(const Expresie& expresie) {
+    const auto* text = dynamic_cast<const ExpresieText*>(&expresie);
+    return text != nullptr && text->valoare.empty();
+}
+
+std::optional<ConstantaLocala> extrageConstanta(
+    const Expresie& expresie) {
+    ConstantaLocala constanta;
+    if (const auto* numar =
+            dynamic_cast<const ExpresieNumar*>(&expresie)) {
+        constanta.tip = TipData::Intreg;
+        constanta.intreg = numar->valoare;
+        return constanta;
+    }
+    if (const auto* numarReal =
+            dynamic_cast<const ExpresieNumarReal*>(&expresie)) {
+        constanta.tip = TipData::Real;
+        constanta.real = numarReal->valoare;
+        constanta.textReal = numarReal->text;
+        return constanta;
+    }
+    if (const auto* text =
+            dynamic_cast<const ExpresieText*>(&expresie)) {
+        constanta.tip = TipData::Text;
+        constanta.text = text->valoare;
+        return constanta;
+    }
+    if (const auto* logic =
+            dynamic_cast<const ExpresieLogic*>(&expresie)) {
+        constanta.tip = TipData::Logic;
+        constanta.logic = logic->valoare;
+        return constanta;
+    }
+    return std::nullopt;
+}
+
+std::unique_ptr<Expresie> creeazaExpresie(
+    const ConstantaLocala& constanta) {
+    if (constanta.tip == TipData::Intreg) {
+        return std::make_unique<ExpresieNumar>(constanta.intreg);
+    }
+    if (constanta.tip == TipData::Real) {
+        return std::make_unique<ExpresieNumarReal>(
+            constanta.real, constanta.textReal);
+    }
+    if (constanta.tip == TipData::Text) {
+        return std::make_unique<ExpresieText>(constanta.text);
+    }
+    return std::make_unique<ExpresieLogic>(constanta.logic);
+}
+
+bool esteExpresiePuraPropagare(const Expresie& expresie) {
+    if (dynamic_cast<const ExpresieApelFunctie*>(&expresie) != nullptr ||
+        dynamic_cast<const ExpresieApelMetoda*>(&expresie) != nullptr ||
+        dynamic_cast<const ExpresieAdresa*>(&expresie) != nullptr) {
+        return false;
+    }
+    if (const auto* binara =
+            dynamic_cast<const ExpresieBinara*>(&expresie)) {
+        return esteExpresiePuraPropagare(*binara->stanga) &&
+               esteExpresiePuraPropagare(*binara->dreapta);
+    }
+    if (const auto* comparatie =
+            dynamic_cast<const ExpresieComparatie*>(&expresie)) {
+        return esteExpresiePuraPropagare(*comparatie->stanga) &&
+               esteExpresiePuraPropagare(*comparatie->dreapta);
+    }
+    if (const auto* logica =
+            dynamic_cast<const ExpresieLogica*>(&expresie)) {
+        return esteExpresiePuraPropagare(*logica->stanga) &&
+               esteExpresiePuraPropagare(*logica->dreapta);
+    }
+    if (const auto* negare =
+            dynamic_cast<const ExpresieNegare*>(&expresie)) {
+        return esteExpresiePuraPropagare(*negare->expresie);
+    }
+    if (const auto* conversie =
+            dynamic_cast<const ExpresieConversie*>(&expresie)) {
+        return esteExpresiePuraPropagare(*conversie->valoare);
+    }
+    if (const auto* lista =
+            dynamic_cast<const ExpresieLista*>(&expresie)) {
+        bool pura = true;
+        for (const auto& element : lista->elemente) {
+            pura = pura && esteExpresiePuraPropagare(*element);
+        }
+        return pura;
+    }
+    if (const auto* indexare =
+            dynamic_cast<const ExpresieIndexare*>(&expresie)) {
+        return esteExpresiePuraPropagare(*indexare->baza) &&
+               esteExpresiePuraPropagare(*indexare->index);
+    }
+    if (const auto* membru =
+            dynamic_cast<const ExpresieMembru*>(&expresie)) {
+        return esteExpresiePuraPropagare(*membru->baza);
+    }
+    if (const auto* dereferentiere =
+            dynamic_cast<const ExpresieDereferentiere*>(&expresie)) {
+        return esteExpresiePuraPropagare(*dereferentiere->expresie);
+    }
+    return true;
+}
+
 void pliazaBinara(
     ExpresieBinara& binara,
     std::unique_ptr<Expresie>& expresie) {
@@ -147,6 +263,28 @@ void pliazaBinara(
         felNumar(*binara.dreapta, dreaptaIntreg, dreaptaReal);
     if (felStanga == FelNumar::Niciunul ||
         felDreapta == FelNumar::Niciunul) {
+        if (operatie == '+' &&
+            (esteZeroIntreg(*binara.dreapta) ||
+             esteTextGol(*binara.dreapta))) {
+            expresie = std::move(binara.stanga);
+            return;
+        }
+        if (operatie == '+' &&
+            (esteZeroIntreg(*binara.stanga) ||
+             esteTextGol(*binara.stanga))) {
+            expresie = std::move(binara.dreapta);
+            return;
+        }
+        if ((operatie == '-' && esteZeroIntreg(*binara.dreapta)) ||
+            (operatie == '*' && esteUnuIntreg(*binara.dreapta)) ||
+            (operatie == '/' && esteUnuIntreg(*binara.dreapta))) {
+            expresie = std::move(binara.stanga);
+            return;
+        }
+        if (operatie == '*' && esteUnuIntreg(*binara.stanga)) {
+            expresie = std::move(binara.dreapta);
+            return;
+        }
         return;
     }
     if (felStanga == FelNumar::Intreg &&
@@ -305,12 +443,17 @@ void OptimizatorAST::optimizeazaLista(
     std::vector<std::unique_ptr<Instructiune>>& instructiuni) const {
     std::vector<std::unique_ptr<Instructiune>> rezultat;
     rezultat.reserve(instructiuni.size());
+    HartaConstante constante;
     bool terminat = false;
     for (auto& instructiune : instructiuni) {
         if (terminat) {
             break;
         }
+        const bool expresieRiscanta =
+            propagaInInstructiune(*instructiune, constante);
         optimizeazaInstructiune(*instructiune);
+        actualizeazaConstante(
+            *instructiune, expresieRiscanta, constante);
         if (auto* daca = dynamic_cast<Daca*>(instructiune.get())) {
             const auto* conditie =
                 dynamic_cast<const ExpresieLogic*>(daca->conditie.get());
@@ -350,6 +493,109 @@ void OptimizatorAST::optimizeazaLista(
         rezultat.push_back(std::move(instructiune));
     }
     instructiuni = std::move(rezultat);
+}
+
+bool OptimizatorAST::propagaInInstructiune(
+    Instructiune& instructiune,
+    const HartaConstante& constante) const {
+    if (auto* declarare = dynamic_cast<Declarare*>(&instructiune)) {
+        if (!esteExpresiePuraPropagare(*declarare->valoare)) {
+            return true;
+        }
+        optimizeazaExpresie(declarare->valoare, &constante);
+        return false;
+    }
+    if (auto* atribuire = dynamic_cast<Atribuire*>(&instructiune)) {
+        if (dynamic_cast<ExpresieVariabila*>(
+                atribuire->destinatie.get()) == nullptr) {
+            return false;
+        }
+        if (!esteExpresiePuraPropagare(*atribuire->valoare)) {
+            return true;
+        }
+        optimizeazaExpresie(atribuire->valoare, &constante);
+        return false;
+    }
+    if (auto* afisare = dynamic_cast<Afisare*>(&instructiune)) {
+        if (!esteExpresiePuraPropagare(*afisare->expresie)) {
+            return true;
+        }
+        optimizeazaExpresie(afisare->expresie, &constante);
+        return false;
+    }
+    if (auto* returneaza = dynamic_cast<Returneaza*>(&instructiune)) {
+        if (!esteExpresiePuraPropagare(*returneaza->expresie)) {
+            return true;
+        }
+        optimizeazaExpresie(returneaza->expresie, &constante);
+        return false;
+    }
+    if (auto* daca = dynamic_cast<Daca*>(&instructiune)) {
+        if (esteExpresiePuraPropagare(*daca->conditie)) {
+            optimizeazaExpresie(daca->conditie, &constante);
+        }
+        return true;
+    }
+    if (dynamic_cast<ApelFunctieInstr*>(&instructiune) != nullptr) {
+        return true;
+    }
+    if (dynamic_cast<CatTimp*>(&instructiune) != nullptr) {
+        return true;
+    }
+    if (dynamic_cast<Pentru*>(&instructiune) != nullptr) {
+        return true;
+    }
+    return false;
+}
+
+void OptimizatorAST::actualizeazaConstante(
+    Instructiune& instructiune,
+    const bool expresieRiscanta,
+    HartaConstante& constante) const {
+    if (expresieRiscanta) {
+        constante.clear();
+        return;
+    }
+    if (auto* declarare = dynamic_cast<Declarare*>(&instructiune)) {
+        if (declarare->tip.tipStructura.empty() &&
+            !declarare->tip.esteTablou &&
+            !declarare->tip.estePointer) {
+            const auto constanta =
+                extrageConstanta(*declarare->valoare);
+            if (constanta.has_value() &&
+                constanta->tip == declarare->tip.tip) {
+                constante[declarare->nume] = *constanta;
+                return;
+            }
+        }
+        constante.erase(declarare->nume);
+        return;
+    }
+    if (auto* atribuire = dynamic_cast<Atribuire*>(&instructiune)) {
+        auto* destinatie = dynamic_cast<ExpresieVariabila*>(
+            atribuire->destinatie.get());
+        if (destinatie == nullptr) {
+            constante.clear();
+            return;
+        }
+        const auto gasit = constante.find(destinatie->nume);
+        if (gasit == constante.end()) {
+            return;
+        }
+        const auto constanta =
+            extrageConstanta(*atribuire->valoare);
+        if (constanta.has_value() &&
+            constanta->tip == gasit->second.tip) {
+            gasit->second = *constanta;
+        } else {
+            constante.erase(gasit);
+        }
+        return;
+    }
+    if (const auto* citeste =
+            dynamic_cast<const Citeste*>(&instructiune)) {
+        constante.erase(citeste->nume);
+    }
 }
 
 void OptimizatorAST::optimizeazaInstructiune(
@@ -398,25 +644,36 @@ void OptimizatorAST::optimizeazaInstructiune(
 }
 
 void OptimizatorAST::optimizeazaExpresie(
-    std::unique_ptr<Expresie>& expresie) const {
+    std::unique_ptr<Expresie>& expresie,
+    const HartaConstante* constante) const {
+    if (const auto* variabila =
+            dynamic_cast<const ExpresieVariabila*>(expresie.get())) {
+        if (constante != nullptr) {
+            const auto gasit = constante->find(variabila->nume);
+            if (gasit != constante->end()) {
+                expresie = creeazaExpresie(gasit->second);
+            }
+        }
+        return;
+    }
     if (auto* binara =
             dynamic_cast<ExpresieBinara*>(expresie.get())) {
-        optimizeazaExpresie(binara->stanga);
-        optimizeazaExpresie(binara->dreapta);
+        optimizeazaExpresie(binara->stanga, constante);
+        optimizeazaExpresie(binara->dreapta, constante);
         pliazaBinara(*binara, expresie);
         return;
     }
     if (auto* comparatie =
             dynamic_cast<ExpresieComparatie*>(expresie.get())) {
-        optimizeazaExpresie(comparatie->stanga);
-        optimizeazaExpresie(comparatie->dreapta);
+        optimizeazaExpresie(comparatie->stanga, constante);
+        optimizeazaExpresie(comparatie->dreapta, constante);
         pliazaComparatie(*comparatie, expresie);
         return;
     }
     if (auto* logica =
             dynamic_cast<ExpresieLogica*>(expresie.get())) {
-        optimizeazaExpresie(logica->stanga);
-        optimizeazaExpresie(logica->dreapta);
+        optimizeazaExpresie(logica->stanga, constante);
+        optimizeazaExpresie(logica->dreapta, constante);
         const auto* stanga =
             dynamic_cast<const ExpresieLogic*>(logica->stanga.get());
         const auto* dreapta =
@@ -432,60 +689,68 @@ void OptimizatorAST::optimizeazaExpresie(
     }
     if (auto* negare =
             dynamic_cast<ExpresieNegare*>(expresie.get())) {
-        optimizeazaExpresie(negare->expresie);
+        optimizeazaExpresie(negare->expresie, constante);
         if (const auto* valoare =
                 dynamic_cast<const ExpresieLogic*>(
                     negare->expresie.get())) {
             const bool rezultat = !valoare->valoare;
             expresie = std::make_unique<ExpresieLogic>(rezultat);
+            return;
+        }
+        if (auto* interioara =
+                dynamic_cast<ExpresieNegare*>(
+                    negare->expresie.get())) {
+            auto interior = std::move(interioara->expresie);
+            expresie = std::move(interior);
+            return;
         }
         return;
     }
     if (auto* conversie =
             dynamic_cast<ExpresieConversie*>(expresie.get())) {
-        optimizeazaExpresie(conversie->valoare);
+        optimizeazaExpresie(conversie->valoare, constante);
         return;
     }
     if (auto* lista =
             dynamic_cast<ExpresieLista*>(expresie.get())) {
         for (auto& element : lista->elemente) {
-            optimizeazaExpresie(element);
+            optimizeazaExpresie(element, constante);
         }
         return;
     }
     if (auto* indexare =
             dynamic_cast<ExpresieIndexare*>(expresie.get())) {
-        optimizeazaExpresie(indexare->baza);
-        optimizeazaExpresie(indexare->index);
+        optimizeazaExpresie(indexare->baza, constante);
+        optimizeazaExpresie(indexare->index, constante);
         return;
     }
     if (auto* membru =
             dynamic_cast<ExpresieMembru*>(expresie.get())) {
-        optimizeazaExpresie(membru->baza);
+        optimizeazaExpresie(membru->baza, constante);
         return;
     }
     if (auto* adresa =
             dynamic_cast<ExpresieAdresa*>(expresie.get())) {
-        optimizeazaExpresie(adresa->expresie);
+        optimizeazaExpresie(adresa->expresie, constante);
         return;
     }
     if (auto* dereferentiere =
             dynamic_cast<ExpresieDereferentiere*>(expresie.get())) {
-        optimizeazaExpresie(dereferentiere->expresie);
+        optimizeazaExpresie(dereferentiere->expresie, constante);
         return;
     }
     if (auto* apel =
             dynamic_cast<ExpresieApelFunctie*>(expresie.get())) {
         for (auto& argument : apel->argumente) {
-            optimizeazaExpresie(argument);
+            optimizeazaExpresie(argument, constante);
         }
         return;
     }
     if (auto* apelMetoda =
             dynamic_cast<ExpresieApelMetoda*>(expresie.get())) {
-        optimizeazaExpresie(apelMetoda->baza);
+        optimizeazaExpresie(apelMetoda->baza, constante);
         for (auto& argument : apelMetoda->argumente) {
-            optimizeazaExpresie(argument);
+            optimizeazaExpresie(argument, constante);
         }
         return;
     }

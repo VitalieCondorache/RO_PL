@@ -1142,6 +1142,9 @@ Cateva cuvinte importante, pe scurt:
   exemplu `x * 2` cere numere);
 - plia calculele cu valori constante (de exemplu `2 + 3 * 4` devine `14`)
   si scoate codul care nu se mai executa;
+- simplifica expresii simple (de exemplu `x + 0` devine `x`, `x * 1`
+  devine `x`, `nu nu x` devine `x`) si foloseste valorile constante
+  pastrate in variabile pentru a plia mai mult cod;
 - face automat un fisier executabil `.exe` cu numele fisierului tau (de
   exemplu `myprogram.ro` devine `myprogram.exe`);
 - face fisiere `.exe` pentru Windows cu optiunea `--windows` (daca este
@@ -1160,7 +1163,9 @@ Cateva cuvinte importante, pe scurt:
   este de tip `T`;
 - verificarea cerintelor sablon prin functii generice intermediare (o
   functie `sablon` care apeleaza alta functie `sablon` cu `T`);
-- optimizari complexe: de exemplu `x + 0` sau `x * 1` raman neschimbate.
+- optimizari complexe: de exemplu `x * 0` nu devine `0`, iar
+  propagarea constantelor nu trece peste bucle, apeluri de functii sau
+  ramuri care pot schimba variabilele.
 
 ## Cum functioneaza in spate
 
