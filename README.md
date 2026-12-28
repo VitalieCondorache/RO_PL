@@ -408,7 +408,7 @@ rompp poate:
 - crea functii;
 - crea tablouri;
 - crea structuri;
-- crea clase simple;
+- crea clase simple cu metode;
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -418,7 +418,6 @@ rompp poate:
 
 rompp nu poate inca:
 
-- face metode de clasa;
 - face mostenire;
 - face tablouri dinamice avansate;
 - face sabloane.

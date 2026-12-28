@@ -12,6 +12,12 @@ std::string GeneratorCod::genereaza(const Program& program) const {
             cod += "    " + numeTipDeclarare(camp.tip) +
                    ' ' + camp.nume + ";\n";
         }
+        for (const auto& metoda : structura->metode) {
+            cod += "    " + numeTipDeclarare(metoda->tipReturn) +
+                   ' ' + metoda->nume;
+            genereazaParametri(*metoda, cod);
+            cod += ";\n";
+        }
         cod += "};\n\n";
     }
 
@@ -27,6 +33,12 @@ std::string GeneratorCod::genereaza(const Program& program) const {
 
     for (const auto& functie : program.functii) {
         genereazaFunctie(*functie, cod);
+    }
+
+    for (const auto& structura : program.structuri) {
+        for (const auto& metoda : structura->metode) {
+            genereazaMetoda(*structura, *metoda, cod);
+        }
     }
 
     cod += "int main() {\n";
@@ -75,7 +87,7 @@ void GeneratorCod::genereazaInstructiune(
     if (const auto* apel =
             dynamic_cast<const ApelFunctieInstr*>(&instructiune)) {
         cod += indent;
-        genereazaExpresie(*apel->apel, cod);
+        genereazaExpresie(*apel->expresie, cod);
         cod += ";\n";
         return;
     }
@@ -141,10 +153,33 @@ void GeneratorCod::genereazaFunctie(
     cod += "}\n\n";
 }
 
+void GeneratorCod::genereazaMetoda(
+    const Structura& structura,
+    const Functie& metoda,
+    std::string& cod) const {
+    cod += numeTipDeclarare(metoda.tipReturn) + ' ' +
+           structura.nume + "::" + metoda.nume;
+    genereazaParametri(metoda, cod);
+    cod += " {\n";
+
+    for (const auto& instructiune : metoda.corp) {
+        genereazaInstructiune(*instructiune, cod, 1);
+    }
+
+    cod += "}\n\n";
+}
+
 void GeneratorCod::genereazaSemnatura(
     const Functie& functie,
     std::string& cod) const {
-    cod += functie.nume + '(';
+    cod += functie.nume;
+    genereazaParametri(functie, cod);
+}
+
+void GeneratorCod::genereazaParametri(
+    const Functie& functie,
+    std::string& cod) const {
+    cod += '(';
     for (std::size_t index = 0;
          index < functie.parametri.size();
          ++index) {
@@ -339,6 +374,24 @@ void GeneratorCod::genereazaExpresie(
             dynamic_cast<const ExpresieNegare*>(&expresie)) {
         cod += "(!";
         genereazaExpresie(*negare->expresie, cod);
+        cod += ')';
+        return;
+    }
+
+    if (const auto* apelMetoda =
+            dynamic_cast<const ExpresieApelMetoda*>(&expresie)) {
+        genereazaExpresie(*apelMetoda->baza, cod);
+        cod += '.';
+        cod += apelMetoda->nume;
+        cod += '(';
+        for (std::size_t index = 0;
+             index < apelMetoda->argumente.size();
+             ++index) {
+            if (index != 0) {
+                cod += ", ";
+            }
+            genereazaExpresie(*apelMetoda->argumente[index], cod);
+        }
         cod += ')';
         return;
     }

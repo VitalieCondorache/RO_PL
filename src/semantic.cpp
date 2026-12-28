@@ -9,6 +9,7 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
     functii_.clear();
     structuri_.clear();
     tipReturn_.reset();
+    clasaCurenta_ = nullptr;
     intraInBloc();
 
     for (const auto& structura : program.structuri) {
@@ -22,6 +23,33 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
                     camp.pozitie);
             } else {
                 info.ordineaCampurilor.push_back(camp.nume);
+            }
+        }
+        for (const auto& metoda : structura->metode) {
+            if (info.campuri.find(metoda->nume) !=
+                info.campuri.end()) {
+                adaugaEroare(
+                    "membrul '" + metoda->nume +
+                        "' este declarat de doua ori",
+                    metoda->pozitie);
+            }
+            if (metoda->nume == structura->nume) {
+                adaugaEroare(
+                    "metoda '" + metoda->nume +
+                        "' are acelasi nume ca structura",
+                    metoda->pozitie);
+            }
+            SemnaturaFunctie semnatura{
+                metoda->tipReturn, {}};
+            for (const auto& parametru : metoda->parametri) {
+                semnatura.parametri.push_back(parametru.tip);
+            }
+            if (!info.metode.insert(
+                    {metoda->nume, std::move(semnatura)}).second) {
+                adaugaEroare(
+                    "metoda '" + metoda->nume +
+                        "' este declarata de doua ori",
+                    metoda->pozitie);
             }
         }
         if (!structuri_.insert(
@@ -64,6 +92,12 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
 
     for (const auto& functie : program.functii) {
         verificaFunctie(*functie);
+    }
+
+    for (const auto& structura : program.structuri) {
+        for (const auto& metoda : structura->metode) {
+            verificaMetoda(*structura, *metoda);
+        }
     }
 
     for (const auto& instructiune : program.instructiuni) {
@@ -169,7 +203,7 @@ void VerificatorSemantic::verificaInstructiune(
 
     if (const auto* apel =
             dynamic_cast<const ApelFunctieInstr*>(&instructiune)) {
-        verificaExpresie(*apel->apel, apel->apel->pozitie);
+        verificaExpresie(*apel->expresie, apel->pozitie);
         return;
     }
 
@@ -508,13 +542,78 @@ TipValoare VerificatorSemantic::verificaExpresie(
         }
         const auto camp = structura->second.campuri.find(membru->membru);
         if (camp == structura->second.campuri.end()) {
-            adaugaEroare(
-                "structura '" + baza.tipStructura +
-                    "' nu contine membrul '" + membru->membru + "'",
-                pozitie);
+            if (structura->second.metode.find(membru->membru) !=
+                structura->second.metode.end()) {
+                adaugaEroare(
+                    "membrul '" + membru->membru +
+                        "' este o metoda si trebuie apelata",
+                    pozitie);
+            } else {
+                adaugaEroare(
+                    "structura '" + baza.tipStructura +
+                        "' nu contine membrul '" + membru->membru + "'",
+                    pozitie);
+            }
             return TipValoare{TipData::Necunoscut, false, false, ""};
         }
         return camp->second;
+    }
+
+    if (const auto* apelMetoda =
+            dynamic_cast<const ExpresieApelMetoda*>(&expresie)) {
+        const TipValoare baza =
+            verificaExpresie(*apelMetoda->baza, apelMetoda->pozitie);
+        if (baza.tipStructura.empty() ||
+            baza.esteTablou ||
+            baza.estePointer) {
+            adaugaEroare(
+                "metoda poate fi apelata numai pe o structura",
+                apelMetoda->pozitie);
+            for (const auto& argument : apelMetoda->argumente) {
+                verificaExpresie(*argument, apelMetoda->pozitie);
+            }
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+
+        const auto structura = structuri_.find(baza.tipStructura);
+        if (structura == structuri_.end()) {
+            adaugaEroare(
+                "structura '" + baza.tipStructura +
+                    "' nu este declarata",
+                apelMetoda->pozitie);
+            for (const auto& argument : apelMetoda->argumente) {
+                verificaExpresie(*argument, apelMetoda->pozitie);
+            }
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+
+        const SemnaturaFunctie* metoda =
+            cautaMetoda(baza.tipStructura, apelMetoda->nume);
+        if (metoda == nullptr) {
+            if (structura->second.campuri.find(apelMetoda->nume) !=
+                structura->second.campuri.end()) {
+                adaugaEroare(
+                    "membrul '" + apelMetoda->nume +
+                        "' este un camp, nu o metoda",
+                    apelMetoda->pozitie);
+            } else {
+                adaugaEroare(
+                    "structura '" + baza.tipStructura +
+                        "' nu are metoda '" + apelMetoda->nume + "'",
+                    apelMetoda->pozitie);
+            }
+            for (const auto& argument : apelMetoda->argumente) {
+                verificaExpresie(*argument, apelMetoda->pozitie);
+            }
+            return TipValoare{TipData::Necunoscut, false, false, ""};
+        }
+
+        verificaArgumente(
+            "metoda '" + apelMetoda->nume + "'",
+            *metoda,
+            apelMetoda->argumente,
+            apelMetoda->pozitie);
+        return metoda->tipReturn;
     }
 
     if (const auto* adresa =
@@ -550,44 +649,36 @@ TipValoare VerificatorSemantic::verificaExpresie(
 
     if (const auto* apel =
             dynamic_cast<const ExpresieApelFunctie*>(&expresie)) {
+        if (clasaCurenta_ != nullptr) {
+            const SemnaturaFunctie* metoda =
+                cautaMetoda(clasaCurenta_->nume, apel->nume);
+            if (metoda != nullptr) {
+                verificaArgumente(
+                    "metoda '" + apel->nume + "'",
+                    *metoda,
+                    apel->argumente,
+                    apel->pozitie);
+                return metoda->tipReturn;
+            }
+        }
+
         const auto functie = functii_.find(apel->nume);
         if (functie == functii_.end()) {
             adaugaEroare(
                 "functia '" + apel->nume + "' nu este declarata",
                 apel->pozitie);
-        } else if (functie->second.parametri.size() !=
-                   apel->argumente.size()) {
-            adaugaEroare(
-                "functia '" + apel->nume +
-                    "' asteapta " +
-                    std::to_string(functie->second.parametri.size()) +
-                    " argumente",
-                apel->pozitie);
-        }
-
-        for (std::size_t index = 0;
-             index < apel->argumente.size();
-             ++index) {
-            const TipValoare tipArgument =
-                verificaExpresie(
-                    *apel->argumente[index], apel->pozitie);
-            if (functie != functii_.end() &&
-                index < functie->second.parametri.size() &&
-                !suntCompatibile(
-                    functie->second.parametri[index], tipArgument)) {
-                adaugaEroare(
-                    "argumentul " + std::to_string(index + 1) +
-                        " este de tip " + numeTip(tipArgument) +
-                        ", se astepta " +
-                        numeTip(functie->second.parametri[index]),
-                    apel->pozitie);
+            for (const auto& argument : apel->argumente) {
+                verificaExpresie(*argument, apel->pozitie);
             }
-        }
-
-        if (functie == functii_.end()) {
             return TipValoare{
                 TipData::Necunoscut, false, false, ""};
         }
+
+        verificaArgumente(
+            "functia '" + apel->nume + "'",
+            functie->second,
+            apel->argumente,
+            apel->pozitie);
         return functie->second.tipReturn;
     }
 
@@ -682,6 +773,58 @@ void VerificatorSemantic::verificaFunctie(const Functie& functie) {
     iesiDinBloc();
 }
 
+void VerificatorSemantic::verificaMetoda(
+    const Structura& structura,
+    const Functie& metoda) {
+    intraInBloc();
+    for (const auto& camp : structura.campuri) {
+        declara(camp.nume, camp.tip);
+    }
+    intraInBloc();
+    for (const auto& parametru : metoda.parametri) {
+        if (!parametru.tip.tipStructura.empty() &&
+            structuri_.find(parametru.tip.tipStructura) ==
+                structuri_.end()) {
+            adaugaEroare(
+                "structura '" + parametru.tip.tipStructura +
+                    "' nu este declarata",
+                parametru.pozitie);
+        }
+        if (!declara(parametru.nume, parametru.tip)) {
+            adaugaEroare(
+                "parametrul '" + parametru.nume +
+                    "' este declarat de doua ori",
+                parametru.pozitie);
+        }
+    }
+
+    if (!metoda.tipReturn.tipStructura.empty() &&
+        structuri_.find(metoda.tipReturn.tipStructura) ==
+            structuri_.end()) {
+        adaugaEroare(
+            "structura '" + metoda.tipReturn.tipStructura +
+                "' nu este declarata",
+            metoda.pozitie);
+    }
+
+    tipReturn_ = metoda.tipReturn;
+    clasaCurenta_ = &structura;
+    for (const auto& instructiune : metoda.corp) {
+        verificaInstructiune(*instructiune);
+    }
+    if (metoda.tipReturn.tip != TipData::Nimic &&
+        !returneazaPeToateCaile(metoda.corp)) {
+        adaugaEroare(
+            "metoda '" + metoda.nume +
+                "' nu returneaza o valoare",
+            metoda.pozitie);
+    }
+    clasaCurenta_ = nullptr;
+    tipReturn_.reset();
+    iesiDinBloc();
+    iesiDinBloc();
+}
+
 bool VerificatorSemantic::returneazaPeToateCaile(
     const std::vector<std::unique_ptr<Instructiune>>& instructiuni) const {
     for (const auto& instructiune : instructiuni) {
@@ -702,6 +845,55 @@ bool VerificatorSemantic::returneazaPeToateCaile(
     return daca != nullptr && daca->areAltFel &&
            returneazaPeToateCaile(daca->atunci) &&
            returneazaPeToateCaile(daca->altfel);
+}
+
+void VerificatorSemantic::verificaArgumente(
+    const std::string& eticheta,
+    const SemnaturaFunctie& semnatura,
+    const std::vector<std::unique_ptr<Expresie>>& argumente,
+    const Pozitie& pozitie) {
+    if (semnatura.parametri.size() != argumente.size()) {
+        adaugaEroare(
+            eticheta + " asteapta " +
+                numarArgumente(semnatura.parametri.size()),
+            pozitie);
+    }
+
+    for (std::size_t index = 0;
+         index < argumente.size();
+         ++index) {
+        const TipValoare tipArgument =
+            verificaExpresie(*argumente[index], pozitie);
+        if (index < semnatura.parametri.size() &&
+            !suntCompatibile(
+                semnatura.parametri[index], tipArgument)) {
+            adaugaEroare(
+                "argumentul " + std::to_string(index + 1) +
+                    " este de tip " + numeTip(tipArgument) +
+                    ", se astepta " +
+                    numeTip(semnatura.parametri[index]),
+                pozitie);
+        }
+    }
+}
+
+const SemnaturaFunctie* VerificatorSemantic::cautaMetoda(
+    const std::string& clasa,
+    const std::string& nume) const {
+    const auto& metode = structuri_.at(clasa).metode;
+    const auto metoda = metode.find(nume);
+    if (metoda == metode.end()) {
+        return nullptr;
+    }
+    return &metoda->second;
+}
+
+std::string VerificatorSemantic::numarArgumente(
+    const std::size_t numar) const {
+    if (numar == 1) {
+        return "1 argument";
+    }
+    return std::to_string(numar) + " argumente";
 }
 
 bool VerificatorSemantic::declara(

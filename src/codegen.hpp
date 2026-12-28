@@ -20,7 +20,14 @@ private:
     void genereazaFunctie(
         const Functie& functie,
         std::string& cod) const;
+    void genereazaMetoda(
+        const Structura& structura,
+        const Functie& metoda,
+        std::string& cod) const;
     void genereazaSemnatura(
+        const Functie& functie,
+        std::string& cod) const;
+    void genereazaParametri(
         const Functie& functie,
         std::string& cod) const;
     std::string numeTipCpp(TipData tip) const;

@@ -1,0 +1,18 @@
+incepe
+    clasa Persoana {
+        text nume;
+        intreg varsta;
+
+        functie nimic salut() {
+            afiseaza("Salut " + nume);
+        }
+
+        functie intreg aniPanaLa(intreg an) {
+            returneaza an - varsta;
+        }
+    }
+
+    Persoana p = {"Ana", 20};
+    p.salut();
+    afiseaza(p.aniPanaLa(2026));
+sfarsit

@@ -50,6 +50,7 @@ private:
     std::unique_ptr<ExpresieApelFunctie> parseazaApelFunctie(
         std::string nume,
         Pozitie pozitie);
+    std::vector<std::unique_ptr<Expresie>> parseazaArgumente();
     TipData parseazaTip();
     bool parseazaTipDeclarare(TipValoare& tip);
     std::unique_ptr<Expresie> parseazaLista(

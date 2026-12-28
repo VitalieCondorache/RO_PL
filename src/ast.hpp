@@ -183,6 +183,23 @@ struct ExpresieApelFunctie : Expresie {
     Pozitie pozitie;
 };
 
+struct ExpresieApelMetoda : Expresie {
+    ExpresieApelMetoda(
+        std::unique_ptr<Expresie> baza,
+        std::string nume,
+        std::vector<std::unique_ptr<Expresie>> argumente,
+        Pozitie pozitie)
+        : baza(std::move(baza)),
+          nume(std::move(nume)),
+          argumente(std::move(argumente)),
+          pozitie(pozitie) {}
+
+    std::unique_ptr<Expresie> baza;
+    std::string nume;
+    std::vector<std::unique_ptr<Expresie>> argumente;
+    Pozitie pozitie;
+};
+
 struct ExpresieNecunoscuta : Expresie {};
 
 struct Instructiune {
@@ -229,11 +246,14 @@ struct Afisare : Instructiune {
 };
 
 struct ApelFunctieInstr : Instructiune {
-    explicit ApelFunctieInstr(
-        std::unique_ptr<ExpresieApelFunctie> apel)
-        : apel(std::move(apel)) {}
+    ApelFunctieInstr(
+        std::unique_ptr<Expresie> expresie,
+        Pozitie pozitie)
+        : expresie(std::move(expresie)),
+          pozitie(pozitie) {}
 
-    std::unique_ptr<ExpresieApelFunctie> apel;
+    std::unique_ptr<Expresie> expresie;
+    Pozitie pozitie;
 };
 
 struct Daca : Instructiune {
@@ -322,13 +342,16 @@ struct Structura : Instructiune {
     Structura(
         std::string nume,
         std::vector<CampStructura> campuri,
+        std::vector<std::unique_ptr<Functie>> metode,
         Pozitie pozitie)
         : nume(std::move(nume)),
           campuri(std::move(campuri)),
+          metode(std::move(metode)),
           pozitie(pozitie) {}
 
     std::string nume;
     std::vector<CampStructura> campuri;
+    std::vector<std::unique_ptr<Functie>> metode;
     Pozitie pozitie;
 };
 

@@ -22,6 +22,7 @@ struct SemnaturaFunctie {
 struct InfoStructura {
     std::unordered_map<std::string, TipValoare> campuri;
     std::vector<std::string> ordineaCampurilor;
+    std::unordered_map<std::string, SemnaturaFunctie> metode;
 };
 
 class VerificatorSemantic {
@@ -34,6 +35,18 @@ private:
         const Expresie& expresie,
         const Pozitie& pozitie);
     void verificaFunctie(const Functie& functie);
+    void verificaMetoda(
+        const Structura& structura,
+        const Functie& metoda);
+    void verificaArgumente(
+        const std::string& eticheta,
+        const SemnaturaFunctie& semnatura,
+        const std::vector<std::unique_ptr<Expresie>>& argumente,
+        const Pozitie& pozitie);
+    const SemnaturaFunctie* cautaMetoda(
+        const std::string& clasa,
+        const std::string& nume) const;
+    std::string numarArgumente(std::size_t numar) const;
     bool returneazaPeToateCaile(
         const std::vector<std::unique_ptr<Instructiune>>& instructiuni) const;
     bool returneazaPeToateCaile(const Instructiune& instructiune) const;
@@ -62,5 +75,6 @@ private:
     std::unordered_map<std::string, SemnaturaFunctie> functii_;
     std::unordered_map<std::string, InfoStructura> structuri_;
     std::optional<TipValoare> tipReturn_;
+    const Structura* clasaCurenta_ = nullptr;
     std::vector<EroareSemantica> erori_;
 };
