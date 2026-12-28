@@ -130,6 +130,13 @@ struct ExpresieNegare : Expresie {
     std::unique_ptr<Expresie> expresie;
 };
 
+struct ExpresieMinus : Expresie {
+    explicit ExpresieMinus(std::unique_ptr<Expresie> expresie)
+        : expresie(std::move(expresie)) {}
+
+    std::unique_ptr<Expresie> expresie;
+};
+
 struct ExpresieConversie : Expresie {
     ExpresieConversie(
         TipData tinta,

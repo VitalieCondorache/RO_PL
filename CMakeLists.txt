@@ -342,6 +342,25 @@ target_compile_options(rompp_optimizer_test PRIVATE
 
 add_test(NAME optimizer COMMAND rompp_optimizer_test)
 
+add_executable(rompp_unary_minus_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    src/optimizer.cpp
+    tests/unary_minus_test.cpp
+)
+
+target_compile_features(rompp_unary_minus_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_unary_minus_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME unary_minus COMMAND rompp_unary_minus_test)
+
 add_test(
     NAME integration
     COMMAND sh

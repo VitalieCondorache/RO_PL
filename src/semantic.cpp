@@ -780,6 +780,28 @@ TipValoare VerificatorSemantic::verificaExpresie(
         return TipValoare{TipData::Logic, false, false, "", {}, 1};
     }
 
+    if (const auto* minus =
+            dynamic_cast<const ExpresieMinus*>(&expresie)) {
+        const TipValoare tip =
+            verificaExpresie(*minus->expresie, pozitie);
+        if (esteTipSablon(tip)) {
+            if (!tip.esteTablou && !tip.estePointer) {
+                inregistreazaCerinta(tip, CERINTA_NUMAR);
+                return tip;
+            }
+        }
+        if (tip.tip == TipData::Necunoscut) {
+            return tip;
+        }
+        if (!esteNumar(tip)) {
+            adaugaEroare(
+                "operatorul '-' necesita o valoare numerica",
+                pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, "", {}, 1};
+        }
+        return tip;
+    }
+
     if (const auto* conversie =
             dynamic_cast<const ExpresieConversie*>(&expresie)) {
         const TipValoare sursa =

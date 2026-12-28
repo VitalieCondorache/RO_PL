@@ -551,6 +551,9 @@ afiseaza("Ana");
 9. Indentarea (spatiile de la inceputul liniei) te ajuta pe tine sa
    citesti mai usor codul. Calculatorul nu este deranjat de spatii.
 10. Comentariile nu se executa. Se scriu cu `#` sau cu `//`.
+11. Pentru un numar negativ sau pentru a schimba semnul, scrie `-` in
+    fata numarului, variabilei sau parantezei (de exemplu `-5`, `-x`,
+    `-(x + 1)`).
 
 Exemplu cu comentariu:
 
@@ -1029,6 +1032,41 @@ Rezultat:
 Ce ai invatat: `matrice[0][1]` este randul `0`, coloana `1`, adica
 valoarea `2`. `matrice.lungime()` spune cate randuri are matricea.
 
+### Program 16 - numere negative
+
+Poti scrie numere negative cu semnul `-` in fata. Poti folosi `-` si
+inaintea unei variabile sau a unei paranteze.
+
+```text
+incepe
+    functie intreg opus(intreg n) {
+        returneaza -n;
+    }
+
+    intreg x = -5;
+    intreg y = 3;
+    afiseaza(opus(x));
+    afiseaza(x + y);
+    afiseaza(-x);
+    afiseaza(-(x + y));
+    real r = -2.5;
+    afiseaza(r);
+sfarsit
+```
+
+Rezultat:
+
+```text
+5
+-2
+5
+2
+-2.5
+```
+
+Ce ai invatat: `-` schimba semnul unui numar. `opus(-5)` da `5`, iar
+`-(x + y)` schimba semnul rezultatului din paranteza.
+
 ## Exemple gata facute
 
 In folderul `examples/` ai mai multe programe complete. Le poti compila
@@ -1118,7 +1156,8 @@ Cateva cuvinte importante, pe scurt:
 
 `rompp` poate:
 
-- pune numere in variabile;
+- pune numere in variabile, inclusiv numere negative (de exemplu `-5`);
+- schimba semnul unui numar cu minus unar (de exemplu `-x` sau `-(a + b)`);
 - pune cuvinte in variabile;
 - pune adevarat sau fals in variabile;
 - face calcule cu `+`, `-`, `*`, `/` si `%`;

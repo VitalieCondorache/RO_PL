@@ -250,7 +250,8 @@ sh tests/coverage_test.sh
   applies algebraic identities for integer `0`/`1` literals (`x + 0`,
   `0 + x`, `x - 0`, `x * 1`, `1 * x`, `x / 1` -> `x`), empty-text
   concatenation identities (`x + ""`, `"" + x` -> `x`) and double
-  negation (`nu nu x` -> `x`). Local constant propagation runs per
+  negation (`nu nu x` -> `x`) and unary minus folding (`-5`, `-2.5`,
+  `-(-x)` -> `x`). Local constant propagation runs per
   instruction list: exact scalar-type literals (`intreg`, `real`,
   `text`, `logic`; declared type must match the literal type) are
   substituted into later pure expressions and updated through simple
@@ -393,7 +394,9 @@ never erase or invalidate these annotations when folding expressions.
   (constant folding for integer/real/text/logic expressions and
   comparisons, integer `0`/`1` and empty-text algebraic identities,
   double negation, local constant propagation, constant `daca`/`cat timp`
-  handling, dead-code removal after terminators),
+  handling, dead-code removal after terminators), unary minus and
+  negative numbers (`-5`, `-x`, `-(...)` parsed as `ExpresieMinus`,
+  numeric-only semantic check, template capability `CERINTA_NUMAR`),
   `pentru (init; conditie; pas)`, `altfel daca`, integer-only `%`,
   loop-only `opreste`/`continua`, `citeste` for `intreg`/`real`/`text`,
   conversions `text(x)`, `intreg(x)`, `real(x)`, friendly diagnostics

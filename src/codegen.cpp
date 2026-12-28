@@ -748,6 +748,14 @@ void GeneratorCod::genereazaExpresie(
         return;
     }
 
+    if (const auto* minus =
+            dynamic_cast<const ExpresieMinus*>(&expresie)) {
+        cod += "-(";
+        genereazaExpresie(*minus->expresie, cod);
+        cod += ')';
+        return;
+    }
+
     if (const auto* apelMetoda =
             dynamic_cast<const ExpresieApelMetoda*>(&expresie)) {
         if (apelMetoda->tablou) {

@@ -41,6 +41,7 @@ compileaza input_conversions_test $surse "$project/tests/input_conversions_test.
 compileaza multidimensional_arrays_test $surse "$project/tests/multidimensional_arrays_test.cpp"
 compileaza advanced_templates_test $surse "$project/tests/advanced_templates_test.cpp"
 compileaza optimizer_test $surse "$project/tests/optimizer_test.cpp"
+compileaza unary_minus_test $surse "$project/tests/unary_minus_test.cpp"
 compileaza rompp "$project/src/main.cpp" $surse
 
 "$director/lexer_test"
@@ -61,6 +62,7 @@ compileaza rompp "$project/src/main.cpp" $surse
 "$director/multidimensional_arrays_test"
 "$director/advanced_templates_test"
 "$director/optimizer_test"
+"$director/unary_minus_test"
 
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"

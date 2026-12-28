@@ -237,6 +237,7 @@ RO-PL/
   eliminare cod mort)
 - [x] optimizari AST avansate (identitati algebrice, dubla negatie,
   propagare constante locale)
+- [x] numere negative si minus unar (`-5`, `-x`, `-(a + b)`)
 - [x] comanda simpla `rompp myprogram.ro` care creeaza automat
   `myprogram.exe`
 - [x] suport pentru fisiere `.exe` Windows cu `--windows` si MinGW-w64

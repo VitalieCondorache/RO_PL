@@ -50,6 +50,7 @@ compileaza_test_obiect input_conversions_test input_conversions_test
 compileaza_test_obiect multidimensional_arrays_test multidimensional_arrays_test
 compileaza_test_obiect advanced_templates_test advanced_templates_test
 compileaza_test_obiect optimizer_test optimizer_test
+compileaza_test_obiect unary_minus_test unary_minus_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -135,6 +136,11 @@ g++ --coverage \
     "$director/optimizer.o" "$director/optimizer_test.o" \
     -o "$director/optimizer_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/optimizer.o" "$director/unary_minus_test.o" \
+    -o "$director/unary_minus_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" "$director/optimizer.o" \
@@ -158,6 +164,7 @@ g++ --coverage \
 "$director/multidimensional_arrays_test"
 "$director/advanced_templates_test"
 "$director/optimizer_test"
+"$director/unary_minus_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 

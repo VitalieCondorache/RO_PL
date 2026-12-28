@@ -830,6 +830,12 @@ std::unique_ptr<Expresie> Parser::parseazaFactor() {
         return parseazaPostfix(std::move(expresie));
     }
 
+    if (este(TipToken::Minus)) {
+        avanseaza();
+        return parseazaPostfix(
+            std::make_unique<ExpresieMinus>(parseazaFactor()));
+    }
+
     if (este(TipToken::ParantezaPatrataStanga)) {
         return parseazaLista(TipToken::ParantezaPatrataDreapta);
     }

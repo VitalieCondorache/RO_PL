@@ -208,6 +208,10 @@ bool esteExpresiePuraPropagare(const Expresie& expresie) {
             dynamic_cast<const ExpresieNegare*>(&expresie)) {
         return esteExpresiePuraPropagare(*negare->expresie);
     }
+    if (const auto* minus =
+            dynamic_cast<const ExpresieMinus*>(&expresie)) {
+        return esteExpresiePuraPropagare(*minus->expresie);
+    }
     if (const auto* conversie =
             dynamic_cast<const ExpresieConversie*>(&expresie)) {
         return esteExpresiePuraPropagare(*conversie->valoare);
@@ -700,6 +704,36 @@ void OptimizatorAST::optimizeazaExpresie(
         if (auto* interioara =
                 dynamic_cast<ExpresieNegare*>(
                     negare->expresie.get())) {
+            auto interior = std::move(interioara->expresie);
+            expresie = std::move(interior);
+            return;
+        }
+        return;
+    }
+    if (auto* minus =
+            dynamic_cast<ExpresieMinus*>(expresie.get())) {
+        optimizeazaExpresie(minus->expresie, constante);
+        if (const auto* numar =
+                dynamic_cast<const ExpresieNumar*>(
+                    minus->expresie.get())) {
+            if (numar->valoare == std::numeric_limits<int>::min()) {
+                return;
+            }
+            const int rezultat = -numar->valoare;
+            expresie = std::make_unique<ExpresieNumar>(rezultat);
+            return;
+        }
+        if (const auto* numarReal =
+                dynamic_cast<const ExpresieNumarReal*>(
+                    minus->expresie.get())) {
+            const double rezultat = -numarReal->valoare;
+            expresie = std::make_unique<ExpresieNumarReal>(
+                rezultat, formateazaReal(rezultat));
+            return;
+        }
+        if (auto* interioara =
+                dynamic_cast<ExpresieMinus*>(
+                    minus->expresie.get())) {
             auto interior = std::move(interioara->expresie);
             expresie = std::move(interior);
             return;
