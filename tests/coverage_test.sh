@@ -41,6 +41,7 @@ compileaza_test_obiect class_methods_test class_methods_test
 compileaza_test_obiect inheritance_test inheritance_test
 compileaza_test_obiect dynamic_arrays_test dynamic_arrays_test
 compileaza_test_obiect templates_test templates_test
+compileaza_test_obiect struct_order_test struct_order_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -88,6 +89,10 @@ g++ --coverage \
     "$director/templates_test.o" \
     -o "$director/templates_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/codegen.o" "$director/struct_order_test.o" \
+    -o "$director/struct_order_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -103,6 +108,7 @@ g++ --coverage \
 "$director/inheritance_test"
 "$director/dynamic_arrays_test"
 "$director/templates_test"
+"$director/struct_order_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -146,6 +152,34 @@ rezultat_sabloane="$(printf '42\nAna\n1\n2\n3\n7\n7\nSalut\nunu\n1')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/sabloane.ro" \
     "$rezultat_sabloane"
+
+cat >"$director/ordine.ro" <<'EOF'
+incepe
+    clasa Copil mosteneste Parinte {
+        intreg y;
+        functie intreg total() {
+            returneaza x + y;
+        }
+    }
+    clasa Parinte {
+        intreg x;
+    }
+    clasa Gazda {
+        Interior i;
+    }
+    clasa Interior {
+        intreg v;
+    }
+    Copil c = {1, 2};
+    Interior in = {7};
+    Gazda g = {in};
+    afiseaza(c.total());
+    afiseaza(g.i.v);
+sfarsit
+EOF
+rezultat_ordine="$(printf '3\n7')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$director/ordine.ro" "$rezultat_ordine"
 
 cat >"$director/missing_import.ro" <<'EOF'
 incepe

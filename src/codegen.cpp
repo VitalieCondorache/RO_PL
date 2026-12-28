@@ -6,7 +6,7 @@ std::string GeneratorCod::genereaza(const Program& program) const {
         "#include <string>\n"
         "#include <vector>\n\n";
 
-    for (const auto& structura : program.structuri) {
+    for (const Structura* structura : ordoneazaStructuri(program)) {
         cod += antetSablon(structura->sabloane);
         cod += "struct " + structura->nume;
         if (!structura->baza.empty()) {
@@ -320,6 +320,81 @@ void GeneratorCod::genereazaMetodaTablou(
     cod += "), ";
     genereazaExpresie(*apel.argumente[1], cod);
     cod += "); }()";
+}
+
+std::vector<const Structura*> GeneratorCod::ordoneazaStructuri(
+    const Program& program) const {
+    std::vector<const Structura*> rezultat;
+    std::vector<bool> emis(program.structuri.size(), false);
+    while (rezultat.size() < program.structuri.size()) {
+        bool progres = false;
+        for (std::size_t index = 0;
+             index < program.structuri.size();
+             ++index) {
+            if (emis[index]) {
+                continue;
+            }
+            const Structura& structura = *program.structuri[index];
+            bool gata = true;
+            for (std::size_t altul = 0;
+                 altul < program.structuri.size();
+                 ++altul) {
+                if (altul == index || emis[altul]) {
+                    continue;
+                }
+                if (depindeDe(
+                        structura,
+                        program.structuri[altul]->nume)) {
+                    gata = false;
+                    break;
+                }
+            }
+            if (gata) {
+                rezultat.push_back(&structura);
+                emis[index] = true;
+                progres = true;
+            }
+        }
+        if (!progres) {
+            for (std::size_t index = 0;
+                 index < program.structuri.size();
+                 ++index) {
+                if (!emis[index]) {
+                    rezultat.push_back(program.structuri[index].get());
+                    emis[index] = true;
+                }
+            }
+        }
+    }
+    return rezultat;
+}
+
+bool GeneratorCod::depindeDe(
+    const Structura& structura,
+    const std::string& nume) const {
+    if (structura.baza == nume) {
+        return true;
+    }
+    for (const auto& camp : structura.campuri) {
+        if (tipFolosesteStructura(camp.tip, nume)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool GeneratorCod::tipFolosesteStructura(
+    const TipValoare& tip,
+    const std::string& nume) const {
+    if (tip.tipStructura == nume) {
+        return true;
+    }
+    for (const auto& argument : tip.argumenteSablon) {
+        if (tipFolosesteStructura(argument, nume)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void GeneratorCod::genereazaConditie(

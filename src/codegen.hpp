@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 class GeneratorCod {
 public:
@@ -35,6 +36,14 @@ private:
     std::string antetSablon(
         const std::vector<std::string>& nume) const;
     std::string numeClasa(const Structura& structura) const;
+    std::vector<const Structura*> ordoneazaStructuri(
+        const Program& program) const;
+    bool depindeDe(
+        const Structura& structura,
+        const std::string& nume) const;
+    bool tipFolosesteStructura(
+        const TipValoare& tip,
+        const std::string& nume) const;
     void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;
