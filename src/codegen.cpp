@@ -7,7 +7,11 @@ std::string GeneratorCod::genereaza(const Program& program) const {
         "#include <vector>\n\n";
 
     for (const auto& structura : program.structuri) {
-        cod += "struct " + structura->nume + " {\n";
+        cod += "struct " + structura->nume;
+        if (!structura->baza.empty()) {
+            cod += " : public " + structura->baza;
+        }
+        cod += " {\n";
         for (const auto& camp : structura->campuri) {
             cod += "    " + numeTipDeclarare(camp.tip) +
                    ' ' + camp.nume + ";\n";
@@ -316,7 +320,16 @@ void GeneratorCod::genereazaExpresie(
 
     if (const auto* membru =
             dynamic_cast<const ExpresieMembru*>(&expresie)) {
+        const bool paranteze =
+            dynamic_cast<const ExpresieDereferentiere*>(
+                membru->baza.get()) != nullptr;
+        if (paranteze) {
+            cod += '(';
+        }
         genereazaExpresie(*membru->baza, cod);
+        if (paranteze) {
+            cod += ')';
+        }
         cod += '.';
         cod += membru->membru;
         return;
@@ -380,7 +393,16 @@ void GeneratorCod::genereazaExpresie(
 
     if (const auto* apelMetoda =
             dynamic_cast<const ExpresieApelMetoda*>(&expresie)) {
+        const bool paranteze =
+            dynamic_cast<const ExpresieDereferentiere*>(
+                apelMetoda->baza.get()) != nullptr;
+        if (paranteze) {
+            cod += '(';
+        }
         genereazaExpresie(*apelMetoda->baza, cod);
+        if (paranteze) {
+            cod += ')';
+        }
         cod += '.';
         cod += apelMetoda->nume;
         cod += '(';

@@ -391,6 +391,7 @@ fals
 si
 sau
 nu
+mosteneste
 importa
 ```
 
@@ -409,6 +410,7 @@ rompp poate:
 - crea tablouri;
 - crea structuri;
 - crea clase simple cu metode;
+- crea clase care mostenesc alte clase;
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -418,7 +420,6 @@ rompp poate:
 
 rompp nu poate inca:
 
-- face mostenire;
 - face tablouri dinamice avansate;
 - face sabloane.
 

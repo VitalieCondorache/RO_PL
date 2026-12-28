@@ -1,5 +1,6 @@
 #include "semantic.hpp"
 
+#include <algorithm>
 #include <utility>
 
 std::vector<EroareSemantica> VerificatorSemantic::verifica(
@@ -14,6 +15,7 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
 
     for (const auto& structura : program.structuri) {
         InfoStructura info;
+        info.baza = structura->baza;
         for (const auto& camp : structura->campuri) {
             if (!info.campuri.insert(
                     {camp.nume, camp.tip}).second) {
@@ -61,6 +63,8 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
         }
     }
 
+    verificaMosteniri(program);
+
     for (const auto& structura : program.structuri) {
         for (const auto& camp : structura->campuri) {
             if (!camp.tip.tipStructura.empty() &&
@@ -105,6 +109,86 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
     }
 
     return erori_; }
+
+void VerificatorSemantic::verificaMosteniri(const Program& program) {
+    for (const auto& structura : program.structuri) {
+        if (structura->baza.empty()) {
+            continue;
+        }
+        if (structuri_.find(structura->baza) == structuri_.end()) {
+            adaugaEroare(
+                "clasa de baza '" + structura->baza +
+                    "' nu este declarata",
+                structura->pozitieBaza);
+            structuri_.at(structura->nume).baza.clear();
+        }
+    }
+
+    for (const auto& structura : program.structuri) {
+        auto& info = structuri_.at(structura->nume);
+        if (info.baza.empty()) {
+            continue;
+        }
+        std::string curent = info.baza;
+        std::vector<std::string> vizitate;
+        bool ciclu = false;
+        while (!curent.empty()) {
+            if (curent == structura->nume) {
+                ciclu = true;
+                break;
+            }
+            if (std::find(vizitate.begin(), vizitate.end(), curent) !=
+                vizitate.end()) {
+                break;
+            }
+            vizitate.push_back(curent);
+            curent = structuri_.at(curent).baza;
+        }
+        if (ciclu) {
+            adaugaEroare(
+                "mostenirea clasei '" + structura->nume +
+                    "' creeaza un ciclu",
+                structura->pozitieBaza);
+            info.baza.clear();
+        }
+    }
+
+    for (const auto& structura : program.structuri) {
+        const auto& info = structuri_.at(structura->nume);
+        if (info.baza.empty()) {
+            continue;
+        }
+        std::string curent = info.baza;
+        while (!curent.empty()) {
+            const auto& bazaInfo = structuri_.at(curent);
+            for (const auto& camp : structura->campuri) {
+                if (bazaInfo.campuri.find(camp.nume) !=
+                        bazaInfo.campuri.end() ||
+                    bazaInfo.metode.find(camp.nume) !=
+                        bazaInfo.metode.end()) {
+                    adaugaEroare(
+                        "campul '" + camp.nume +
+                            "' este deja declarat in clasa de baza '" +
+                            curent + "'",
+                        camp.pozitie);
+                }
+            }
+            for (const auto& metoda : structura->metode) {
+                if (bazaInfo.campuri.find(metoda->nume) !=
+                        bazaInfo.campuri.end() ||
+                    bazaInfo.metode.find(metoda->nume) !=
+                        bazaInfo.metode.end()) {
+                    adaugaEroare(
+                        "metoda '" + metoda->nume +
+                            "' este deja declarata in clasa de baza '" +
+                            curent + "'",
+                        metoda->pozitie);
+                }
+            }
+            curent = bazaInfo.baza;
+        }
+    }
+}
 
 void VerificatorSemantic::verificaInstructiune(
     const Instructiune& instructiune) {
@@ -540,10 +624,9 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 pozitie);
             return TipValoare{TipData::Necunoscut, false, false, ""};
         }
-        const auto camp = structura->second.campuri.find(membru->membru);
-        if (camp == structura->second.campuri.end()) {
-            if (structura->second.metode.find(membru->membru) !=
-                structura->second.metode.end()) {
+        const auto camp = cautaCamp(baza.tipStructura, membru->membru);
+        if (!camp.has_value()) {
+            if (cautaMetoda(baza.tipStructura, membru->membru) != nullptr) {
                 adaugaEroare(
                     "membrul '" + membru->membru +
                         "' este o metoda si trebuie apelata",
@@ -556,7 +639,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
             }
             return TipValoare{TipData::Necunoscut, false, false, ""};
         }
-        return camp->second;
+        return *camp;
     }
 
     if (const auto* apelMetoda =
@@ -590,8 +673,7 @@ TipValoare VerificatorSemantic::verificaExpresie(
         const SemnaturaFunctie* metoda =
             cautaMetoda(baza.tipStructura, apelMetoda->nume);
         if (metoda == nullptr) {
-            if (structura->second.campuri.find(apelMetoda->nume) !=
-                structura->second.campuri.end()) {
+            if (cautaCamp(baza.tipStructura, apelMetoda->nume).has_value()) {
                 adaugaEroare(
                     "membrul '" + apelMetoda->nume +
                         "' este un camp, nu o metoda",
@@ -689,8 +771,7 @@ void VerificatorSemantic::verificaInitializareStructura(
     const TipValoare& tip,
     const ExpresieLista& lista,
     const Pozitie& pozitie) {
-    const auto structura = structuri_.find(tip.tipStructura);
-    if (structura == structuri_.end()) {
+    if (structuri_.find(tip.tipStructura) == structuri_.end()) {
         adaugaEroare(
             "structura '" + tip.tipStructura +
                 "' nu este declarata",
@@ -698,13 +779,12 @@ void VerificatorSemantic::verificaInitializareStructura(
         return;
     }
 
-    if (lista.elemente.size() !=
-        structura->second.ordineaCampurilor.size()) {
+    const auto campuri = campuriEffective(tip.tipStructura);
+    if (lista.elemente.size() != campuri.size()) {
         adaugaEroare(
             "initializarea structurii '" + tip.tipStructura +
                 "' necesita " +
-                std::to_string(
-                    structura->second.ordineaCampurilor.size()) +
+                std::to_string(campuri.size()) +
                 " valori",
             pozitie);
         return;
@@ -713,10 +793,8 @@ void VerificatorSemantic::verificaInitializareStructura(
     for (std::size_t index = 0;
          index < lista.elemente.size();
          ++index) {
-        const std::string& numeCamp =
-            structura->second.ordineaCampurilor[index];
-        const TipValoare& tipCamp =
-            structura->second.campuri.at(numeCamp);
+        const std::string& numeCamp = campuri[index].first;
+        const TipValoare& tipCamp = campuri[index].second;
         const TipValoare tipValoare =
             verificaExpresie(*lista.elemente[index], pozitie);
         if (!suntCompatibile(tipCamp, tipValoare)) {
@@ -777,8 +855,8 @@ void VerificatorSemantic::verificaMetoda(
     const Structura& structura,
     const Functie& metoda) {
     intraInBloc();
-    for (const auto& camp : structura.campuri) {
-        declara(camp.nume, camp.tip);
+    for (const auto& camp : campuriEffective(structura.nume)) {
+        declara(camp.first, camp.second);
     }
     intraInBloc();
     for (const auto& parametru : metoda.parametri) {
@@ -880,12 +958,67 @@ void VerificatorSemantic::verificaArgumente(
 const SemnaturaFunctie* VerificatorSemantic::cautaMetoda(
     const std::string& clasa,
     const std::string& nume) const {
-    const auto& metode = structuri_.at(clasa).metode;
-    const auto metoda = metode.find(nume);
-    if (metoda == metode.end()) {
-        return nullptr;
+    std::string curent = clasa;
+    while (!curent.empty()) {
+        const auto& info = structuri_.at(curent);
+        const auto metoda = info.metode.find(nume);
+        if (metoda != info.metode.end()) {
+            return &metoda->second;
+        }
+        curent = info.baza;
     }
-    return &metoda->second;
+    return nullptr;
+}
+
+std::optional<TipValoare> VerificatorSemantic::cautaCamp(
+    const std::string& clasa,
+    const std::string& nume) const {
+    std::string curent = clasa;
+    while (!curent.empty()) {
+        const auto& info = structuri_.at(curent);
+        const auto camp = info.campuri.find(nume);
+        if (camp != info.campuri.end()) {
+            return camp->second;
+        }
+        curent = info.baza;
+    }
+    return std::nullopt;
+}
+
+std::vector<std::pair<std::string, TipValoare>>
+VerificatorSemantic::campuriEffective(const std::string& clasa) const {
+    std::vector<std::string> lant;
+    std::string curent = clasa;
+    while (!curent.empty()) {
+        lant.push_back(curent);
+        curent = structuri_.at(curent).baza;
+    }
+
+    std::vector<std::pair<std::string, TipValoare>> rezultat;
+    for (auto it = lant.rbegin(); it != lant.rend(); ++it) {
+        const auto& info = structuri_.at(*it);
+        for (const auto& nume : info.ordineaCampurilor) {
+            rezultat.emplace_back(nume, info.campuri.at(nume));
+        }
+    }
+    return rezultat;
+}
+
+bool VerificatorSemantic::esteDerivatDin(
+    const std::string& derivat,
+    const std::string& baza) const {
+    std::string curent = derivat;
+    while (!curent.empty()) {
+        if (curent == baza) {
+            return true;
+        }
+        const auto info = structuri_.find(curent);
+        if (info == structuri_.end()) {
+            return false;
+        }
+        curent = info->second.baza;
+    }
+    return false;
 }
 
 std::string VerificatorSemantic::numarArgumente(
@@ -920,6 +1053,14 @@ bool VerificatorSemantic::suntCompatibile(
         return true;
     }
     if (asteptat == primit) {
+        return true;
+    }
+    if (!asteptat.tipStructura.empty() &&
+        !primit.tipStructura.empty() &&
+        !asteptat.esteTablou &&
+        !primit.esteTablou &&
+        asteptat.estePointer == primit.estePointer &&
+        esteDerivatDin(primit.tipStructura, asteptat.tipStructura)) {
         return true;
     }
     return asteptat.tip == TipData::Real &&

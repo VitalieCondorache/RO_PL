@@ -60,8 +60,15 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
             return parseazaApelFunctieInstructiune(nume, pozitie);
         }
         if (pozitie_ + 1 < tokenuri_.size() &&
-            tokenuri_[pozitie_ + 1].tip ==
-                TipToken::Identificator) {
+            (tokenuri_[pozitie_ + 1].tip ==
+                 TipToken::Identificator ||
+             tokenuri_[pozitie_ + 1].tip ==
+                 TipToken::Inmultire ||
+             (tokenuri_[pozitie_ + 1].tip ==
+                  TipToken::ParantezaPatrataStanga &&
+              pozitie_ + 2 < tokenuri_.size() &&
+              tokenuri_[pozitie_ + 2].tip ==
+                  TipToken::ParantezaPatrataDreapta))) {
             return parseazaDeclarare();
         }
         return parseazaAtribuire();
@@ -141,6 +148,20 @@ std::unique_ptr<Structura> Parser::parseazaStructura() {
     }
     const std::string nume = avanseaza().text;
 
+    std::string baza;
+    Pozitie pozitieBaza = pozitie;
+    if (este(TipToken::Mosteneste)) {
+        avanseaza();
+        if (!este(TipToken::Identificator)) {
+            adaugaEroare("se astepta numele clasei de baza");
+            sincronizeaza();
+            return nullptr;
+        }
+        const Token& tokenBaza = curent();
+        baza = avanseaza().text;
+        pozitieBaza = Pozitie{tokenBaza.linie, tokenBaza.coloana};
+    }
+
     if (!asteapta(TipToken::AccoladaStanga,
                   "se astepta '{' dupa numele structurii")) {
         sincronizeaza();
@@ -184,7 +205,8 @@ std::unique_ptr<Structura> Parser::parseazaStructura() {
     }
 
     return std::make_unique<Structura>(
-        nume, std::move(campuri), std::move(metode), pozitie);
+        nume, baza, pozitieBaza,
+        std::move(campuri), std::move(metode), pozitie);
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaAtribuire() {
@@ -785,6 +807,7 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Functie ||
             curent().tip == TipToken::Structura ||
             curent().tip == TipToken::Clasa ||
+            curent().tip == TipToken::Mosteneste ||
             curent().tip == TipToken::Nimic ||
             curent().tip == TipToken::Returneaza ||
             curent().tip == TipToken::AltFel ||

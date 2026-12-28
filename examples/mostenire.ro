@@ -1,0 +1,27 @@
+incepe
+    clasa Persoana {
+        text nume;
+        intreg varsta;
+
+        functie nimic salut() {
+            afiseaza("Salut " + nume);
+        }
+
+        functie intreg aniPanaLa(intreg an) {
+            returneaza an - varsta;
+        }
+    }
+
+    clasa Student mosteneste Persoana {
+        text scoala;
+
+        functie text descrie() {
+            returneaza nume + " - " + scoala;
+        }
+    }
+
+    Student s = {"Ana", 20, "Liceu"};
+    s.salut();
+    afiseaza(s.aniPanaLa(2026));
+    afiseaza(s.descrie());
+sfarsit

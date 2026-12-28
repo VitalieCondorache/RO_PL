@@ -38,6 +38,7 @@ compileaza_test_obiect codegen_test codegen_test
 compileaza_test_obiect types_test types_test
 compileaza_test_obiect advanced_test advanced_test
 compileaza_test_obiect class_methods_test class_methods_test
+compileaza_test_obiect inheritance_test inheritance_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -70,6 +71,11 @@ g++ --coverage \
     "$director/class_methods_test.o" \
     -o "$director/class_methods_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/inheritance_test.o" \
+    -o "$director/inheritance_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -82,6 +88,7 @@ g++ --coverage \
 "$director/types_test"
 "$director/advanced_test"
 "$director/class_methods_test"
+"$director/inheritance_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -110,6 +117,11 @@ sh "$project/tests/integration_test.sh" \
 rezultat_clase="$(printf 'Salut Ana\n2006')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/clase.ro" "$rezultat_clase"
+
+rezultat_mostenire="$(printf 'Salut Ana\n2006\nAna - Liceu')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/mostenire.ro" \
+    "$rezultat_mostenire"
 
 cat >"$director/missing_import.ro" <<'EOF'
 incepe

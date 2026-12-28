@@ -341,15 +341,21 @@ struct CampStructura {
 struct Structura : Instructiune {
     Structura(
         std::string nume,
+        std::string baza,
+        Pozitie pozitieBaza,
         std::vector<CampStructura> campuri,
         std::vector<std::unique_ptr<Functie>> metode,
         Pozitie pozitie)
         : nume(std::move(nume)),
+          baza(std::move(baza)),
+          pozitieBaza(pozitieBaza),
           campuri(std::move(campuri)),
           metode(std::move(metode)),
           pozitie(pozitie) {}
 
     std::string nume;
+    std::string baza;
+    Pozitie pozitieBaza;
     std::vector<CampStructura> campuri;
     std::vector<std::unique_ptr<Functie>> metode;
     Pozitie pozitie;

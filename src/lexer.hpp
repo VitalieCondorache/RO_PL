@@ -52,6 +52,7 @@ enum class TipToken {
     Ampersand,
     Structura,
     Clasa,
+    Mosteneste,
     Importa,
     SfarsitFisier,
     Necunoscut

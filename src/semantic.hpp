@@ -20,6 +20,7 @@ struct SemnaturaFunctie {
 };
 
 struct InfoStructura {
+    std::string baza;
     std::unordered_map<std::string, TipValoare> campuri;
     std::vector<std::string> ordineaCampurilor;
     std::unordered_map<std::string, SemnaturaFunctie> metode;
@@ -38,6 +39,7 @@ private:
     void verificaMetoda(
         const Structura& structura,
         const Functie& metoda);
+    void verificaMosteniri(const Program& program);
     void verificaArgumente(
         const std::string& eticheta,
         const SemnaturaFunctie& semnatura,
@@ -46,6 +48,14 @@ private:
     const SemnaturaFunctie* cautaMetoda(
         const std::string& clasa,
         const std::string& nume) const;
+    std::optional<TipValoare> cautaCamp(
+        const std::string& clasa,
+        const std::string& nume) const;
+    std::vector<std::pair<std::string, TipValoare>> campuriEffective(
+        const std::string& clasa) const;
+    bool esteDerivatDin(
+        const std::string& derivat,
+        const std::string& baza) const;
     std::string numarArgumente(std::size_t numar) const;
     bool returneazaPeToateCaile(
         const std::vector<std::unique_ptr<Instructiune>>& instructiuni) const;
