@@ -30,6 +30,7 @@ void verificaCodGenerat() {
 
     const std::string asteptat =
         "#include <iostream>\n"
+        "#include <sstream>\n"
         "#include <string>\n"
         "#include <vector>\n\n"
         "int main() {\n"
@@ -64,6 +65,7 @@ void verificaCodDaca() {
 
     const std::string asteptat =
         "#include <iostream>\n"
+        "#include <sstream>\n"
         "#include <string>\n"
         "#include <vector>\n\n"
         "int main() {\n"
@@ -100,6 +102,7 @@ void verificaCodCatTimp() {
 
     const std::string asteptat =
         "#include <iostream>\n"
+        "#include <sstream>\n"
         "#include <string>\n"
         "#include <vector>\n\n"
         "int main() {\n"
@@ -131,6 +134,7 @@ void verificaCodFunctie() {
 
     const std::string asteptat =
         "#include <iostream>\n"
+        "#include <sstream>\n"
         "#include <string>\n"
         "#include <vector>\n\n"
         "int aduna(int x, int y);\n\n"

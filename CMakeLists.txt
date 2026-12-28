@@ -262,6 +262,24 @@ target_compile_options(rompp_control_flow_test PRIVATE
 
 add_test(NAME control_flow COMMAND rompp_control_flow_test)
 
+add_executable(rompp_input_conversions_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/input_conversions_test.cpp
+)
+
+target_compile_features(rompp_input_conversions_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_input_conversions_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME input_conversions COMMAND rompp_input_conversions_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -376,4 +394,14 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/pentru.ro
         "16\nok\nslab"
+)
+
+add_test(
+    NAME integration_citeste
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/input_integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/citeste.ro
+        "Ana Maria\n20\n9.5\n"
+        "Salut Ana Maria\n21\n9.5"
 )

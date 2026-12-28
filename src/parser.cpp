@@ -88,6 +88,9 @@ std::unique_ptr<Instructiune> Parser::parseazaInstructiune(
     if (este(TipToken::Afiseaza)) {
         return parseazaAfisare();
     }
+    if (este(TipToken::Citeste)) {
+        return parseazaCiteste();
+    }
     if (este(TipToken::Daca)) {
         return parseazaDaca(permiteReturneaza);
     }
@@ -346,6 +349,26 @@ std::unique_ptr<Instructiune> Parser::parseazaAfisare() {
     }
 
     return std::make_unique<Afisare>(std::move(expresie), pozitie);
+}
+
+std::unique_ptr<Instructiune> Parser::parseazaCiteste() {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    avanseaza();
+
+    if (!este(TipToken::Identificator)) {
+        adaugaEroare("se astepta numele variabilei");
+        sincronizeaza();
+        return nullptr;
+    }
+    const std::string nume = avanseaza().text;
+
+    if (!asteapta(TipToken::PunctSiVirgula,
+                  "lipseste ';' la sfarsitul instructiunii")) {
+        sincronizeaza();
+    }
+
+    return std::make_unique<Citeste>(nume, pozitie);
 }
 
 std::unique_ptr<Instructiune> Parser::parseazaDaca(
@@ -680,6 +703,14 @@ std::unique_ptr<Expresie> Parser::parseazaTermen() {
 }
 
 std::unique_ptr<Expresie> Parser::parseazaFactor() {
+    if ((este(TipToken::Intreg) ||
+         este(TipToken::Text) ||
+         este(TipToken::Real)) &&
+        pozitie_ + 1 < tokenuri_.size() &&
+        tokenuri_[pozitie_ + 1].tip == TipToken::ParantezaStanga) {
+        return parseazaConversie();
+    }
+
     if (este(TipToken::Numar)) {
         const int valoare = std::stoi(avanseaza().text);
         return parseazaPostfix(
@@ -790,6 +821,20 @@ std::unique_ptr<Expresie> Parser::parseazaPostfix(
         }
     }
     return expresie; }
+
+std::unique_ptr<Expresie> Parser::parseazaConversie() {
+    const Pozitie pozitie{
+        curent().linie, curent().coloana};
+    const TipData tinta = parseazaTip();
+    avanseaza();
+    auto valoare = parseazaExpresie();
+    if (!asteapta(TipToken::ParantezaDreapta,
+                  "se astepta ')' dupa valoarea conversiei")) {
+        sincronizeaza();
+    }
+    return parseazaPostfix(std::make_unique<ExpresieConversie>(
+        tinta, std::move(valoare), pozitie));
+}
 
 std::unique_ptr<Expresie> Parser::parseazaLista(
     const TipToken sfarsit) {
@@ -979,6 +1024,7 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Real ||
             curent().tip == TipToken::Identificator ||
             curent().tip == TipToken::Afiseaza ||
+            curent().tip == TipToken::Citeste ||
             curent().tip == TipToken::Daca ||
             curent().tip == TipToken::Cat ||
             curent().tip == TipToken::Pentru ||

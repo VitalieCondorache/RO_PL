@@ -128,6 +128,21 @@ struct ExpresieNegare : Expresie {
     std::unique_ptr<Expresie> expresie;
 };
 
+struct ExpresieConversie : Expresie {
+    ExpresieConversie(
+        TipData tinta,
+        std::unique_ptr<Expresie> valoare,
+        Pozitie pozitie)
+        : tinta(tinta),
+          valoare(std::move(valoare)),
+          pozitie(pozitie) {}
+
+    TipData tinta;
+    std::unique_ptr<Expresie> valoare;
+    Pozitie pozitie;
+    mutable TipData sursaTip = TipData::Intreg;
+};
+
 struct ExpresieLista : Expresie {
     explicit ExpresieLista(
         std::vector<std::unique_ptr<Expresie>> elemente)
@@ -247,6 +262,16 @@ struct Afisare : Instructiune {
 
     std::unique_ptr<Expresie> expresie;
     Pozitie pozitie;
+};
+
+struct Citeste : Instructiune {
+    Citeste(std::string nume, Pozitie pozitie)
+        : nume(std::move(nume)),
+          pozitie(pozitie) {}
+
+    std::string nume;
+    Pozitie pozitie;
+    mutable bool esteText = false;
 };
 
 struct ApelFunctieInstr : Instructiune {

@@ -13,6 +13,7 @@ enum class TipToken {
     Logic,
     Real,
     Afiseaza,
+    Citeste,
     Daca,
     AltFel,
     Cat,

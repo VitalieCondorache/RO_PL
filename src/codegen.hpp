@@ -68,4 +68,7 @@ private:
     void genereazaMetodaTablou(
         const ExpresieApelMetoda& apel,
         std::string& cod) const;
+    void genereazaConversie(
+        const ExpresieConversie& conversie,
+        std::string& cod) const;
 };

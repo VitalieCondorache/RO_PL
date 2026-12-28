@@ -172,6 +172,7 @@ void verificaCodExact() {
 
     const std::string asteptat =
         "#include <iostream>\n"
+        "#include <sstream>\n"
         "#include <string>\n"
         "#include <vector>\n\n"
         "struct Persoana {\n"

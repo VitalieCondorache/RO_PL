@@ -30,6 +30,7 @@ private:
     void parseazaDeclaratieSablon(Program& program);
     std::unique_ptr<Instructiune> parseazaAtribuire();
     std::unique_ptr<Instructiune> parseazaAfisare();
+    std::unique_ptr<Instructiune> parseazaCiteste();
     std::unique_ptr<Instructiune> parseazaDaca(
         bool permiteReturneaza = false);
     std::unique_ptr<Instructiune> parseazaCatTimp(
@@ -57,6 +58,7 @@ private:
         TipToken sfarsit);
     std::unique_ptr<Expresie> parseazaPostfix(
         std::unique_ptr<Expresie> expresie);
+    std::unique_ptr<Expresie> parseazaConversie();
     bool esteTip() const;
     bool arataCaDeclarare() const;
 

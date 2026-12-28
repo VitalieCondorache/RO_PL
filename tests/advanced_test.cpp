@@ -67,7 +67,7 @@ void verificaAvansat() {
         "functie intreg suma(intreg[] valori) {\n"
         "    returneaza valori[0] + valori[1];\n"
         "}\n"
-        "functie intreg citeste(intreg* ptr) {\n"
+        "functie intreg citestePtr(intreg* ptr) {\n"
         "    returneaza *ptr;\n"
         "}\n"
         "functie text descrie(Persoana p) {\n"
@@ -77,7 +77,7 @@ void verificaAvansat() {
         "    returneaza {\"Ana\", 20};\n"
         "}\n"
         "afiseaza(suma(valori));\n"
-        "afiseaza(citeste(ptr));\n"
+        "afiseaza(citestePtr(ptr));\n"
         "afiseaza(descrie(p));\n"
         "Persoana p2 = crea();\n"
         "afiseaza(p2.nume);\n"
@@ -133,7 +133,7 @@ void verificaAvansat() {
     verifica(cod.find("int suma(std::vector<int> valori)") !=
                  std::string::npos,
              "parametrul tablou este generat");
-    verifica(cod.find("int citeste(int* ptr)") != std::string::npos,
+    verifica(cod.find("int citestePtr(int* ptr)") != std::string::npos,
              "parametrul pointer este generat");
     verifica(cod.find("std::string descrie(Persoana p)") !=
                  std::string::npos,

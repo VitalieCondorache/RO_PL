@@ -7,6 +7,7 @@ std::string GeneratorCod::genereaza(
     const std::vector<OrigineLinie>& origini) const {
     std::string cod =
         "#include <iostream>\n"
+        "#include <sstream>\n"
         "#include <string>\n"
         "#include <vector>\n\n";
 
@@ -219,6 +220,18 @@ void GeneratorCod::genereazaInstructiune(
         cod += indent + "continue;\n";
         return;
     }
+
+    if (const auto* citeste =
+            dynamic_cast<const Citeste*>(&instructiune)) {
+        emiteOrigine(cod, citeste->pozitie, origini);
+        if (citeste->esteText) {
+            cod += indent + "std::getline(std::cin >> std::ws, " +
+                   citeste->nume + ");\n";
+        } else {
+            cod += indent + "std::cin >> " + citeste->nume + ";\n";
+        }
+        return;
+    }
 }
 
 void GeneratorCod::genereazaInstructiuneInHeader(
@@ -373,6 +386,72 @@ std::string GeneratorCod::numeClasa(
     }
     rezultat += '>';
     return rezultat;
+}
+
+void GeneratorCod::genereazaConversie(
+    const ExpresieConversie& conversie,
+    std::string& cod) const {
+    if (conversie.tinta == conversie.sursaTip) {
+        if (conversie.tinta == TipData::Text) {
+            cod += "std::string(";
+            genereazaExpresie(*conversie.valoare, cod);
+            cod += ')';
+        } else {
+            genereazaExpresie(*conversie.valoare, cod);
+        }
+        return;
+    }
+    if (conversie.tinta == TipData::Text) {
+        if (conversie.sursaTip == TipData::Logic) {
+            cod += "((";
+            genereazaExpresie(*conversie.valoare, cod);
+            cod += ") ? std::string(\"adevarat\") : std::string(\"fals\"))";
+            return;
+        }
+        if (conversie.sursaTip == TipData::Real) {
+            cod += "[&]() { std::ostringstream o; o << (";
+            genereazaExpresie(*conversie.valoare, cod);
+            cod += "); return o.str(); }()";
+            return;
+        }
+        cod += "std::to_string(";
+        genereazaExpresie(*conversie.valoare, cod);
+        cod += ')';
+        return;
+    }
+    if (conversie.tinta == TipData::Intreg) {
+        if (conversie.sursaTip == TipData::Text) {
+            cod += "std::stoi(";
+            genereazaExpresie(*conversie.valoare, cod);
+            cod += ')';
+            return;
+        }
+        if (conversie.sursaTip == TipData::Logic) {
+            cod += "((";
+            genereazaExpresie(*conversie.valoare, cod);
+            cod += ") ? 1 : 0)";
+            return;
+        }
+        cod += "static_cast<int>(";
+        genereazaExpresie(*conversie.valoare, cod);
+        cod += ')';
+        return;
+    }
+    if (conversie.sursaTip == TipData::Text) {
+        cod += "std::stod(";
+        genereazaExpresie(*conversie.valoare, cod);
+        cod += ')';
+        return;
+    }
+    if (conversie.sursaTip == TipData::Logic) {
+        cod += "((";
+        genereazaExpresie(*conversie.valoare, cod);
+        cod += ") ? 1.0 : 0.0)";
+        return;
+    }
+    cod += "static_cast<double>(";
+    genereazaExpresie(*conversie.valoare, cod);
+    cod += ')';
 }
 
 void GeneratorCod::genereazaMetodaTablou(
@@ -559,6 +638,12 @@ void GeneratorCod::genereazaExpresie(
     if (const auto* logic =
             dynamic_cast<const ExpresieLogic*>(&expresie)) {
         cod += logic->valoare ? "true" : "false";
+        return;
+    }
+
+    if (const auto* conversie =
+            dynamic_cast<const ExpresieConversie*>(&expresie)) {
+        genereazaConversie(*conversie, cod);
         return;
     }
 

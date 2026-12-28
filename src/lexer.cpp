@@ -37,6 +37,9 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "afiseaza") {
         return TipToken::Afiseaza;
     }
+    if (text == "citeste") {
+        return TipToken::Citeste;
+    }
     if (text == "daca") {
         return TipToken::Daca;
     }

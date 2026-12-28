@@ -45,6 +45,7 @@ compileaza_test_obiect struct_order_test struct_order_test
 compileaza_test_obiect diagnostics_test diagnostics_test
 compileaza_test_obiect debug_symbols_test debug_symbols_test
 compileaza_test_obiect control_flow_test control_flow_test
+compileaza_test_obiect input_conversions_test input_conversions_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -110,6 +111,11 @@ g++ --coverage \
     "$director/control_flow_test.o" \
     -o "$director/control_flow_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/input_conversions_test.o" \
+    -o "$director/input_conversions_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -129,6 +135,7 @@ g++ --coverage \
 "$director/diagnostics_test"
 "$director/debug_symbols_test"
 "$director/control_flow_test"
+"$director/input_conversions_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -248,6 +255,12 @@ rezultat_pentru="$(printf '16\nok\nslab')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/pentru.ro" \
     "$rezultat_pentru"
+
+intrare_citeste="$(printf 'Ana Maria\n20\n9.5\n')"
+rezultat_citeste="$(printf 'Salut Ana Maria\n21\n9.5')"
+sh "$project/tests/input_integration_test.sh" \
+    "$director/rompp" "$project/examples/citeste.ro" \
+    "$intrare_citeste" "$rezultat_citeste"
 
 cat >"$director/missing_import.ro" <<'EOF'
 incepe

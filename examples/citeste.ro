@@ -1,0 +1,13 @@
+incepe
+    text nume = "";
+    intreg varsta = 0;
+    real medie = 0.0;
+
+    citeste nume;
+    citeste varsta;
+    citeste medie;
+
+    afiseaza("Salut " + nume);
+    afiseaza(varsta + 1);
+    afiseaza(medie);
+sfarsit

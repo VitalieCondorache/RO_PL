@@ -594,6 +594,59 @@ Rezultat:
 inca putin
 ```
 
+### Program 13 - citeste de la tastatura
+
+Poti citi valori de la tastatura cu `citeste`.
+
+Scrie numele variabilei dupa `citeste`.
+
+```text
+incepe
+    text nume = "";
+    intreg varsta = 0;
+
+    citeste nume;
+    citeste varsta;
+
+    afiseaza("Salut " + nume);
+    afiseaza(varsta + 1);
+sfarsit
+```
+
+Daca scrii la tastatura `Ana` si apoi `20`:
+
+Rezultat:
+
+```text
+Salut Ana
+21
+```
+
+### Program 14 - schimba tipul
+
+Poti schimba tipul unei valori cu `text(...)`, `intreg(...)` sau
+`real(...)`.
+
+```text
+incepe
+    intreg numar = intreg(3.9);
+    text mesaj = "Numar: " + text(numar);
+    real jumatate = real(numar) / 2;
+
+    afiseaza(mesaj);
+    afiseaza(jumatate);
+    afiseaza(intreg("12") + 1);
+sfarsit
+```
+
+Rezultat:
+
+```text
+Numar: 3
+1.5
+13
+```
+
 ## Cuvinte pe care le poti folosi
 
 ```text
@@ -605,6 +658,7 @@ logic
 real
 nimic
 afiseaza
+citeste
 daca
 altfel
 cat timp
@@ -638,6 +692,8 @@ rompp poate:
 - repeta instructiuni cu `cat timp` si `pentru`;
 - sari peste pasi cu `continua` si opri bucla cu `opreste`;
 - crea functii;
+- citi date de la tastatura cu `citeste`;
+- schimba tipul valorilor cu `text(...)`, `intreg(...)` si `real(...)`;
 - crea tablouri;
 - crea tablouri dinamice (`adauga`, `lungime`, `sterge`, `insereaza`,
   `goleste`, `ultimul`);

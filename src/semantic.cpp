@@ -549,6 +549,34 @@ void VerificatorSemantic::verificaInstructiune(
         iesiDinBloc();
     }
 
+    if (const auto* citeste =
+            dynamic_cast<const Citeste*>(&instructiune)) {
+        const auto tip = tipVariabila(citeste->nume);
+        if (!tip.has_value()) {
+            adaugaEroare(
+                "variabila '" + citeste->nume +
+                    "' nu este declarata" +
+                    sugestie(citeste->nume, numeVariabile()),
+                citeste->pozitie);
+            return;
+        }
+        const bool suportat =
+            tip->tipStructura.empty() &&
+            !tip->esteTablou &&
+            !tip->estePointer &&
+            (tip->tip == TipData::Intreg ||
+             tip->tip == TipData::Real ||
+             tip->tip == TipData::Text);
+        if (!suportat) {
+            adaugaEroare(
+                "citeste functioneaza numai cu intreg, real sau text",
+                citeste->pozitie);
+            return;
+        }
+        citeste->esteText = tip->tip == TipData::Text;
+        return;
+    }
+
     if (dynamic_cast<const Opreste*>(&instructiune) != nullptr ||
         dynamic_cast<const Continua*>(&instructiune) != nullptr) {
         return;
@@ -725,6 +753,33 @@ TipValoare VerificatorSemantic::verificaExpresie(
                 pozitie);
         }
         return TipValoare{TipData::Logic, false, false, "", {}};
+    }
+
+    if (const auto* conversie =
+            dynamic_cast<const ExpresieConversie*>(&expresie)) {
+        const TipValoare sursa =
+            verificaExpresie(*conversie->valoare, pozitie);
+        if (sursa.tip == TipData::Necunoscut) {
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
+        if (esteTipSablon(sursa)) {
+            adaugaEroare(
+                "conversia nu este suportata pentru valori sablon",
+                conversie->pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
+        if (!sursa.tipStructura.empty() ||
+            sursa.esteTablou ||
+            sursa.estePointer ||
+            sursa.tip == TipData::Nimic) {
+            adaugaEroare(
+                "conversia nu se poate aplica tipului " +
+                    numeTip(sursa),
+                conversie->pozitie);
+            return TipValoare{TipData::Necunoscut, false, false, "", {}};
+        }
+        conversie->sursaTip = sursa.tip;
+        return TipValoare{conversie->tinta, false, false, "", {}};
     }
 
     if (const auto* lista =
