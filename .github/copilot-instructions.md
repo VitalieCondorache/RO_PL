@@ -32,6 +32,138 @@ guidance and must be respected in every change.
    `using namespace std;` in header files (`*.hpp`). Use explicit `std::`
    qualification; doing the same in `.cpp` files is preferred.
 
+## Additional strict rules (always apply)
+
+### Pipeline, driver and ownership
+
+- **Single error channel.** `lexer`, `parser`, `semantic` and `codegen`
+  must never write to `stdout`/`stderr` and never terminate the process;
+  they collect diagnostics in `erori_` and expose them via `erori()`.
+  Only `main.cpp` prints diagnostics and chooses exit codes.
+- **No exceptions, no manual memory.** Do not use `throw`/`try`/`catch`,
+  `new`/`delete`, or owning raw pointers in `src/`. Use
+  `std::unique_ptr` with `std::make_unique`, `std::optional`, and error
+  vectors.
+- **Process execution only in the driver.** `std::system` is allowed
+  only in `src/main.cpp`, and every user-controlled path must pass
+  through `citez()` quoting. Never build shell commands from unquoted
+  strings or spawn processes from other components.
+- **One-way dependencies.** `lexer` and `parser` must not include
+  semantic or codegen headers; `semantic` and `codegen` depend only on
+  `ast.hpp` and their own header; `codegen` must never include
+  `parser.hpp` or `semantic.hpp`; `main.cpp` is the only orchestrator.
+- **`GeneratorCod` is stateless.** Every method of `GeneratorCod` must
+  stay `const`; it has no data members. Pass everything needed (AST,
+  origin lines) as parameters.
+- **Driver contract is stable.** CLI stays exactly
+  `rompp <file.ro> -o <exe>` (`argc == 4`); every failure exits with
+  code 1; the temporary `<exe>.rompp.cpp` is always removed; import
+  expansion keeps the depth limit of 20 and the line-origin mapping;
+  diagnostics stages run in order: lexer, parser, semantic.
+
+### Language evolution invariants
+
+- **New keyword checklist.** Adding a keyword requires updating
+  `TipToken`, `tipCuvantCheie` in the lexer, the parser synchronization
+  stop-token list, the `README.md` keyword list, and the language
+  reference in this file. Never delete a test that breaks; rename the
+  colliding test identifier instead.
+- **New AST node checklist.** Every new `Instructiune`/`Expresie` node
+  must be handled in semantic (`verificaInstructiune`/`verificaExpresie`)
+  and in codegen (`genereazaInstructiune`/`genereazaExpresie`), and
+  covered by valid and error tests. Statement codegen must call
+  `emiteOrigine(...)` with its `Pozitie` so `#line` mapping stays
+  complete.
+- **Annotation and aggregate-init contract.** Semantic data needed by
+  codegen lives only in `mutable` AST fields documented in the AST
+  annotation contract. Every new field on AST nodes and `TipValoare`
+  must have a default member initializer so aggregate initialization
+  stays free of `-Wmissing-field-initializers` warnings.
+- **Type-system invariants.** Compatibility rules stay explicit and
+  centralized: `TipData::Necunoscut` matches anything, `real` accepts
+  `intreg`, derived-to-base compatibility applies only to values or
+  pointers with equal flags, and arrays must match element type and
+  `dimensiuniTablou`. Lookups use `cautaCamp`, `cautaMetoda`,
+  `tipVariabila`, `substituieSabloane`; never add ad-hoc map scans. Any
+  new `VerificatorSemantic` state member must be reset in `verifica()`.
+- **Diagnostics are a stable API.** Never change existing message
+  fragments, the suggestion suffix `; poate ai vrut '<name>'`, or the
+  `file:line:col: eroare:` format without deliberately updating every
+  asserting test. Messages stay Romanian ASCII, lowercase start, no
+  trailing period, identifiers in single quotes; collect all errors when
+  the stage supports recovery.
+- **Suggestions are deterministic.** Sort candidate names before
+  Levenshtein matching; keep thresholds: 1 for names of length at most 3,
+  2 otherwise.
+
+### Codegen invariants
+
+- **Fixed generated prelude.** Generated C++ includes are exactly
+  `<iostream>`, `<sstream>`, `<string>`, `<vector>`, in that order.
+  Changing or reordering includes requires updating exact-output tests
+  (`tests/codegen_test.cpp`, `tests/class_methods_test.cpp`) and
+  re-running examples.
+- **Valid C++17 output, proven end-to-end.** Every codegen change must
+  be validated by compiling and running a real `.ro` example through the
+  driver, not only by string assertions. Parenthesize generated
+  subexpressions when precedence is not obvious; use immediately invoked
+  lambdas only when single evaluation requires it.
+- **Topological struct ordering stays.** Base classes and
+  field/template-argument dependencies are emitted before dependents;
+  the cycle fallback remains deterministic.
+- **No identifier mangling.** Codegen emits user identifiers verbatim;
+  collision handling belongs in semantic diagnostics, never in ad-hoc
+  codegen renaming.
+
+### Tests, coverage and documentation
+
+- **Per-change test kit.** New parser branches require malformed
+  snippets in a syntax-error list; new semantic errors require
+  `contineEroare` assertions (and suggestion tests both matched and
+  absent); new codegen functions require tests exercising normal and
+  fallback branches in `tests/`.
+- **Hermetic, deterministic tests.** Shell tests start with `set -eu`,
+  use `mktemp -d` under `${TMPDIR:-/tmp}`, clean up via `trap`, and never
+  depend on the current directory; tests must not use network, time, or
+  randomness.
+- **No coverage exclusions.** Never ignore or exclude uncovered lines;
+  keep 100% line coverage for every `src/*.cpp`. If gcov marks a closing
+  brace or multiline return uncovered, simplify the function (single-line
+  return or early `if` return) instead of hiding it.
+- **Documentation sync in the same branch.** Keyword/type/feature
+  changes update `README.md` (keywords and a runnable example with
+  `Rezultat:`), `PLAN.md` checklists, and the language reference in this
+  file. Every `examples/*.ro` stays wired into `tests/coverage_test.sh`,
+  `tests/sanitizers_test.sh`, and `CMakeLists.txt`;
+  `examples/salut.ro` must always print `7`.
+
+### Git and repository hygiene
+
+- **Branch/commit discipline.** Never commit directly to `main`; use
+  human-readable branches (`feature/`, `fix/`, `docs/`, `quality/`).
+  Commit subjects are short imperative English (at most 72 characters),
+  one logical change per commit, no AI/tool attribution and no
+  `Co-authored-by` trailers; author and committer are the human
+  developer. Fast-forward merge only after all checks pass; never
+  force-push or rewrite published history.
+- **Repository hygiene.** Never commit `build/`, `build-direct/`,
+  executables, `.dSYM`, `*.rompp.cpp`, coverage/gcov artifacts, or new
+  build systems and third-party libraries; never add ignore rules that
+  hide source files.
+
+### C++ style
+
+- **Header hygiene.** All headers use `#pragma once` and contain no
+  `using namespace` or `using std::...` declarations; include only what
+  the header itself uses and qualify `std::` explicitly.
+- **C++ hygiene.** Use `std::size_t` for positions, counts, dimensions
+  and loop indices (build stays warning-free under
+  `-Wall -Wextra -Wpedantic` on GCC and Clang). Use `std::string`,
+  `std::vector`, `std::optional`, `std::unique_ptr`; no C-style arrays,
+  `printf`/`sprintf`, `goto`, `const_cast`/`reinterpret_cast`, or
+  function-like macros.
+
+
 ## Required verification commands
 
 Run these before declaring any task finished. All must pass.
