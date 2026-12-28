@@ -236,6 +236,7 @@ RO-PL/
   eliminare cod mort)
 - [x] comanda simpla `rompp myprogram.ro` care creeaza automat
   `myprogram.exe`
+- [x] suport pentru fisiere `.exe` Windows cu `--windows` si MinGW-w64
 - [x] job de sanitizatoare in CI
 
 ## Gramatica initiala

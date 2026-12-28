@@ -300,14 +300,48 @@ Poti scrie si cu `-o`:
 
 Atunci fisierul se va numi exact `programul_meu.exe`.
 
+### Vrei un .exe care ruleaza pe Windows
+
+Fisierul `.exe` facut cu comanda obisnuita ruleaza pe calculatorul pe
+care rulezi `rompp` si `g++` (de exemplu pe macOS sau Linux).
+
+Ca sa faci un `.exe` pentru Windows, foloseste optiunea `--windows`.
+Atunci `rompp` foloseste compilatorul MinGW-w64
+(`x86_64-w64-mingw32-g++`).
+
+Instaleaza MinGW-w64 o singura data, daca nu il ai deja:
+
+- pe macOS: `brew install mingw-w64`;
+- pe Ubuntu/Linux: `sudo apt install mingw-w64`.
+
+Apoi scrie:
+
+```bash
+./build-direct/rompp myprogram.ro --windows
+```
+
+Rezulta fisierul `myprogram.exe`, care poate fi copiat pe Windows si
+rulat acolo.
+
+Poti alege si alt nume:
+
+```bash
+./build-direct/rompp myprogram.ro --windows -o jocul_meu.exe
+```
+
+Daca MinGW-w64 nu este instalat, `rompp` iti spune clar ce lipseste si
+nu face fisierul `.exe`.
+
 ### Pe ce calculator ruleaza fisierul .exe
 
-Fisierul `.exe` este facut pentru calculatorul pe care rulezi `rompp` si
-`g++`.
-
-- Pe macOS si Linux il rulezi cu `./myprogram.exe` (cu `./` in fata).
-- Extensia `.exe` este doar numele fisierului. Important este ca
-  fisierul sa fie rulat pe calculatorul pe care a fost facut.
+- Fara `--windows`, fisierul `.exe` este facut pentru calculatorul pe
+  care rulezi `rompp` si `g++`. Pe macOS si Linux il rulezi cu
+  `./myprogram.exe`.
+- Cu `--windows`, fisierul `.exe` este facut pentru Windows si il rulezi
+  pe Windows.
+- Extensia `.exe` este doar numele fisierului. Important este sa alegi
+  varianta potrivita pentru calculatorul pe care vrei sa rulezi
+  programul.
 
 ## Cum citesti o eroare
 
@@ -1110,6 +1144,8 @@ Cateva cuvinte importante, pe scurt:
   si scoate codul care nu se mai executa;
 - face automat un fisier executabil `.exe` cu numele fisierului tau (de
   exemplu `myprogram.ro` devine `myprogram.exe`);
+- face fisiere `.exe` pentru Windows cu optiunea `--windows` (daca este
+  instalat MinGW-w64);
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;

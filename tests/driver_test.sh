@@ -29,7 +29,9 @@ cleanup() {
         "$director/ciclic.ro" \
         "$director/ciclic" \
         "$director/args.txt" \
+        "$director/mingw_args.txt" \
         "$director/fakebin/g++" \
+        "$director/fakebin/x86_64-w64-mingw32-g++" \
         "$director/out" \
         "$director/err"
     rm -rf \
@@ -51,6 +53,8 @@ verifica_esec() {
 
 verifica_esec "$rompp"
 verifica_esec "$rompp" "$sursa" -x executabil
+verifica_esec "$rompp" "$sursa" -o
+verifica_esec "$rompp" "$sursa" -o a -o b
 
 verifica_esec "$rompp" "$director/lipsa.ro" -o "$director/lipsa"
 verifica_esec "$rompp" "$director/lipsa.ro"
@@ -146,6 +150,29 @@ PATH="$director/fakebin:$PATH" \
     FAKE_GPP_ARGS="$director/args.txt" \
     "$rompp" "$director/ok.ro" -o "$director/ok"
 grep -q '^-g$' "$director/args.txt"
+
+cat >"$director/fakebin/x86_64-w64-mingw32-g++" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" > "$FAKE_MINGW_ARGS"
+EOF
+chmod +x "$director/fakebin/x86_64-w64-mingw32-g++"
+PATH="/nonexistent_rompp_dir:$director/fakebin:/usr/bin:/bin" \
+    FAKE_MINGW_ARGS="$director/mingw_args.txt" \
+    "$rompp" "$director/ok.ro" --windows
+test "$(tail -n 1 "$director/mingw_args.txt")" = "$director/ok.exe"
+grep -q '^-std=c++17$' "$director/mingw_args.txt"
+grep -q '^-g$' "$director/mingw_args.txt"
+grep -q '^-static$' "$director/mingw_args.txt"
+grep -q '\.rompp\.cpp$' "$director/mingw_args.txt"
+PATH="/nonexistent_rompp_dir:$director/fakebin:/usr/bin:/bin" \
+    FAKE_MINGW_ARGS="$director/mingw_args.txt" \
+    "$rompp" "$director/ok.ro" --windows -o "$director/custom.exe"
+test "$(tail -n 1 "$director/mingw_args.txt")" = "$director/custom.exe"
+
+verifica_esec env PATH='' "$rompp" \
+    "$director/ok.ro" --windows
+grep -q 'nu gasesc compilatorul pentru Windows' "$director/err"
+test ! -e "$director/ok.exe.rompp.cpp"
 
 verifica_esec "$rompp" "$director/ok.ro" -o "$director/no-dir/out"
 

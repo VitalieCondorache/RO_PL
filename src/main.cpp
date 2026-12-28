@@ -308,19 +308,68 @@ bool scrieFisier(
     return fisier.good();
 }
 
+void afiseazaUtilizare() {
+    std::cerr << "Utilizare: rompp fisier.ro\n"
+              << "           rompp fisier.ro --windows\n"
+              << "           rompp fisier.ro -o executabil\n"
+              << "           rompp fisier.ro --windows -o executabil.exe\n";
+}
+
+std::optional<std::string> cautaInPath(const std::string& nume) {
+    const char* valoarePath = std::getenv("PATH");
+    const std::string path = valoarePath != nullptr ? valoarePath : "";
+    std::size_t inceput = 0;
+    while (inceput <= path.size()) {
+        const std::size_t sfarsit = path.find(':', inceput);
+        const std::string director = path.substr(
+            inceput,
+            sfarsit == std::string::npos ? std::string::npos
+                                         : sfarsit - inceput);
+        if (!director.empty()) {
+            const auto cale =
+                std::filesystem::path(director) / nume;
+            if (std::filesystem::exists(cale)) {
+                return cale.string();
+            }
+        }
+        if (sfarsit == std::string::npos) {
+            break;
+        }
+        inceput = sfarsit + 1;
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
-    if (argc != 2 && !(argc == 4 && std::string(argv[2]) == "-o")) {
-        std::cerr << "Utilizare: rompp fisier.ro\n"
-                  << "           rompp fisier.ro -o executabil\n";
+    if (argc < 2) {
+        afiseazaUtilizare();
         return 1;
     }
 
     const std::string fisierSursa = argv[1];
+    bool optiuneWindows = false;
+    std::optional<std::string> iesireExplicita;
+    for (int index = 2; index < argc; ++index) {
+        const std::string argument = argv[index];
+        if (argument == "--windows") {
+            optiuneWindows = true;
+        } else if (argument == "-o") {
+            if (index + 1 >= argc || iesireExplicita.has_value()) {
+                afiseazaUtilizare();
+                return 1;
+            }
+            iesireExplicita = argv[++index];
+        } else {
+            afiseazaUtilizare();
+            return 1;
+        }
+    }
+
     std::string fisierExecutabil;
-    if (argc == 4) {
-        fisierExecutabil = argv[3];
+    if (iesireExplicita.has_value()) {
+        fisierExecutabil = *iesireExplicita;
     } else {
         std::filesystem::path caleExecutabil(fisierSursa);
         caleExecutabil.replace_extension(".exe");
@@ -372,6 +421,20 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    std::string compilatorWindows;
+    if (optiuneWindows) {
+        const auto compilator =
+            cautaInPath("x86_64-w64-mingw32-g++");
+        if (!compilator.has_value()) {
+            std::cerr << fisierSursa
+                      << ": eroare: nu gasesc compilatorul pentru "
+                         "Windows (x86_64-w64-mingw32-g++); "
+                         "instaleaza mingw-w64\n";
+            return 1;
+        }
+        compilatorWindows = *compilator;
+    }
+
     OptimizatorAST optimizator;
     optimizator.optimizeaza(program);
 
@@ -395,9 +458,15 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const std::string comanda =
-        "g++ -std=c++17 -g " + citez(fisierTemporar.string()) +
-        " -o " + citez(fisierExecutabil);
+    std::string comanda;
+    if (optiuneWindows) {
+        comanda = citez(compilatorWindows) +
+                  " -std=c++17 -g -static ";
+    } else {
+        comanda = "g++ -std=c++17 -g ";
+    }
+    comanda += citez(fisierTemporar.string()) +
+               " -o " + citez(fisierExecutabil);
     const int rezultat = std::system(comanda.c_str());
     std::filesystem::remove(fisierTemporar);
 
