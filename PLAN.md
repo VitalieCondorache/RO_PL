@@ -237,6 +237,7 @@ RO-PL/
 - [x] comanda simpla `rompp myprogram.ro` care creeaza automat
   `myprogram.exe`
 - [x] suport pentru fisiere `.exe` Windows cu `--windows` si MinGW-w64
+- [x] test complet end-to-end (`tests/full_test.sh`)
 - [x] job de sanitizatoare in CI
 
 ## Gramatica initiala

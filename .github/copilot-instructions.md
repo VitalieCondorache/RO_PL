@@ -186,7 +186,7 @@ Run these before declaring any task finished. All must pass.
 mkdir -p build-direct
 g++ -std=c++17 -Wall -Wextra -Wpedantic \
     src/main.cpp src/lexer.cpp src/parser.cpp \
-    src/semantic.cpp src/codegen.cpp \
+    src/semantic.cpp src/codegen.cpp src/optimizer.cpp \
     -o build-direct/rompp
 
 # 2. End-to-end smoke test (must print 7)
@@ -203,7 +203,13 @@ sh tests/sanitizers_test.sh
 # Required last line:
 # Sanitizatoarele au trecut pentru toate testele.
 
-# 5. Whitespace / patch hygiene
+# 5. Full compiler test (strict GCC+Clang, coverage, sanitizers, all
+#    examples, all README programs, .exe and --windows scenarios)
+sh tests/full_test.sh
+# Required last line:
+# Toate testele complete au trecut.
+
+# 6. Whitespace / patch hygiene
 git diff --check
 ```
 
@@ -244,7 +250,10 @@ sh tests/coverage_test.sh
 - `tests/*_test.cpp`: unit tests per stage; `tests/driver_test.sh`,
   `tests/integration_test.sh`, `tests/input_integration_test.sh`: shell
   tests; `tests/coverage_test.sh`: canonical full verification;
-  `tests/sanitizers_test.sh`: ASan + UBSan run of all tests and examples.
+  `tests/sanitizers_test.sh`: ASan + UBSan run of all tests and examples;
+  `tests/full_test.sh`: complete end-to-end suite (strict GCC and Clang
+  builds, coverage, sanitizers, all examples, all README programs, CLI
+  `.exe` and `--windows` scenarios).
 - `examples/*.ro`: user-facing examples, each wired into
   `tests/coverage_test.sh` and `CMakeLists.txt` integration tests.
 - `README.md`: beginner guide in Romanian (ASCII only, no diacritics).

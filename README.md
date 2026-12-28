@@ -1208,6 +1208,20 @@ Trebuie sa vezi la final:
 Sanitizatoarele au trecut pentru toate testele.
 ```
 
+Pentru un test complet al compilatorului (build strict GCC si Clang,
+coverage, sanitizatoare, toate exemplele, toate programele din README si
+scenariile pentru `.exe` si `--windows`), ruleaza:
+
+```bash
+sh tests/full_test.sh
+```
+
+Trebuie sa vezi la final:
+
+```text
+Toate testele complete au trecut.
+```
+
 ## Structura proiectului
 
 ```text
