@@ -47,7 +47,6 @@ CLAUDE.local.md
 .cursorignore
 .aiignore
 .copilotignore
-.github/copilot-instructions.md
 
 # AI chat exports, prompts and generated scratch files
 *.copilot
