@@ -35,4 +35,7 @@ private:
     void genereazaConditie(
         const Expresie& expresie,
         std::string& cod) const;
+    void genereazaMetodaTablou(
+        const ExpresieApelMetoda& apel,
+        std::string& cod) const;
 };

@@ -227,6 +227,51 @@ std::string GeneratorCod::numeTipDeclarare(
     return rezultat;
 }
 
+void GeneratorCod::genereazaMetodaTablou(
+    const ExpresieApelMetoda& apel,
+    std::string& cod) const {
+    if (apel.nume == "lungime") {
+        cod += "static_cast<int>(";
+        genereazaExpresie(*apel.baza, cod);
+        cod += ".size())";
+        return;
+    }
+
+    if (apel.nume == "adauga") {
+        genereazaExpresie(*apel.baza, cod);
+        cod += ".push_back(";
+        genereazaExpresie(*apel.argumente[0], cod);
+        cod += ')';
+        return;
+    }
+
+    if (apel.nume == "sterge") {
+        genereazaExpresie(*apel.baza, cod);
+        cod += ".pop_back()";
+        return;
+    }
+
+    if (apel.nume == "goleste") {
+        genereazaExpresie(*apel.baza, cod);
+        cod += ".clear()";
+        return;
+    }
+
+    if (apel.nume == "ultimul") {
+        genereazaExpresie(*apel.baza, cod);
+        cod += ".back()";
+        return;
+    }
+
+    cod += "[&]() { auto&& t = ";
+    genereazaExpresie(*apel.baza, cod);
+    cod += "; t.insert(t.begin() + (";
+    genereazaExpresie(*apel.argumente[0], cod);
+    cod += "), ";
+    genereazaExpresie(*apel.argumente[1], cod);
+    cod += "); }()";
+}
+
 void GeneratorCod::genereazaConditie(
     const Expresie& expresie,
     std::string& cod) const {
@@ -393,6 +438,10 @@ void GeneratorCod::genereazaExpresie(
 
     if (const auto* apelMetoda =
             dynamic_cast<const ExpresieApelMetoda*>(&expresie)) {
+        if (apelMetoda->tablou) {
+            genereazaMetodaTablou(*apelMetoda, cod);
+            return;
+        }
         const bool paranteze =
             dynamic_cast<const ExpresieDereferentiere*>(
                 apelMetoda->baza.get()) != nullptr;

@@ -198,6 +198,7 @@ struct ExpresieApelMetoda : Expresie {
     std::string nume;
     std::vector<std::unique_ptr<Expresie>> argumente;
     Pozitie pozitie;
+    mutable bool tablou = false;
 };
 
 struct ExpresieNecunoscuta : Expresie {};

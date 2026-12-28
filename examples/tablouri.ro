@@ -1,0 +1,13 @@
+incepe
+    intreg[] numere = [];
+
+    numere.adauga(3);
+    numere.adauga(7);
+    numere.insereaza(0, 1);
+    afiseaza(numere.lungime());
+    afiseaza(numere.ultimul());
+    numere.sterge();
+    afiseaza(numere.ultimul());
+    numere.goleste();
+    afiseaza(numere.lungime());
+sfarsit

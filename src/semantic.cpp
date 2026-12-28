@@ -110,6 +110,111 @@ std::vector<EroareSemantica> VerificatorSemantic::verifica(
 
     return erori_; }
 
+TipValoare VerificatorSemantic::verificaMetodaTablou(
+    const TipValoare& baza,
+    const ExpresieApelMetoda& apel) {
+    TipValoare element = baza;
+    element.esteTablou = false;
+
+    std::vector<TipValoare> argumente;
+    for (const auto& argument : apel.argumente) {
+        argumente.push_back(verificaExpresie(*argument, apel.pozitie));
+    }
+
+    if (apel.nume == "adauga") {
+        apel.tablou = true;
+        if (argumente.size() != 1) {
+            adaugaEroare(
+                "metoda 'adauga' a tabloului asteapta " +
+                    numarArgumente(1),
+                apel.pozitie);
+        } else if (!suntCompatibile(element, argumente[0])) {
+            adaugaEroare(
+                "argumentul 1 este de tip " + numeTip(argumente[0]) +
+                    ", se astepta " + numeTip(element),
+                apel.pozitie);
+        }
+        return TipValoare{TipData::Nimic, false, false, ""};
+    }
+
+    if (apel.nume == "lungime") {
+        apel.tablou = true;
+        if (!argumente.empty()) {
+            adaugaEroare(
+                "metoda 'lungime' a tabloului asteapta " +
+                    numarArgumente(0),
+                apel.pozitie);
+        }
+        return TipValoare{TipData::Intreg, false, false, ""};
+    }
+
+    if (apel.nume == "sterge") {
+        apel.tablou = true;
+        if (!argumente.empty()) {
+            adaugaEroare(
+                "metoda 'sterge' a tabloului asteapta " +
+                    numarArgumente(0),
+                apel.pozitie);
+        }
+        return TipValoare{TipData::Nimic, false, false, ""};
+    }
+
+    if (apel.nume == "goleste") {
+        apel.tablou = true;
+        if (!argumente.empty()) {
+            adaugaEroare(
+                "metoda 'goleste' a tabloului asteapta " +
+                    numarArgumente(0),
+                apel.pozitie);
+        }
+        return TipValoare{TipData::Nimic, false, false, ""};
+    }
+
+    if (apel.nume == "ultimul") {
+        apel.tablou = true;
+        if (!argumente.empty()) {
+            adaugaEroare(
+                "metoda 'ultimul' a tabloului asteapta " +
+                    numarArgumente(0),
+                apel.pozitie);
+        }
+        return element;
+    }
+
+    if (apel.nume == "insereaza") {
+        apel.tablou = true;
+        if (argumente.size() != 2) {
+            adaugaEroare(
+                "metoda 'insereaza' a tabloului asteapta " +
+                    numarArgumente(2),
+                apel.pozitie);
+        } else {
+            if (argumente[0].tip != TipData::Intreg ||
+                argumente[0].esteTablou ||
+                argumente[0].estePointer) {
+                adaugaEroare(
+                    "argumentul 1 este de tip " +
+                        numeTip(argumente[0]) +
+                        ", se astepta intreg",
+                    apel.pozitie);
+            }
+            if (!suntCompatibile(element, argumente[1])) {
+                adaugaEroare(
+                    "argumentul 2 este de tip " +
+                        numeTip(argumente[1]) +
+                        ", se astepta " + numeTip(element),
+                    apel.pozitie);
+            }
+        }
+        return TipValoare{TipData::Nimic, false, false, ""};
+    }
+
+    adaugaEroare(
+        "tabloul nu are metoda '" + apel.nume + "'",
+        apel.pozitie);
+    return TipValoare{TipData::Necunoscut, false, false, ""};
+}
+
 void VerificatorSemantic::verificaMosteniri(const Program& program) {
     for (const auto& structura : program.structuri) {
         if (structura->baza.empty()) {
@@ -646,11 +751,14 @@ TipValoare VerificatorSemantic::verificaExpresie(
             dynamic_cast<const ExpresieApelMetoda*>(&expresie)) {
         const TipValoare baza =
             verificaExpresie(*apelMetoda->baza, apelMetoda->pozitie);
+        if (baza.esteTablou && !baza.estePointer) {
+            return verificaMetodaTablou(baza, *apelMetoda);
+        }
         if (baza.tipStructura.empty() ||
             baza.esteTablou ||
             baza.estePointer) {
             adaugaEroare(
-                "metoda poate fi apelata numai pe o structura",
+                "metoda poate fi apelata numai pe o structura sau un tablou",
                 apelMetoda->pozitie);
             for (const auto& argument : apelMetoda->argumente) {
                 verificaExpresie(*argument, apelMetoda->pozitie);

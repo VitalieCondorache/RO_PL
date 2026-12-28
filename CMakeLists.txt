@@ -157,6 +157,24 @@ target_compile_options(rompp_inheritance_test PRIVATE
 
 add_test(NAME inheritance COMMAND rompp_inheritance_test)
 
+add_executable(rompp_dynamic_arrays_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/dynamic_arrays_test.cpp
+)
+
+target_compile_features(rompp_dynamic_arrays_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_dynamic_arrays_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME dynamic_arrays COMMAND rompp_dynamic_arrays_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -244,4 +262,13 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/mostenire.ro
         "Salut Ana\n2006\nAna - Liceu"
+)
+
+add_test(
+    NAME integration_tablouri
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/tablouri.ro
+        "3\n7\n3\n0"
 )

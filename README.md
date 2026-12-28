@@ -408,6 +408,7 @@ rompp poate:
 - repeta instructiuni;
 - crea functii;
 - crea tablouri;
+- crea tablouri dinamice;
 - crea structuri;
 - crea clase simple cu metode;
 - crea clase care mostenesc alte clase;
@@ -420,7 +421,6 @@ rompp poate:
 
 rompp nu poate inca:
 
-- face tablouri dinamice avansate;
 - face sabloane.
 
 ## Cum functioneaza in spate

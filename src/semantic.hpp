@@ -40,6 +40,9 @@ private:
         const Structura& structura,
         const Functie& metoda);
     void verificaMosteniri(const Program& program);
+    TipValoare verificaMetodaTablou(
+        const TipValoare& baza,
+        const ExpresieApelMetoda& apel);
     void verificaArgumente(
         const std::string& eticheta,
         const SemnaturaFunctie& semnatura,
