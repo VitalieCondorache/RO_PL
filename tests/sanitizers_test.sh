@@ -11,7 +11,7 @@ cleanup() {
 
 trap cleanup EXIT
 
-surse="$project/src/lexer.cpp $project/src/parser.cpp $project/src/semantic.cpp $project/src/codegen.cpp"
+surse="$project/src/lexer.cpp $project/src/parser.cpp $project/src/semantic.cpp $project/src/codegen.cpp $project/src/optimizer.cpp"
 
 compileaza() {
     nume="$1"
@@ -40,6 +40,7 @@ compileaza control_flow_test $surse "$project/tests/control_flow_test.cpp"
 compileaza input_conversions_test $surse "$project/tests/input_conversions_test.cpp"
 compileaza multidimensional_arrays_test $surse "$project/tests/multidimensional_arrays_test.cpp"
 compileaza advanced_templates_test $surse "$project/tests/advanced_templates_test.cpp"
+compileaza optimizer_test $surse "$project/tests/optimizer_test.cpp"
 compileaza rompp "$project/src/main.cpp" $surse
 
 "$director/lexer_test"
@@ -59,6 +60,7 @@ compileaza rompp "$project/src/main.cpp" $surse
 "$director/input_conversions_test"
 "$director/multidimensional_arrays_test"
 "$director/advanced_templates_test"
+"$director/optimizer_test"
 
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"

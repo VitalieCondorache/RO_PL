@@ -30,6 +30,7 @@ Compilatorul implementeaza toate etapele POC si extensiile majore:
 - control de flux extins (`pentru`, `altfel daca`, `%`, `opreste`,
   `continua`);
 - citire de la tastatura (`citeste`) si conversii de tip;
+- optimizari AST simple (pliere constanta si eliminare cod mort);
 - verificare completa cu coverage 100% si sanitizatoare in CI.
 
 Urmatorii pasi sunt marcati in sectiunea "Evolutii dupa POC".
@@ -231,6 +232,8 @@ RO-PL/
 - [x] conversii de tip `text(...)`, `intreg(...)`, `real(...)`
 - [x] apel explicit de sabloane (`identitate<intreg>(5)`) si
   verificarea cerintelor tipurilor din sabloane inainte de compilare
+- [x] optimizari AST simple (pliere constanta, ramuri constante si
+  eliminare cod mort)
 - [x] job de sanitizatoare in CI
 
 ## Gramatica initiala
@@ -333,7 +336,8 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
 - [x] 5. Adaugarea tipurilor `text`, `logic` si `real`.
 - [x] 6. Imbunatatirea diagnosticului si recuperarii dupa erori.
 - [x] 7. Adaugarea simbolurilor de depanare.
-- [ ] 8. Adaugarea optimizarilor.
+- [x] 8. Adaugarea optimizarilor AST simple (pliere constanta, ramuri
+  constante si eliminare cod mort).
 - [ ] 9. Adaugarea unui linker si a unui format propriu de obiect.
 - [x] 10. Tablouri cu mai multe dimensiuni (`intreg[][]`).
 - [x] 11. Apel explicit de sabloane (`functie<intreg>(...)`) si

@@ -1,5 +1,6 @@
 #include "codegen.hpp"
 #include "lexer.hpp"
+#include "optimizer.hpp"
 #include "parser.hpp"
 #include "semantic.hpp"
 
@@ -362,6 +363,9 @@ int main(int argc, char* argv[]) {
             sursaExpandata, eroriSemantice);
         return 1;
     }
+
+    OptimizatorAST optimizator;
+    optimizator.optimizeaza(program);
 
     std::vector<OrigineLinie> originiCod;
     originiCod.reserve(sursaExpandata.origini.size());

@@ -6,7 +6,7 @@ C++17 and compiles `.ro` sources to C++17, then invokes `g++` to produce
 a native executable.
 
 Pipeline: `.ro` file -> lexer -> parser -> AST -> semantic checks ->
-C++ code generation -> `g++` -> executable.
+AST optimizations -> C++ code generation -> `g++` -> executable.
 
 These instructions are mandatory for every change in this repository.
 
@@ -36,10 +36,10 @@ guidance and must be respected in every change.
 
 ### Pipeline, driver and ownership
 
-- **Single error channel.** `lexer`, `parser`, `semantic` and `codegen`
-  must never write to `stdout`/`stderr` and never terminate the process;
-  they collect diagnostics in `erori_` and expose them via `erori()`.
-  Only `main.cpp` prints diagnostics and chooses exit codes.
+- **Single error channel.** `lexer`, `parser`, `semantic`, `optimizer`
+  and `codegen` must never write to `stdout`/`stderr` and never terminate
+  the process; they collect diagnostics in `erori_` and expose them via
+  `erori()`. Only `main.cpp` prints diagnostics and chooses exit codes.
 - **No exceptions, no manual memory.** Do not use `throw`/`try`/`catch`,
   `new`/`delete`, or owning raw pointers in `src/`. Use
   `std::unique_ptr` with `std::make_unique`, `std::optional`, and error
@@ -49,9 +49,16 @@ guidance and must be respected in every change.
   through `citez()` quoting. Never build shell commands from unquoted
   strings or spawn processes from other components.
 - **One-way dependencies.** `lexer` and `parser` must not include
-  semantic or codegen headers; `semantic` and `codegen` depend only on
-  `ast.hpp` and their own header; `codegen` must never include
-  `parser.hpp` or `semantic.hpp`; `main.cpp` is the only orchestrator.
+  semantic, optimizer or codegen headers; `semantic`, `optimizer` and
+  `codegen` depend only on `ast.hpp` and their own header; `codegen` must
+  never include `parser.hpp`, `semantic.hpp` or `optimizer.hpp`;
+  `main.cpp` is the only orchestrator.
+- **`OptimizatorAST` is stateless and runs after semantic.** Semantic runs
+  before optimization, and codegen runs after it; the optimizer must keep
+  mutable semantic annotations intact (template arguments, array method
+  flags, conversion source types, `Citeste::esteText`) and must preserve
+  expression types when replacing nodes with folded literals. It must not
+  fold integer overflow, division/modulo by zero, or non-finite reals.
 - **`GeneratorCod` is stateless.** Every method of `GeneratorCod` must
   stay `const`; it has no data members. Pass everything needed (AST,
   origin lines) as parameters.
@@ -217,6 +224,15 @@ sh tests/coverage_test.sh
   template deduction, inheritance validation, Levenshtein suggestions.
 - `src/codegen.{hpp,cpp}`: C++17 backend, `#line` mapping to `.ro`
   sources, struct ordering (bases and field dependencies first).
+- `src/optimizer.{hpp,cpp}`: stateless AST optimizer (`OptimizatorAST`)
+  run by `main` after semantic and before codegen: folds constant integer,
+  real, text and logic expressions/comparisons, folds constant `daca` /
+  `cat timp` conditions, and removes unreachable code after
+  `returneaza`/`opreste`/`continua`. Constant `daca` branches are spliced
+  only when the kept branch has no direct `Declarare` (otherwise the block
+  stays as `if (true/false)` to preserve scopes); `cat timp (fals)` is
+  dropped. Text comparisons decode escapes before folding while text
+  concatenation keeps the raw escaped literal representation.
 - `tests/*_test.cpp`: unit tests per stage; `tests/driver_test.sh`,
   `tests/integration_test.sh`, `tests/input_integration_test.sh`: shell
   tests; `tests/coverage_test.sh`: canonical full verification;
@@ -240,9 +256,9 @@ sh tests/coverage_test.sh
   happened when `citeste` became a keyword), rename the identifier in the
   test and keep the test coverage intact.
 - Line coverage must remain exactly 100% for every `src/*.cpp` file
-  (`lexer`, `parser`, `semantic`, `codegen`, `main`). Every new line,
-  including error paths and malformed-syntax branches, must be exercised
-  by tests.
+  (`lexer`, `parser`, `semantic`, `codegen`, `optimizer`, `main`). Every
+  new line, including error paths and malformed-syntax branches, must be
+  exercised by tests.
 - Every behavior change requires tests in the same change:
   - unit tests in a dedicated `tests/<feature>_test.cpp` (or additions to
     the matching existing test file);
@@ -263,9 +279,9 @@ sh tests/coverage_test.sh
   Update `README.md` only for user-visible changes and keep it ASCII-only
   with balanced code fences.
 - Preserve the dependency direction: `lexer` and `parser` know nothing
-  about semantic types; `semantic` and `codegen` operate on the AST;
-  `main.cpp` orchestrates the pipeline. Do not move logic between stages
-  without a clear reason.
+  about semantic types; `semantic`, `optimizer` and `codegen` operate on
+  the AST; `main.cpp` orchestrates the pipeline. Do not move logic between
+  stages without a clear reason.
 
 ## Coding conventions
 
@@ -274,8 +290,9 @@ sh tests/coverage_test.sh
   - AST nodes: `Expresie*`, `Instructiune` subclasses (`Daca`, `Pentru`,
     `Citeste`, `ExpresieConversie`, ...);
   - parser methods: `parseazaX`; semantic methods: `verificaX`, `cautaX`,
-    `sugestie`, `substituieSabloane`; codegen methods: `genereazaX`,
-    `numeX`, `emiteX`, `escapaX`;
+    `sugestie`, `substituieSabloane`; optimizer methods: `optimizeazaX`,
+    `pliazaX`, `esteTerminator`, `contineDeclarari`; codegen methods:
+    `genereazaX`, `numeX`, `emiteX`, `escapaX`;
   - classes/structs PascalCase; functions/methods lowerCamelCase; class
     data members end with `_` (`sabloaneCurente_`, `adancimeBucla_`);
     locals lowerCamelCase; enum values PascalCase.
@@ -318,7 +335,8 @@ generated C++ for these features, run semantic first:
 
 If new semantic knowledge is needed by codegen, add a mutable annotation
 on the AST node, set it in semantic, and cover both default and annotated
-paths in tests.
+paths in tests. The optimizer runs between semantic and codegen and must
+never erase or invalidate these annotations when folding expressions.
 
 ## Language reference (keep `README.md` in sync)
 
@@ -337,7 +355,10 @@ paths in tests.
   requirement checking (`CerintaSablon` masks for numbers/intreg/text/
   order/equality/logic/indexing plus required field/method names,
   recorded during symbolic verification and validated against concrete
-  template arguments for functions and classes),
+  template arguments for functions and classes), simple AST
+  optimizations (constant folding for integer/real/text/logic expressions
+  and comparisons, constant `daca`/`cat timp` handling, dead-code removal
+  after terminators),
   `pentru (init; conditie; pas)`, `altfel daca`, integer-only `%`,
   loop-only `opreste`/`continua`, `citeste` for `intreg`/`real`/`text`,
   conversions `text(x)`, `intreg(x)`, `real(x)`, friendly diagnostics
@@ -353,7 +374,11 @@ paths in tests.
   propagate through generic wrappers calling generic functions with
   symbolic `T`, nor into nested generic type arguments), remaining
   template body mismatches are validated by `g++` at instantiation;
-  runtime bounds/parse errors are unchecked, like raw indexing.
+  runtime bounds/parse errors are unchecked, like raw indexing. The
+  optimizer is intentionally simple: it folds literal-only expressions and
+  does not simplify expressions with variables (`x + 0`, `x * 1` stay
+  unchanged), does not fold conversions, and keeps `if (true/false)` when
+  the kept branch declares variables directly.
 
 ## Workflow for every change
 

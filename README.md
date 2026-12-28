@@ -742,6 +742,8 @@ rompp poate:
   `identitate<intreg>(5)`;
 - verifica cerintele tipurilor din sabloane inainte de compilare (de
   exemplu `x * 2` cere numere);
+- plia calculele cu valori constante (de exemplu `2 + 3 * 4` devine `14`)
+  si scoate codul care nu se mai executa;
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -755,7 +757,8 @@ rompp nu poate inca:
 - conversii de tip pe valori sablon, de exemplu `intreg(x)` cand `x`
   este de tip `T`;
 - verificarea cerintelor sablon prin functii generice intermediare (o
-  functie `sablon` care apeleaza alta functie `sablon` cu `T`).
+  functie `sablon` care apeleaza alta functie `sablon` cu `T`);
+- optimizari complexe: de exemplu `x + 0` sau `x * 1` raman neschimbate.
 
 ## Cum functioneaza in spate
 
@@ -766,6 +769,7 @@ fisier .ro
   -> citeste cuvintele
   -> face un arbore
   -> verifica erorile
+  -> optimizeaza arborele
   -> face cod C++
   -> foloseste g++
   -> face executabilul

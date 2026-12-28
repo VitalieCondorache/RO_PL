@@ -8,6 +8,7 @@ add_executable(rompp
     src/parser.cpp
     src/semantic.cpp
     src/codegen.cpp
+    src/optimizer.cpp
 )
 
 target_compile_features(rompp PRIVATE cxx_std_17)
@@ -321,6 +322,25 @@ add_test(
     NAME advanced_templates
     COMMAND rompp_advanced_templates_test
 )
+
+add_executable(rompp_optimizer_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    src/optimizer.cpp
+    tests/optimizer_test.cpp
+)
+
+target_compile_features(rompp_optimizer_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_optimizer_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME optimizer COMMAND rompp_optimizer_test)
 
 add_test(
     NAME integration

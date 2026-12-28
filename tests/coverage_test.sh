@@ -29,6 +29,7 @@ compileaza_obiect lexer lexer
 compileaza_obiect parser parser
 compileaza_obiect semantic semantic
 compileaza_obiect codegen codegen
+compileaza_obiect optimizer optimizer
 compileaza_obiect main main
 
 compileaza_test_obiect lexer_test lexer_test
@@ -48,6 +49,7 @@ compileaza_test_obiect control_flow_test control_flow_test
 compileaza_test_obiect input_conversions_test input_conversions_test
 compileaza_test_obiect multidimensional_arrays_test multidimensional_arrays_test
 compileaza_test_obiect advanced_templates_test advanced_templates_test
+compileaza_test_obiect optimizer_test optimizer_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -128,9 +130,14 @@ g++ --coverage \
     "$director/advanced_templates_test.o" \
     -o "$director/advanced_templates_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/optimizer.o" "$director/optimizer_test.o" \
+    -o "$director/optimizer_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
-    "$director/codegen.o" \
+    "$director/codegen.o" "$director/optimizer.o" \
     -o "$director/rompp"
 
 "$director/lexer_test"
@@ -150,6 +157,7 @@ g++ --coverage \
 "$director/input_conversions_test"
 "$director/multidimensional_arrays_test"
 "$director/advanced_templates_test"
+"$director/optimizer_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -378,6 +386,7 @@ verifica_acoperire lexer
 verifica_acoperire parser
 verifica_acoperire semantic
 verifica_acoperire codegen
+verifica_acoperire optimizer
 verifica_acoperire main
 
 echo "Acoperirea de linii este 100% pentru tot codul sursa."
