@@ -62,11 +62,13 @@ guidance and must be respected in every change.
 - **`GeneratorCod` is stateless.** Every method of `GeneratorCod` must
   stay `const`; it has no data members. Pass everything needed (AST,
   origin lines) as parameters.
-- **Driver contract is stable.** CLI stays exactly
-  `rompp <file.ro> -o <exe>` (`argc == 4`); every failure exits with
-  code 1; the temporary `<exe>.rompp.cpp` is always removed; import
-  expansion keeps the depth limit of 20 and the line-origin mapping;
-  diagnostics stages run in order: lexer, parser, semantic.
+- **Driver contract is stable.** CLI supports two forms:
+  `rompp <file.ro>` (`argc == 2`), which creates `<file>.exe` next to
+  the source by replacing its extension, and `rompp <file.ro> -o <exe>`
+  (`argc == 4`); every failure exits with code 1; the temporary
+  `<exe>.rompp.cpp` is always removed; import expansion keeps the depth
+  limit of 20 and the line-origin mapping; diagnostics stages run in
+  order: lexer, parser, semantic.
 
 ### Language evolution invariants
 
@@ -212,8 +214,9 @@ sh tests/coverage_test.sh
 
 ## Repository layout
 
-- `src/main.cpp`: driver (CLI `rompp file.ro -o exe`, import expansion,
-  error reporting with source snippet and caret, runs `g++ -std=c++17 -g`).
+- `src/main.cpp`: driver (CLI `rompp file.ro` for automatic `file.exe`
+  output or `rompp file.ro -o exe`, import expansion, error reporting
+  with source snippet and caret, runs `g++ -std=c++17 -g`).
 - `src/lexer.{hpp,cpp}`: tokenizer (`TipToken`, `Token`, positions).
 - `src/ast.hpp`: all AST node types (`Expresie*`, `Instructiune` nodes,
   `TipValoare`, `Structura`, `Functie`, `Program`).

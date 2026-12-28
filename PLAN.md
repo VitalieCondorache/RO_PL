@@ -234,6 +234,8 @@ RO-PL/
   verificarea cerintelor tipurilor din sabloane inainte de compilare
 - [x] optimizari AST simple (pliere constanta, ramuri constante si
   eliminare cod mort)
+- [x] comanda simpla `rompp myprogram.ro` care creeaza automat
+  `myprogram.exe`
 - [x] job de sanitizatoare in CI
 
 ## Gramatica initiala

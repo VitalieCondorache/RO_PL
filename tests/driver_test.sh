@@ -18,6 +18,8 @@ cleanup() {
         "$director/syntax" \
         "$director/semantic" \
         "$director/ok" \
+        "$director/programul_meu.ro" \
+        "$director/programul_meu.exe" \
         "$director/no-g++" \
         "$director/no-g++.rompp.cpp" \
         "$director/apo's-trophe" \
@@ -32,6 +34,7 @@ cleanup() {
         "$director/err"
     rm -rf \
         "$director/ok.dSYM" \
+        "$director/programul_meu.exe.dSYM" \
         "$director/apo's-trophe.dSYM"
     rmdir "$director/fakebin"
     rmdir "$director"
@@ -50,6 +53,7 @@ verifica_esec "$rompp"
 verifica_esec "$rompp" "$sursa" -x executabil
 
 verifica_esec "$rompp" "$director/lipsa.ro" -o "$director/lipsa"
+verifica_esec "$rompp" "$director/lipsa.ro"
 
 cat >"$director/lex.ro" <<'EOF'
 incepe
@@ -122,6 +126,15 @@ sfarsit
 EOF
 "$rompp" "$director/ok.ro" -o "$director/ok"
 test "$("$director/ok")" = "7"
+
+cat >"$director/programul_meu.ro" <<'EOF'
+incepe
+    afiseaza(11);
+sfarsit
+EOF
+"$rompp" "$director/programul_meu.ro"
+test -x "$director/programul_meu.exe"
+test "$("$director/programul_meu.exe")" = "11"
 
 mkdir "$director/fakebin"
 cat >"$director/fakebin/g++" <<'EOF'

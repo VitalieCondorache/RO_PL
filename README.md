@@ -168,7 +168,7 @@ Patru reguli importante:
 Scrie in terminal:
 
 ```bash
-./build-direct/rompp program.ro -o program
+./build-direct/rompp program.ro
 ```
 
 Apasa **Enter**.
@@ -178,21 +178,41 @@ Ce inseamna comanda:
 ```text
 ./build-direct/rompp  -> foloseste compilatorul rompp
 program.ro            -> citeste acest fisier cu cod
--o program            -> face un program nou numit program
 ```
 
-Daca nu vezi nicio eroare, ai reusit. In folderul `RO-PL` apare un
-fisier nou numit `program`.
+Daca nu vezi nicio eroare, ai reusit. `rompp` face automat un fisier
+executabil cu acelasi nume ca fisierul tau, dar cu `.exe` in loc de
+`.ro`.
+
+De exemplu:
+
+- `program.ro` devine `program.exe`;
+- `myprogram.ro` devine `myprogram.exe`;
+- orice alt nume ales de tine devine acelasi nume cu `.exe` la final.
+
+Fisierul `.exe` apare langa fisierul tau cu cod. In folderul `RO-PL`
+apare acum fisierul `program.exe`.
+
+Daca vrei sa ii dai tu alt nume programului, poti scrie si:
+
+```bash
+./build-direct/rompp program.ro -o alt_nume
+```
+
+Atunci fisierul se va numi `alt_nume`.
 
 ## Pasul 6 - ruleaza programul
 
 Scrie in terminal:
 
 ```bash
-./program
+./program.exe
 ```
 
 Apasa **Enter**.
+
+Pe macOS si Linux punem `./` in fata numelui ca sa spunem calculatorului
+sa ruleze programul din folderul curent.
 
 Trebuie sa vezi:
 
@@ -210,13 +230,13 @@ Felicitari! Ai facut primul tau program.
 4. Compileaza din nou:
 
 ```bash
-./build-direct/rompp program.ro -o program
+./build-direct/rompp program.ro
 ```
 
 5. Ruleaza din nou:
 
 ```bash
-./program
+./program.exe
 ```
 
 Nu trebuie sa stergi programul vechi. Comanda de compilare il
@@ -273,13 +293,13 @@ Altfel, compilatorul citeste fisierul vechi.
 Dupa ce schimbi `program.ro`, ruleaza din nou comanda:
 
 ```bash
-./build-direct/rompp program.ro -o program
+./build-direct/rompp program.ro
 ```
 
 Apoi ruleaza:
 
 ```bash
-./program
+./program.exe
 ```
 
 ### Eroarea spune ca lipseste `;`
@@ -903,9 +923,11 @@ si rula la fel ca pe programele tale.
 De exemplu:
 
 ```bash
-./build-direct/rompp examples/clase.ro -o clase
-./clase
+./build-direct/rompp examples/clase.ro
+./examples/clase.exe
 ```
+
+Aici `examples/clase.ro` devine `examples/clase.exe`.
 
 Fisiere utile din `examples/`:
 
@@ -1006,6 +1028,8 @@ Cateva cuvinte importante, pe scurt:
   exemplu `x * 2` cere numere);
 - plia calculele cu valori constante (de exemplu `2 + 3 * 4` devine `14`)
   si scoate codul care nu se mai executa;
+- face automat un fisier executabil `.exe` cu numele fisierului tau (de
+  exemplu `myprogram.ro` devine `myprogram.exe`);
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;

@@ -311,13 +311,21 @@ bool scrieFisier(
 } // namespace
 
 int main(int argc, char* argv[]) {
-    if (argc != 4 || std::string(argv[2]) != "-o") {
-        std::cerr << "Utilizare: rompp fisier.ro -o executabil\n";
+    if (argc != 2 && !(argc == 4 && std::string(argv[2]) == "-o")) {
+        std::cerr << "Utilizare: rompp fisier.ro\n"
+                  << "           rompp fisier.ro -o executabil\n";
         return 1;
     }
 
     const std::string fisierSursa = argv[1];
-    const std::string fisierExecutabil = argv[3];
+    std::string fisierExecutabil;
+    if (argc == 4) {
+        fisierExecutabil = argv[3];
+    } else {
+        std::filesystem::path caleExecutabil(fisierSursa);
+        caleExecutabil.replace_extension(".exe");
+        fisierExecutabil = caleExecutabil.string();
+    }
     const auto continut = citesteFisier(fisierSursa);
     if (!continut.has_value()) {
         std::cerr << fisierSursa
