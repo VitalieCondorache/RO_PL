@@ -89,6 +89,15 @@ private:
         const std::string& derivat,
         const std::string& baza) const;
     std::string numarArgumente(std::size_t numar) const;
+    std::string sugestie(
+        const std::string& nume,
+        const std::vector<std::string>& candidati) const;
+    std::vector<std::string> numeVariabile() const;
+    std::vector<std::string> numeFunctii() const;
+    std::vector<std::string> numeStructuri() const;
+    std::vector<std::string> numeMembri(
+        const std::string& clasa,
+        bool doarMetode) const;
     bool returneazaPeToateCaile(
         const std::vector<std::unique_ptr<Instructiune>>& instructiuni) const;
     bool returneazaPeToateCaile(const Instructiune& instructiune) const;

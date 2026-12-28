@@ -210,6 +210,40 @@ target_compile_options(rompp_struct_order_test PRIVATE
 
 add_test(NAME struct_order COMMAND rompp_struct_order_test)
 
+add_executable(rompp_diagnostics_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    tests/diagnostics_test.cpp
+)
+
+target_compile_features(rompp_diagnostics_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_diagnostics_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME diagnostics COMMAND rompp_diagnostics_test)
+
+add_executable(rompp_debug_symbols_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/codegen.cpp
+    tests/debug_symbols_test.cpp
+)
+
+target_compile_features(rompp_debug_symbols_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_debug_symbols_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME debug_symbols COMMAND rompp_debug_symbols_test)
+
 add_test(
     NAME integration
     COMMAND sh

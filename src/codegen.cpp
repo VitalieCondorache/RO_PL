@@ -1,12 +1,17 @@
 #include "codegen.hpp"
 
-std::string GeneratorCod::genereaza(const Program& program) const {
+#include <algorithm>
+
+std::string GeneratorCod::genereaza(
+    const Program& program,
+    const std::vector<OrigineLinie>& origini) const {
     std::string cod =
         "#include <iostream>\n"
         "#include <string>\n"
         "#include <vector>\n\n";
 
     for (const Structura* structura : ordoneazaStructuri(program)) {
+        emiteOrigine(cod, structura->pozitie, origini);
         cod += antetSablon(structura->sabloane);
         cod += "struct " + structura->nume;
         if (!structura->baza.empty()) {
@@ -14,10 +19,12 @@ std::string GeneratorCod::genereaza(const Program& program) const {
         }
         cod += " {\n";
         for (const auto& camp : structura->campuri) {
+            emiteOrigine(cod, camp.pozitie, origini);
             cod += "    " + numeTipDeclarare(camp.tip) +
                    ' ' + camp.nume + ";\n";
         }
         for (const auto& metoda : structura->metode) {
+            emiteOrigine(cod, metoda->pozitie, origini);
             cod += "    " + numeTipDeclarare(metoda->tipReturn) +
                    ' ' + metoda->nume;
             genereazaParametri(*metoda, cod);
@@ -27,6 +34,7 @@ std::string GeneratorCod::genereaza(const Program& program) const {
     }
 
     for (const auto& functie : program.functii) {
+        emiteOrigine(cod, functie->pozitie, origini);
         cod += antetSablon(functie->sabloane);
         cod += numeTipDeclarare(functie->tipReturn) + ' ';
         genereazaSemnatura(*functie, cod);
@@ -38,33 +46,60 @@ std::string GeneratorCod::genereaza(const Program& program) const {
     }
 
     for (const auto& functie : program.functii) {
-        genereazaFunctie(*functie, cod);
+        genereazaFunctie(*functie, cod, origini);
     }
 
     for (const auto& structura : program.structuri) {
         for (const auto& metoda : structura->metode) {
-            genereazaMetoda(*structura, *metoda, cod);
+            genereazaMetoda(*structura, *metoda, cod, origini);
         }
     }
 
     cod += "int main() {\n";
 
     for (const auto& instructiune : program.instructiuni) {
-        genereazaInstructiune(*instructiune, cod, 1);
+        genereazaInstructiune(*instructiune, cod, 1, origini);
     }
 
     cod += "    return 0;\n}\n";
     return cod;
 }
 
+void GeneratorCod::emiteOrigine(
+    std::string& cod,
+    const Pozitie& pozitie,
+    const std::vector<OrigineLinie>& origini) const {
+    if (origini.empty()) {
+        return;
+    }
+    const std::size_t linie = pozitie.linie > 0 ? pozitie.linie : 1;
+    const std::size_t index =
+        std::min(linie - 1, origini.size() - 1);
+    cod += "#line " + std::to_string(origini[index].linie) + " \"" +
+           escapaFisier(origini[index].fisier) + "\"\n";
+}
+
+std::string GeneratorCod::escapaFisier(const std::string& fisier) const {
+    std::string rezultat;
+    for (const char caracter : fisier) {
+        if (caracter == '"' || caracter == '\\') {
+            rezultat += '\\';
+        }
+        rezultat += caracter;
+    }
+    return rezultat;
+}
+
 void GeneratorCod::genereazaInstructiune(
     const Instructiune& instructiune,
     std::string& cod,
-    const std::size_t nivelIndentare) const {
+    const std::size_t nivelIndentare,
+    const std::vector<OrigineLinie>& origini) const {
     const std::string indent(nivelIndentare * 4, ' ');
 
     if (const auto* declarare =
             dynamic_cast<const Declarare*>(&instructiune)) {
+        emiteOrigine(cod, declarare->pozitie, origini);
         cod += indent + numeTipDeclarare(declarare->tip) +
                ' ' + declarare->nume + " = ";
         genereazaExpresie(*declarare->valoare, cod);
@@ -74,6 +109,7 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* atribuire =
             dynamic_cast<const Atribuire*>(&instructiune)) {
+        emiteOrigine(cod, atribuire->pozitie, origini);
         cod += indent;
         genereazaExpresie(*atribuire->destinatie, cod);
         cod += " = ";
@@ -84,6 +120,7 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* afisare =
             dynamic_cast<const Afisare*>(&instructiune)) {
+        emiteOrigine(cod, afisare->pozitie, origini);
         cod += indent + "std::cout << ";
         genereazaExpresie(*afisare->expresie, cod);
         cod += " << '\\n';\n";
@@ -92,6 +129,7 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* apel =
             dynamic_cast<const ApelFunctieInstr*>(&instructiune)) {
+        emiteOrigine(cod, apel->pozitie, origini);
         cod += indent;
         genereazaExpresie(*apel->expresie, cod);
         cod += ";\n";
@@ -100,6 +138,7 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* returneaza =
             dynamic_cast<const Returneaza*>(&instructiune)) {
+        emiteOrigine(cod, returneaza->pozitie, origini);
         cod += indent + "return ";
         genereazaExpresie(*returneaza->expresie, cod);
         cod += ";\n";
@@ -108,13 +147,14 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* daca =
             dynamic_cast<const Daca*>(&instructiune)) {
+        emiteOrigine(cod, daca->pozitie, origini);
         cod += indent + "if (";
         genereazaConditie(*daca->conditie, cod);
         cod += ") {\n";
 
         for (const auto& ramura : daca->atunci) {
             genereazaInstructiune(
-                *ramura, cod, nivelIndentare + 1);
+                *ramura, cod, nivelIndentare + 1, origini);
         }
 
         cod += indent + '}';
@@ -122,7 +162,7 @@ void GeneratorCod::genereazaInstructiune(
             cod += " else {\n";
             for (const auto& ramura : daca->altfel) {
                 genereazaInstructiune(
-                    *ramura, cod, nivelIndentare + 1);
+                    *ramura, cod, nivelIndentare + 1, origini);
             }
             cod += indent + '}';
         }
@@ -132,13 +172,14 @@ void GeneratorCod::genereazaInstructiune(
 
     if (const auto* catTimp =
             dynamic_cast<const CatTimp*>(&instructiune)) {
+        emiteOrigine(cod, catTimp->pozitie, origini);
         cod += indent + "while (";
         genereazaConditie(*catTimp->conditie, cod);
         cod += ") {\n";
 
         for (const auto& instructiuneCorp : catTimp->corp) {
             genereazaInstructiune(
-                *instructiuneCorp, cod, nivelIndentare + 1);
+                *instructiuneCorp, cod, nivelIndentare + 1, origini);
         }
 
         cod += indent + "}\n";
@@ -147,14 +188,16 @@ void GeneratorCod::genereazaInstructiune(
 
 void GeneratorCod::genereazaFunctie(
     const Functie& functie,
-    std::string& cod) const {
+    std::string& cod,
+    const std::vector<OrigineLinie>& origini) const {
+    emiteOrigine(cod, functie.pozitie, origini);
     cod += antetSablon(functie.sabloane);
     cod += numeTipDeclarare(functie.tipReturn) + ' ';
     genereazaSemnatura(functie, cod);
     cod += " {\n";
 
     for (const auto& instructiune : functie.corp) {
-        genereazaInstructiune(*instructiune, cod, 1);
+        genereazaInstructiune(*instructiune, cod, 1, origini);
     }
 
     cod += "}\n\n";
@@ -163,7 +206,9 @@ void GeneratorCod::genereazaFunctie(
 void GeneratorCod::genereazaMetoda(
     const Structura& structura,
     const Functie& metoda,
-    std::string& cod) const {
+    std::string& cod,
+    const std::vector<OrigineLinie>& origini) const {
+    emiteOrigine(cod, metoda.pozitie, origini);
     cod += antetSablon(structura.sabloane);
     cod += numeTipDeclarare(metoda.tipReturn) + ' ' +
            numeClasa(structura) + "::" + metoda.nume;
@@ -171,7 +216,7 @@ void GeneratorCod::genereazaMetoda(
     cod += " {\n";
 
     for (const auto& instructiune : metoda.corp) {
-        genereazaInstructiune(*instructiune, cod, 1);
+        genereazaInstructiune(*instructiune, cod, 1, origini);
     }
 
     cod += "}\n\n";

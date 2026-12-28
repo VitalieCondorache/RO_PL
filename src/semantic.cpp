@@ -3,6 +3,32 @@
 #include <algorithm>
 #include <utility>
 
+namespace {
+
+std::size_t distantaEditare(
+    const std::string& stanga,
+    const std::string& dreapta) {
+    std::vector<std::size_t> anterior(dreapta.size() + 1);
+    std::vector<std::size_t> curent(dreapta.size() + 1);
+    for (std::size_t index = 0; index <= dreapta.size(); ++index) {
+        anterior[index] = index;
+    }
+    for (std::size_t i = 1; i <= stanga.size(); ++i) {
+        curent[0] = i;
+        for (std::size_t j = 1; j <= dreapta.size(); ++j) {
+            const std::size_t cost =
+                stanga[i - 1] == dreapta[j - 1] ? 0 : 1;
+            curent[j] = std::min(
+                std::min(anterior[j] + 1, curent[j - 1] + 1),
+                anterior[j - 1] + cost);
+        }
+        anterior = curent;
+    }
+    return anterior[dreapta.size()];
+}
+
+} // namespace
+
 std::vector<EroareSemantica> VerificatorSemantic::verifica(
     const Program& program) {
     scopuri_.clear();
@@ -244,7 +270,8 @@ void VerificatorSemantic::verificaMosteniri(const Program& program) {
         if (baza == structuri_.end()) {
             adaugaEroare(
                 "clasa de baza '" + structura->baza +
-                    "' nu este declarata",
+                    "' nu este declarata" +
+                    sugestie(structura->baza, numeStructuri()),
                 structura->pozitieBaza);
             info.baza.clear();
         } else if (!baza->second.sabloane.empty()) {
@@ -537,7 +564,8 @@ TipValoare VerificatorSemantic::verificaExpresie(
         if (!tip.has_value()) {
             adaugaEroare(
                 "variabila '" + variabila->nume +
-                    "' nu este declarata",
+                    "' nu este declarata" +
+                    sugestie(variabila->nume, numeVariabile()),
                 variabila->pozitie);
             return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
@@ -744,7 +772,8 @@ TipValoare VerificatorSemantic::verificaExpresie(
         if (structura == structuri_.end()) {
             adaugaEroare(
                 "structura '" + baza.tipStructura +
-                    "' nu este declarata",
+                    "' nu este declarata" +
+                    sugestie(baza.tipStructura, numeStructuri()),
                 pozitie);
             return TipValoare{TipData::Necunoscut, false, false, "", {}};
         }
@@ -758,7 +787,10 @@ TipValoare VerificatorSemantic::verificaExpresie(
             } else {
                 adaugaEroare(
                     "structura '" + baza.tipStructura +
-                        "' nu contine membrul '" + membru->membru + "'",
+                        "' nu contine membrul '" + membru->membru + "'" +
+                        sugestie(
+                            membru->membru,
+                            numeMembri(baza.tipStructura, false)),
                     pozitie);
             }
             return TipValoare{TipData::Necunoscut, false, false, "", {}};
@@ -797,7 +829,8 @@ TipValoare VerificatorSemantic::verificaExpresie(
         if (structura == structuri_.end()) {
             adaugaEroare(
                 "structura '" + baza.tipStructura +
-                    "' nu este declarata",
+                    "' nu este declarata" +
+                    sugestie(baza.tipStructura, numeStructuri()),
                 apelMetoda->pozitie);
             for (const auto& argument : apelMetoda->argumente) {
                 verificaExpresie(*argument, apelMetoda->pozitie);
@@ -816,7 +849,10 @@ TipValoare VerificatorSemantic::verificaExpresie(
             } else {
                 adaugaEroare(
                     "structura '" + baza.tipStructura +
-                        "' nu are metoda '" + apelMetoda->nume + "'",
+                        "' nu are metoda '" + apelMetoda->nume + "'" +
+                        sugestie(
+                            apelMetoda->nume,
+                            numeMembri(baza.tipStructura, true)),
                     apelMetoda->pozitie);
             }
             for (const auto& argument : apelMetoda->argumente) {
@@ -889,7 +925,8 @@ TipValoare VerificatorSemantic::verificaExpresie(
         const auto functie = functii_.find(apel->nume);
         if (functie == functii_.end()) {
             adaugaEroare(
-                "functia '" + apel->nume + "' nu este declarata",
+                "functia '" + apel->nume + "' nu este declarata" +
+                    sugestie(apel->nume, numeFunctii()),
                 apel->pozitie);
             for (const auto& argument : apel->argumente) {
                 verificaExpresie(*argument, apel->pozitie);
@@ -915,7 +952,8 @@ void VerificatorSemantic::verificaInitializareStructura(
     if (structura == structuri_.end()) {
         adaugaEroare(
             "structura '" + tip.tipStructura +
-                "' nu este declarata",
+                "' nu este declarata" +
+                sugestie(tip.tipStructura, numeStructuri()),
             pozitie);
         return;
     }
@@ -1256,7 +1294,8 @@ void VerificatorSemantic::verificaTipStructura(
     if (structura == structuri_.end()) {
         adaugaEroare(
             "structura '" + tip.tipStructura +
-                "' nu este declarata",
+                "' nu este declarata" +
+                sugestie(tip.tipStructura, numeStructuri()),
             pozitie);
         return;
     }
@@ -1402,6 +1441,79 @@ std::string VerificatorSemantic::numarArgumente(
         return "1 argument";
     }
     return std::to_string(numar) + " argumente";
+}
+
+std::string VerificatorSemantic::sugestie(
+    const std::string& nume,
+    const std::vector<std::string>& candidati) const {
+    const std::size_t prag = nume.size() <= 3 ? 1 : 2;
+    std::vector<std::string> ordonati = candidati;
+    std::sort(ordonati.begin(), ordonati.end());
+    std::string celMaiBun;
+    std::size_t distantaMinima = prag + 1;
+    for (const auto& candidat : ordonati) {
+        const std::size_t distanta =
+            distantaEditare(nume, candidat);
+        if (distanta <= prag && distanta < distantaMinima) {
+            distantaMinima = distanta;
+            celMaiBun = candidat;
+        }
+    }
+    if (celMaiBun.empty()) {
+        return "";
+    }
+    return "; poate ai vrut '" + celMaiBun + "'";
+}
+
+std::vector<std::string> VerificatorSemantic::numeVariabile() const {
+    std::vector<std::string> nume;
+    for (const auto& scop : scopuri_) {
+        for (const auto& intrare : scop) {
+            nume.push_back(intrare.first);
+        }
+    }
+    return nume;
+}
+
+std::vector<std::string> VerificatorSemantic::numeFunctii() const {
+    std::vector<std::string> nume;
+    for (const auto& intrare : functii_) {
+        nume.push_back(intrare.first);
+    }
+    if (clasaCurenta_ != nullptr) {
+        const auto metode =
+            numeMembri(clasaCurenta_->nume, true);
+        nume.insert(nume.end(), metode.begin(), metode.end());
+    }
+    return nume;
+}
+
+std::vector<std::string> VerificatorSemantic::numeStructuri() const {
+    std::vector<std::string> nume;
+    for (const auto& intrare : structuri_) {
+        nume.push_back(intrare.first);
+    }
+    return nume;
+}
+
+std::vector<std::string> VerificatorSemantic::numeMembri(
+    const std::string& clasa,
+    const bool doarMetode) const {
+    std::vector<std::string> nume;
+    std::string curent = clasa;
+    while (!curent.empty()) {
+        const auto& info = structuri_.at(curent);
+        if (!doarMetode) {
+            for (const auto& intrare : info.campuri) {
+                nume.push_back(intrare.first);
+            }
+        }
+        for (const auto& intrare : info.metode) {
+            nume.push_back(intrare.first);
+        }
+        curent = info.baza;
+    }
+    return nume;
 }
 
 bool VerificatorSemantic::declara(

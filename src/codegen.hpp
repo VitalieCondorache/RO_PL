@@ -6,31 +6,46 @@
 #include <string>
 #include <vector>
 
+struct OrigineLinie {
+    std::string fisier;
+    std::size_t linie;
+};
+
 class GeneratorCod {
 public:
-    std::string genereaza(const Program& program) const;
+    std::string genereaza(
+        const Program& program,
+        const std::vector<OrigineLinie>& origini = {}) const;
 
 private:
     void genereazaInstructiune(
         const Instructiune& instructiune,
         std::string& cod,
-        std::size_t nivelIndentare) const;
+        std::size_t nivelIndentare,
+        const std::vector<OrigineLinie>& origini) const;
     void genereazaExpresie(
         const Expresie& expresie,
         std::string& cod) const;
     void genereazaFunctie(
         const Functie& functie,
-        std::string& cod) const;
+        std::string& cod,
+        const std::vector<OrigineLinie>& origini) const;
     void genereazaMetoda(
         const Structura& structura,
         const Functie& metoda,
-        std::string& cod) const;
+        std::string& cod,
+        const std::vector<OrigineLinie>& origini) const;
     void genereazaSemnatura(
         const Functie& functie,
         std::string& cod) const;
     void genereazaParametri(
         const Functie& functie,
         std::string& cod) const;
+    void emiteOrigine(
+        std::string& cod,
+        const Pozitie& pozitie,
+        const std::vector<OrigineLinie>& origini) const;
+    std::string escapaFisier(const std::string& fisier) const;
     std::string numeTipCpp(TipData tip) const;
     std::string numeTipDeclarare(const TipValoare& tip) const;
     std::string antetSablon(

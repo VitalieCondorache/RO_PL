@@ -240,6 +240,25 @@ logic  -> adevarat sau fals
 real   -> numar cu virgula
 ```
 
+## Cum arata o eroare
+
+Cand ceva nu este scris corect, rompp arata:
+
+- fisierul;
+- linia si coloana;
+- ce este gresit;
+- linia de cod si un semn `^` sub locul gresit.
+
+Uneori primesti si o sugestie.
+
+Exemplu:
+
+```text
+program.ro:3:14: eroare: variabila 'totl' nu este declarata; poate ai vrut 'total'
+    afiseaza(totl);
+             ^
+```
+
 ## Ruleaza din nou dupa modificare
 
 1. Deschide `program.ro`.
@@ -592,6 +611,9 @@ fisier .ro
   -> foloseste g++
   -> face executabilul
 ```
+
+Codul C++ generat pastreaza numarul liniei din fisierul `.ro`, iar
+executabilul are simboluri de depanare.
 
 ## Teste
 

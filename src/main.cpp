@@ -216,39 +216,70 @@ LinieOrigine origineaza(
     return sursa.origini[index];
 }
 
+std::vector<std::string> imparteLinii(const std::string& text) {
+    std::vector<std::string> linii;
+    std::string curenta;
+    for (const char caracter : text) {
+        if (caracter == '\n') {
+            linii.push_back(curenta);
+            curenta.clear();
+        } else {
+            curenta += caracter;
+        }
+    }
+    linii.push_back(curenta);
+    return linii;
+}
+
+void afiseazaEroare(
+    const SursaExtinsa& sursa,
+    const std::vector<std::string>& linii,
+    const std::string& mesaj,
+    const std::size_t linie,
+    const std::size_t coloana) {
+    const LinieOrigine origine = origineaza(sursa, linie);
+    std::cerr << origine.fisier << ':' << origine.linie << ':'
+              << coloana << ": eroare: " << mesaj << '\n';
+    const std::string& continut =
+        linii[std::min(linie, linii.size()) - 1];
+    std::cerr << "    " << continut << '\n';
+    const std::size_t spatii = coloana - 1;
+    std::cerr << "    " << std::string(spatii, ' ') << "^\n";
+}
+
 void afiseazaEroriLexicale(
     const SursaExtinsa& sursa,
     const std::vector<EroareLexical>& erori) {
+    const std::vector<std::string> linii =
+        imparteLinii(sursa.text);
     for (const auto& eroare : erori) {
-        const LinieOrigine origine =
-            origineaza(sursa, eroare.linie);
-        std::cerr << origine.fisier << ':' << origine.linie << ':'
-                  << eroare.coloana << ": eroare: "
-                  << eroare.mesaj << '\n';
+        afiseazaEroare(
+            sursa, linii, eroare.mesaj,
+            eroare.linie, eroare.coloana);
     }
 }
 
 void afiseazaEroriSintaxa(
     const SursaExtinsa& sursa,
     const std::vector<EroareSintaxa>& erori) {
+    const std::vector<std::string> linii =
+        imparteLinii(sursa.text);
     for (const auto& eroare : erori) {
-        const LinieOrigine origine =
-            origineaza(sursa, eroare.linie);
-        std::cerr << origine.fisier << ':' << origine.linie << ':'
-                  << eroare.coloana << ": eroare: "
-                  << eroare.mesaj << '\n';
+        afiseazaEroare(
+            sursa, linii, eroare.mesaj,
+            eroare.linie, eroare.coloana);
     }
 }
 
 void afiseazaEroriSemantice(
     const SursaExtinsa& sursa,
     const std::vector<EroareSemantica>& erori) {
+    const std::vector<std::string> linii =
+        imparteLinii(sursa.text);
     for (const auto& eroare : erori) {
-        const LinieOrigine origine =
-            origineaza(sursa, eroare.linie);
-        std::cerr << origine.fisier << ':' << origine.linie << ':'
-                  << eroare.coloana << ": eroare: "
-                  << eroare.mesaj << '\n';
+        afiseazaEroare(
+            sursa, linii, eroare.mesaj,
+            eroare.linie, eroare.coloana);
     }
 }
 
@@ -332,8 +363,16 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    std::vector<OrigineLinie> originiCod;
+    originiCod.reserve(sursaExpandata.origini.size());
+    for (const auto& origine : sursaExpandata.origini) {
+        originiCod.push_back(
+            OrigineLinie{origine.fisier, origine.linie});
+    }
+
     GeneratorCod generator;
-    const std::string codCpp = generator.genereaza(program);
+    const std::string codCpp =
+        generator.genereaza(program, originiCod);
     const std::filesystem::path fisierTemporar =
         std::filesystem::path(fisierExecutabil).string() +
         ".rompp.cpp";
@@ -345,7 +384,7 @@ int main(int argc, char* argv[]) {
     }
 
     const std::string comanda =
-        "g++ -std=c++17 " + citez(fisierTemporar.string()) +
+        "g++ -std=c++17 -g " + citez(fisierTemporar.string()) +
         " -o " + citez(fisierExecutabil);
     const int rezultat = std::system(comanda.c_str());
     std::filesystem::remove(fisierTemporar);

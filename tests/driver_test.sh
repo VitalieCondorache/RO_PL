@@ -22,8 +22,18 @@ cleanup() {
         "$director/no-g++.rompp.cpp" \
         "$director/apo's-trophe" \
         "$director/apo's-trophe.rompp.cpp" \
+        "$director/sugestie.ro" \
+        "$director/sugestie" \
+        "$director/ciclic.ro" \
+        "$director/ciclic" \
+        "$director/args.txt" \
+        "$director/fakebin/g++" \
         "$director/out" \
         "$director/err"
+    rm -rf \
+        "$director/ok.dSYM" \
+        "$director/apo's-trophe.dSYM"
+    rmdir "$director/fakebin"
     rmdir "$director"
 }
 
@@ -48,6 +58,8 @@ sfarsit
 EOF
 verifica_esec "$rompp" "$director/lex.ro" -o "$director/lex"
 grep -q ':2:5: eroare:' "$director/err"
+grep -q '^        @$' "$director/err"
+grep -q '^        \^$' "$director/err"
 
 cat >"$director/syntax.ro" <<'EOF'
 incepe
@@ -56,6 +68,8 @@ sfarsit
 EOF
 verifica_esec "$rompp" "$director/syntax.ro" -o "$director/syntax"
 grep -q ':3:1: eroare:' "$director/err"
+grep -q '^    sfarsit$' "$director/err"
+grep -q '^    \^$' "$director/err"
 
 cat >"$director/semantic.ro" <<'EOF'
 incepe
@@ -64,6 +78,7 @@ sfarsit
 EOF
 verifica_esec "$rompp" "$director/semantic.ro" -o "$director/semantic"
 grep -q ':2:14: eroare:' "$director/err"
+grep -q '^        afiseaza(y);$' "$director/err"
 
 cat >"$director/importat-gresit.ro" <<'EOF'
 functie intreg f() {
@@ -78,6 +93,28 @@ EOF
 verifica_esec "$rompp" "$director/importator.ro" -o "$director/importator"
 grep -E -q 'importat-gresit\.ro:2:[0-9]+: eroare:' "$director/err"
 
+cat >"$director/sugestie.ro" <<'EOF'
+incepe
+    intreg total = 1;
+    afiseaza(totl);
+sfarsit
+EOF
+verifica_esec "$rompp" "$director/sugestie.ro" -o "$director/sugestie"
+grep -q "poate ai vrut 'total'" "$director/err"
+
+cat >"$director/ciclic.ro" <<'EOF'
+incepe
+clasa X {
+    Y y;
+}
+clasa Y {
+    X x;
+}
+sfarsit
+EOF
+verifica_esec "$rompp" "$director/ciclic.ro" -o "$director/ciclic"
+grep -E -q 'ciclic\.ro:3:[0-9]+:' "$director/err"
+
 cat >"$director/ok.ro" <<'EOF'
 incepe
     afiseaza(7);
@@ -85,6 +122,17 @@ sfarsit
 EOF
 "$rompp" "$director/ok.ro" -o "$director/ok"
 test "$("$director/ok")" = "7"
+
+mkdir "$director/fakebin"
+cat >"$director/fakebin/g++" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" > "$FAKE_GPP_ARGS"
+EOF
+chmod +x "$director/fakebin/g++"
+PATH="$director/fakebin:$PATH" \
+    FAKE_GPP_ARGS="$director/args.txt" \
+    "$rompp" "$director/ok.ro" -o "$director/ok"
+grep -q '^-g$' "$director/args.txt"
 
 verifica_esec "$rompp" "$director/ok.ro" -o "$director/no-dir/out"
 

@@ -42,6 +42,8 @@ compileaza_test_obiect inheritance_test inheritance_test
 compileaza_test_obiect dynamic_arrays_test dynamic_arrays_test
 compileaza_test_obiect templates_test templates_test
 compileaza_test_obiect struct_order_test struct_order_test
+compileaza_test_obiect diagnostics_test diagnostics_test
+compileaza_test_obiect debug_symbols_test debug_symbols_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -93,6 +95,15 @@ g++ --coverage \
     "$director/codegen.o" "$director/struct_order_test.o" \
     -o "$director/struct_order_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" \
+    "$director/diagnostics_test.o" \
+    -o "$director/diagnostics_test"
+g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/codegen.o" "$director/debug_symbols_test.o" \
+    -o "$director/debug_symbols_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" \
@@ -109,6 +120,8 @@ g++ --coverage \
 "$director/dynamic_arrays_test"
 "$director/templates_test"
 "$director/struct_order_test"
+"$director/diagnostics_test"
+"$director/debug_symbols_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
