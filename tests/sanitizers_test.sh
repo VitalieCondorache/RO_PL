@@ -38,6 +38,7 @@ compileaza diagnostics_test "$project/src/lexer.cpp" "$project/src/parser.cpp" "
 compileaza debug_symbols_test "$project/src/lexer.cpp" "$project/src/parser.cpp" "$project/src/codegen.cpp" "$project/tests/debug_symbols_test.cpp"
 compileaza control_flow_test $surse "$project/tests/control_flow_test.cpp"
 compileaza input_conversions_test $surse "$project/tests/input_conversions_test.cpp"
+compileaza multidimensional_arrays_test $surse "$project/tests/multidimensional_arrays_test.cpp"
 compileaza rompp "$project/src/main.cpp" $surse
 
 "$director/lexer_test"
@@ -55,6 +56,7 @@ compileaza rompp "$project/src/main.cpp" $surse
 "$director/debug_symbols_test"
 "$director/control_flow_test"
 "$director/input_conversions_test"
+"$director/multidimensional_arrays_test"
 
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
@@ -74,5 +76,10 @@ rezultat_citeste="$(printf 'Salut Ana Maria\n21\n9.5')"
 sh "$project/tests/input_integration_test.sh" \
     "$director/rompp" "$project/examples/citeste.ro" \
     "$intrare_citeste" "$rezultat_citeste"
+
+rezultat_matrice="$(printf '2\n2\n9\n3\n7')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/matrice.ro" \
+    "$rezultat_matrice"
 
 echo "Sanitizatoarele au trecut pentru toate testele."

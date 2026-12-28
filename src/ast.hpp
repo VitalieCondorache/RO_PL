@@ -26,13 +26,15 @@ struct TipValoare {
     bool estePointer = false;
     std::string tipStructura;
     std::vector<TipValoare> argumenteSablon;
+    std::size_t dimensiuniTablou = 1;
 
     bool operator==(const TipValoare& altul) const {
         return tip == altul.tip &&
                esteTablou == altul.esteTablou &&
                estePointer == altul.estePointer &&
                tipStructura == altul.tipStructura &&
-               argumenteSablon == altul.argumenteSablon;
+               argumenteSablon == altul.argumenteSablon &&
+               dimensiuniTablou == altul.dimensiuniTablou;
     }
 
     bool operator!=(const TipValoare& altul) const {

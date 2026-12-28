@@ -280,6 +280,27 @@ target_compile_options(rompp_input_conversions_test PRIVATE
 
 add_test(NAME input_conversions COMMAND rompp_input_conversions_test)
 
+add_executable(rompp_multidimensional_arrays_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    tests/multidimensional_arrays_test.cpp
+)
+
+target_compile_features(rompp_multidimensional_arrays_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_multidimensional_arrays_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(
+    NAME multidimensional_arrays
+    COMMAND rompp_multidimensional_arrays_test
+)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -404,4 +425,13 @@ add_test(
         ${CMAKE_SOURCE_DIR}/examples/citeste.ro
         "Ana Maria\n20\n9.5\n"
         "Salut Ana Maria\n21\n9.5"
+)
+
+add_test(
+    NAME integration_matrice
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/matrice.ro
+        "2\n2\n9\n3\n7"
 )

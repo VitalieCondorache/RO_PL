@@ -346,7 +346,11 @@ std::string GeneratorCod::numeTipDeclarare(
         rezultat += '>';
     }
     if (tip.esteTablou) {
-        rezultat = "std::vector<" + rezultat + ">";
+        for (std::size_t nivel = 0;
+             nivel < tip.dimensiuniTablou;
+             ++nivel) {
+            rezultat = "std::vector<" + rezultat + ">";
+        }
     }
     if (tip.estePointer) {
         rezultat += '*';

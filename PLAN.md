@@ -332,6 +332,6 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
 - [x] 7. Adaugarea simbolurilor de depanare.
 - [ ] 8. Adaugarea optimizarilor.
 - [ ] 9. Adaugarea unui linker si a unui format propriu de obiect.
-- [ ] 10. Tablouri cu mai multe dimensiuni (`intreg[][]`).
+- [x] 10. Tablouri cu mai multe dimensiuni (`intreg[][]`).
 - [ ] 11. Apel explicit de sabloane (`functie<intreg>(...)`) si
   verificarea tipurilor din sabloane.

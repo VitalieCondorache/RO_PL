@@ -647,6 +647,33 @@ Numar: 3
 13
 ```
 
+### Program 15 - tablou cu doua dimensiuni
+
+Un tablou poate avea mai multe dimensiuni.
+
+Scrie cate un `[]` pentru fiecare dimensiune, de exemplu `intreg[][]`.
+
+La un element ajungi cu `matrice[i][j]`.
+
+```text
+incepe
+    intreg[][] matrice = [[1, 2], [3, 4]];
+
+    afiseaza(matrice[0][1]);
+    matrice[0][1] = 9;
+    afiseaza(matrice[1][0]);
+    afiseaza(matrice.lungime());
+sfarsit
+```
+
+Rezultat:
+
+```text
+2
+3
+2
+```
+
 ## Cuvinte pe care le poti folosi
 
 ```text
@@ -697,6 +724,7 @@ rompp poate:
 - crea tablouri;
 - crea tablouri dinamice (`adauga`, `lungime`, `sterge`, `insereaza`,
   `goleste`, `ultimul`);
+- crea tablouri cu mai multe dimensiuni;
 - crea structuri;
 - crea clase cu campuri si metode;
 - crea clase care mostenesc alte clase;
@@ -711,7 +739,6 @@ rompp poate:
 rompp nu poate inca:
 
 - mostenire multipla (o clasa are un singur parinte);
-- tablouri cu mai multe dimensiuni;
 - apeluri de sabloane cu tipul scris manual, de exemplu
   `identitate<intreg>(5)`;
 - verificarea tipurilor din interiorul sabloanelor inainte de compilare.

@@ -946,13 +946,18 @@ bool Parser::parseazaTipDeclarare(TipValoare& tip) {
         return false;
     }
 
-    if (este(TipToken::ParantezaPatrataStanga)) {
+    std::size_t nivelTablou = 0;
+    while (este(TipToken::ParantezaPatrataStanga)) {
         avanseaza();
         if (!asteapta(TipToken::ParantezaPatrataDreapta,
                       "se astepta ']' dupa '['")) {
             return false;
         }
+        ++nivelTablou;
+    }
+    if (nivelTablou > 0) {
         tip.esteTablou = true;
+        tip.dimensiuniTablou = nivelTablou;
     }
 
     if (este(TipToken::Inmultire)) {

@@ -1,0 +1,14 @@
+incepe
+    intreg[][] matrice = [[1, 2], [3, 4]];
+
+    afiseaza(matrice.lungime());
+    afiseaza(matrice[0][1]);
+
+    matrice[0][1] = 9;
+    afiseaza(matrice[0][1]);
+
+    intreg[] rand = [7, 8];
+    matrice.adauga(rand);
+    afiseaza(matrice.lungime());
+    afiseaza(matrice.ultimul()[0]);
+sfarsit

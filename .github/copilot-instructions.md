@@ -171,19 +171,21 @@ paths in tests.
   `importa`.
 - Preserved features: imports, functions and recursion, structs/classes
   with fields and methods, single inheritance with value/pointer upcasts,
-  dynamic arrays (`std::vector`) with built-in methods, function/class
+  dynamic arrays (`std::vector`) with built-in methods, multidimensional
+  arrays such as `intreg[][]` (nested `std::vector`), function/class
   templates with deduction and explicit generated template arguments,
   `pentru (init; conditie; pas)`, `altfel daca`, integer-only `%`,
   loop-only `opreste`/`continua`, `citeste` for `intreg`/`real`/`text`,
   conversions `text(x)`, `intreg(x)`, `real(x)`, friendly diagnostics
   with source snippet and suggestions, `#line` mapping and `-g` debug
-  symbols.
+  symbols. An empty array literal `[]` is compatible with any array type
+  because its element type is `TipData::Necunoscut` with one array
+  dimension.
 - Documented limitations (do not contradict or silently change): single
   inheritance only; template classes cannot inherit or be inherited; no
-  multidimensional arrays; no user-written explicit template call syntax;
-  template bodies are type-checked loosely and validated by `g++` at
-  instantiation; runtime bounds/parse errors are unchecked, like raw
-  indexing.
+  user-written explicit template call syntax; template bodies are
+  type-checked loosely and validated by `g++` at instantiation; runtime
+  bounds/parse errors are unchecked, like raw indexing.
 
 ## Workflow for every change
 
