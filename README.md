@@ -1,30 +1,55 @@
 # rompp - invata sa faci programe
 
-`rompp` este un program care citeste cod in limba romana si face un
-program pe calculator.
+`rompp` este un instrument care te ajuta sa scrii programe in limba romana.
 
-In acest README:
+Tu scrii instructiuni simple intr-un fisier care se termina cu `.ro`, iar
+`rompp` transforma aceste instructiuni intr-un program pe care il poti
+rula pe calculator.
 
-- folosim cuvinte mici;
-- aratam fiecare pas;
-- aratam ce trebuie sa vezi;
-- nu folosim cuvinte grele.
+De exemplu, scrii in fisierul `program.ro`:
+
+```text
+incepe
+    afiseaza("Salut!");
+sfarsit
+```
+
+Apoi compilezi si rulezi programul, iar pe ecran apare:
+
+```text
+Salut!
+```
+
+## Cum sa folosesti acest README
+
+Citeste de sus in jos si incearca fiecare pas.
+
+- Fiecare pas spune exact ce trebuie sa scrii.
+- Fiecare program are un rezultat asteptat, scris dupa `Rezultat:`.
+- Daca ceva nu merge, nu te ingrijora: mergi la sectiunea
+  "Daca nu merge".
+- Nu ai nevoie sa stii C++, engleza sau cum functioneaza un compilator.
+  Aici inveti totul pas cu pas.
 
 ## Ce vei face
 
 Vei face trei lucruri:
 
 ```text
-1. Scrii cod in fisierul program.ro.
-2. Compileaza codul.
-3. Rulezi programul.
+1. Scrii codul intr-un fisier .ro.
+2. Compilezi codul cu rompp.
+3. Rulezi programul facut.
 ```
+
+Compilarea este ca atunci cand traduci o reteta dintr-o limba in alta:
+`rompp` citeste codul tau si face un program pe care calculatorul il
+intelege.
 
 ## Ce trebuie sa ai
 
 Ai nevoie de:
 
-1. Visual Studio Code;
+1. Visual Studio Code (numit mai jos si VS Code);
 2. folderul `RO-PL`;
 3. un terminal in VS Code;
 4. programul `g++`.
@@ -36,7 +61,7 @@ Nu ai nevoie de:
 - cunostinte de C++;
 - cunostinte despre compilatoare.
 
-## Pasul 1 - deschide folderul
+## Pasul 1 - deschide folderul RO-PL
 
 1. Deschide Visual Studio Code.
 2. Apasa **File**.
@@ -45,9 +70,10 @@ Nu ai nevoie de:
 5. Apasa **Terminal**.
 6. Apasa **New Terminal**.
 
-Acum ai un terminal in partea de jos.
+Acum ai un terminal in partea de jos a ferestrei. Acolo vei scrie
+comenzile. Comenzile se scriu si apoi se apasa **Enter**.
 
-## Pasul 2 - verifica g++
+## Pasul 2 - verifica daca g++ functioneaza
 
 Scrie in terminal:
 
@@ -59,7 +85,7 @@ Apasa **Enter**.
 
 Daca vezi un numar de versiune, este bine.
 
-Daca vezi:
+Daca vezi mesajul:
 
 ```text
 command not found
@@ -68,7 +94,11 @@ command not found
 atunci `g++` nu este instalat. Instaleaza `g++`, inchide VS Code,
 deschide din nou VS Code si repeta pasul.
 
-## Pasul 3 - fa compilatorul rompp
+## Pasul 3 - creeaza compilatorul rompp
+
+Compilatorul `rompp` este un program care citeste codul tau si il
+transforma in program executabil. Trebuie sa il construiesti o singura
+data.
 
 Scrie in terminal:
 
@@ -76,27 +106,30 @@ Scrie in terminal:
 mkdir -p build-direct
 g++ -std=c++17 -Wall -Wextra -Wpedantic \
     src/main.cpp src/lexer.cpp src/parser.cpp \
-    src/semantic.cpp src/codegen.cpp \
+    src/semantic.cpp src/codegen.cpp src/optimizer.cpp \
     -o build-direct/rompp
 ```
 
 Apasa **Enter**.
 
-Daca nu vezi nicio eroare, ai reusit.
+Nu trebuie sa intelegi ce face fiecare cuvant din comanda. Doar
+copiaz-o exact si ruleaz-o.
 
-Verifica ca exista acest fisier:
+Daca nu vezi nicio eroare, ai reusit. Acum exista fisierul:
 
 ```text
 build-direct/rompp
 ```
 
-## Pasul 4 - fa primul fisier
+Acesta este compilatorul tau.
+
+## Pasul 4 - scrie primul program
 
 In VS Code:
 
 1. Apasa **File**.
 2. Apasa **New File**.
-3. Scrie exact:
+3. Scrie exact acest cod:
 
 ```text
 incepe
@@ -107,7 +140,7 @@ sfarsit
 
 4. Apasa **File**.
 5. Apasa **Save**.
-6. Scrie numele:
+6. Scrie numele fisierului:
 
 ```text
 program.ro
@@ -115,14 +148,22 @@ program.ro
 
 7. Salveaza fisierul in folderul `RO-PL`.
 
-Important:
+Ce face programul, linie cu linie:
 
-- scrie `incepe` la inceput;
-- scrie `sfarsit` la sfarsit;
-- pune `;` la sfarsitul instructiunilor;
-- nu folosi diacritice.
+- `incepe` spune unde incepe programul;
+- `intreg x = 5;` face o casuta numita `x` si pune in ea numarul `5`;
+- `afiseaza(x + 2);` calculeaza `5 + 2` si arata rezultatul pe ecran;
+- `sfarsit` spune unde se termina programul.
 
-## Pasul 5 - compileaza
+Patru reguli importante:
+
+- scrie `incepe` la inceputul programului;
+- scrie `sfarsit` la sfarsitul programului;
+- pune `;` la sfarsitul fiecarei instructiuni;
+- nu folosi diacritice: scrie numai litere mici, fara semne (de exemplu
+  `intreg`).
+
+## Pasul 5 - compileaza programul
 
 Scrie in terminal:
 
@@ -132,17 +173,18 @@ Scrie in terminal:
 
 Apasa **Enter**.
 
-Ce inseamna:
+Ce inseamna comanda:
 
 ```text
-./build-direct/rompp  -> foloseste compilatorul
-program.ro            -> citeste acest fisier
--o program            -> face fisierul program
+./build-direct/rompp  -> foloseste compilatorul rompp
+program.ro            -> citeste acest fisier cu cod
+-o program            -> face un program nou numit program
 ```
 
-Daca nu vezi nicio eroare, ai reusit.
+Daca nu vezi nicio eroare, ai reusit. In folderul `RO-PL` apare un
+fisier nou numit `program`.
 
-## Pasul 6 - ruleaza
+## Pasul 6 - ruleaza programul
 
 Scrie in terminal:
 
@@ -158,13 +200,91 @@ Trebuie sa vezi:
 7
 ```
 
-Acum ai facut primul program.
+Felicitari! Ai facut primul tau program.
+
+## Cum modifici programul si il rulezi din nou
+
+1. Deschide fisierul `program.ro`.
+2. Schimba codul.
+3. Salveaza cu **Ctrl+S** sau **Cmd+S**.
+4. Compileaza din nou:
+
+```bash
+./build-direct/rompp program.ro -o program
+```
+
+5. Ruleaza din nou:
+
+```bash
+./program
+```
+
+Nu trebuie sa stergi programul vechi. Comanda de compilare il
+inlocuieste cu programul nou.
+
+Important: dupa fiecare modificare, salveaza fisierul si compileaza din
+nou. Daca doar salvezi si rulezi vechiul program, vezi rezultatul vechi.
+
+## Cum citesti o eroare
+
+Cand ceva nu este scris corect, `rompp` nu face programul si iti spune
+unde este problema.
+
+O eroare arata asa:
+
+```text
+program.ro:3:14: eroare: variabila 'totl' nu este declarata; poate ai vrut 'total'
+    afiseaza(totl);
+             ^
+```
+
+Cum se citeste:
+
+- `program.ro` este fisierul cu problema;
+- `3` este linia din fisier;
+- `14` este coloana de pe linie;
+- `eroare:` urmeaza explicatia problemei;
+- linia de cod de dedesubt arata codul tau;
+- semnul `^` arata exact locul gresit;
+- uneori primesti si o sugestie: `poate ai vrut 'total'`.
+
+Ce sa faci:
+
+1. Deschide fisierul si cauta linia spusa.
+2. Uita-te la locul aratat de `^`.
+3. Citeste mesajul si corecteaza.
+4. Salveaza fisierul.
+5. Compileaza din nou.
+
+Erorile nu sunt greseli grave. Sunt indicii care te ajuta sa repari
+programul.
 
 ## Daca nu merge
 
-Nu te speria. Citeste eroarea.
+Nu te speria. Citeste mesajul si incearca din nou.
+
+### Am uitat sa salvez fisierul
+
+Dupa ce schimbi codul in VS Code, apasa **Ctrl+S** (sau **Cmd+S**).
+Altfel, compilatorul citeste fisierul vechi.
+
+### Am uitat sa compilez din nou
+
+Dupa ce schimbi `program.ro`, ruleaza din nou comanda:
+
+```bash
+./build-direct/rompp program.ro -o program
+```
+
+Apoi ruleaza:
+
+```bash
+./program
+```
 
 ### Eroarea spune ca lipseste `;`
+
+Fiecare instructiune se termina cu `;`.
 
 Gresit:
 
@@ -178,9 +298,9 @@ Corect:
 afiseaza(1);
 ```
 
-Pune `;` la sfarsit.
-
 ### Eroarea spune ca lipseste `)`
+
+Parantezele trebuie sa fie perechi: fiecare `(` are nevoie de un `)`.
 
 Gresit:
 
@@ -194,13 +314,25 @@ Corect:
 afiseaza(1);
 ```
 
-Pune `)` inainte de `;`.
+### Eroarea spune ca lipseste `}` sau `sfarsit`
 
-### Eroarea spune ca lipseste `}`
+Verifica doua lucruri:
 
-Verifica daca ai scris `sfarsit` la sfarsitul programului.
+- ai scris `sfarsit` la sfarsitul programului?
+- pentru fiecare `{` ai scris si `}`?
+
+Exemplu corect:
+
+```text
+daca (x > 0) {
+    afiseaza("Pozitiv");
+}
+```
 
 ### Eroarea spune ca variabila nu este declarata
+
+Calculatorul trebuie sa stie ce fel de valoare are o variabila. Mai intai
+o declari, apoi o folosesti.
 
 Gresit:
 
@@ -215,9 +347,16 @@ intreg x = 5;
 afiseaza(x);
 ```
 
-Mai intai spune ce tip are variabila.
-
 ### Eroarea spune ca tipul nu este bun
+
+Fiecare valoare are un tip. Foloseste tipul potrivit:
+
+```text
+intreg -> numar intreg, de exemplu 5
+text   -> cuvinte, de exemplu "Ana"
+logic  -> adevarat sau fals
+real   -> numar cu zecimale, de exemplu 3.5
+```
 
 Gresit:
 
@@ -231,56 +370,72 @@ Corect:
 text x = "Ana";
 ```
 
-Foloseste tipul potrivit:
+### Am scris cu diacritice sau cu litera mare
+
+Limbajul foloseste numai litere mici, fara diacritice.
+
+Daca ai scris un cuvant cu litera mare (de exemplu la inceput) sau cu
+semne peste litere (diacritice), schimba-l in litera mica, fara semne.
+
+Corect:
 
 ```text
-intreg -> numar intreg
-text   -> cuvinte
-logic  -> adevarat sau fals
-real   -> numar cu virgula
+incepe
+    afiseaza(5);
+sfarsit
 ```
 
-## Cum arata o eroare
+### Am uitat ghilimelele la text
 
-Cand ceva nu este scris corect, rompp arata:
+Cuvintele se scriu intre ghilimele duble.
 
-- fisierul;
-- linia si coloana;
-- ce este gresit;
-- linia de cod si un semn `^` sub locul gresit.
-
-Uneori primesti si o sugestie.
-
-Exemplu:
+Gresit:
 
 ```text
-program.ro:3:14: eroare: variabila 'totl' nu este declarata; poate ai vrut 'total'
-    afiseaza(totl);
-             ^
+afiseaza(Ana);
 ```
 
-## Ruleaza din nou dupa modificare
+Corect:
 
-1. Deschide `program.ro`.
-2. Schimba codul.
-3. Salveaza cu **Ctrl+S** sau **Cmd+S**.
-4. Scrie:
-
-```bash
-./build-direct/rompp program.ro -o program
+```text
+afiseaza("Ana");
 ```
 
-5. Scrie:
+## Reguli de baza pe care sa le tii minte
 
-```bash
-./program
+1. Programul incepe cu `incepe` si se termina cu `sfarsit`.
+2. Fiecare instructiune simpla se termina cu `;`.
+3. Dupa `daca`, `altfel`, `cat timp`, `pentru` si `functie` se folosesc
+   acolade `{` si `}`.
+4. O variabila se creeaza scriind tipul, numele si valoarea:
+   `intreg x = 5;`.
+5. Semnul `=` pune o valoare intr-o variabila.
+   Semnul `==` verifica daca doua valori sunt egale.
+6. Textele se scriu intre ghilimele duble: `"Salut"`.
+7. Numerele se scriu fara ghilimele: `5` sau `3.5`.
+8. Nu folosi diacritice.
+9. Indentarea (spatiile de la inceputul liniei) te ajuta pe tine sa
+   citesti mai usor codul. Calculatorul nu este deranjat de spatii.
+10. Comentariile nu se executa. Se scriu cu `#` sau cu `//`.
+
+Exemplu cu comentariu:
+
+```text
+incepe
+    # Acest text este doar pentru tine.
+    afiseaza(5);
+sfarsit
 ```
-
-Nu trebuie sa stergi programul vechi. Comanda noua il inlocuieste.
 
 ## Incearca aceste programe
 
+Scrie fiecare program intr-un fisier `.ro`, compileaza-l si ruleaza-l.
+Compara ce vezi pe ecran cu `Rezultat:`.
+
 ### Program 1 - afiseaza un numar
+
+`afiseaza` arata o valoare pe ecran. Este ca un difuzor: spune
+calculatorului sa afiseze ceva.
 
 ```text
 incepe
@@ -294,7 +449,12 @@ Rezultat:
 42
 ```
 
+Ce ai invatat: `afiseaza(42);` arata numarul `42`.
+
 ### Program 2 - aduna doua numere
+
+Un program ruleaza liniile de sus in jos. Aici cream doua variabile si
+le adunam.
 
 ```text
 incepe
@@ -310,7 +470,12 @@ Rezultat:
 8
 ```
 
+Ce ai invatat: `+` aduna numerele, iar `x + y` poate sta direct in
+`afiseaza(...)`.
+
 ### Program 3 - afiseaza cuvinte
+
+Cuvintele se numesc `text` si se scriu intre ghilimele duble.
 
 ```text
 incepe
@@ -325,7 +490,13 @@ Rezultat:
 Ana
 ```
 
+Ce ai invatat: o variabila de tip `text` pastreaza cuvinte.
+
 ### Program 4 - ia o decizie
+
+`daca` verifica o conditie. Daca este adevarata, ruleaza instructiunile
+din `{ }`. Daca nu este adevarata, ruleaza instructiunile de dupa
+`altfel`.
 
 ```text
 incepe
@@ -345,7 +516,13 @@ Rezultat:
 Pozitiv
 ```
 
+Ce ai invatat: `>` inseamna "mai mare decat", iar `daca`/`altfel` alege
+o singura ramura.
+
 ### Program 5 - repeta
+
+`cat timp` repeta instructiunile din `{ }` atata timp cat conditia este
+adevarata.
 
 ```text
 incepe
@@ -366,7 +543,13 @@ Rezultat:
 2
 ```
 
+Ce ai invatat: `x = x + 1;` mareste valoarea lui `x` cu `1`, iar bucla
+se opreste cand `x` ajunge la `3`.
+
 ### Program 6 - functie
+
+O functie face un lucru si poate intoarce un rezultat cu `returneaza`.
+O functie se cheama scriind numele ei si argumentele intre paranteze.
 
 ```text
 incepe
@@ -384,18 +567,20 @@ Rezultat:
 5
 ```
 
+Ce ai invatat: `aduna(2, 3)` cheama functia, iar `returneaza` da
+rezultatul inapoi.
+
 In folderul `examples/` ai si programe gata facute pentru lucrurile noi:
 `clase.ro`, `mostenire.ro`, `tablouri.ro` si `sabloane.ro`.
 
 ### Program 7 - clasa cu metode
 
-O clasa poate avea campuri si metode.
+O clasa este ca o cutie cu date si actiuni. Datele se numesc campuri, iar
+actiunile se numesc metode.
 
-O metoda se scrie cu `functie` in interiorul clasei.
-
-In metoda poti folosi direct numele campurilor.
-
-O metoda se cheama cu `obiect.metoda()`.
+O metoda se scrie cu `functie` in interiorul clasei. In metoda poti
+folosi direct numele campurilor. O metoda se cheama cu
+`obiect.metoda()`.
 
 ```text
 incepe
@@ -425,11 +610,13 @@ Salut Ana
 2006
 ```
 
+Ce ai invatat: `Persoana p = {"Ana", 20};` creeaza un obiect cu doua
+valori, iar `p.salut()` si `p.aniPanaLa(2026)` cheama metodele lui.
+
 ### Program 8 - mostenire
 
-O clasa poate mosteni o alta clasa cu `mosteneste`.
-
-Clasa copil primeste campurile si metodele parintelui.
+O clasa poate mosteni o alta clasa cu `mosteneste`. Clasa copil primeste
+campurile si metodele parintelui si poate adauga altele noi.
 
 ```text
 incepe
@@ -462,9 +649,12 @@ Salut Ana
 Ana - Liceu
 ```
 
+Ce ai invatat: `Student` are automat `nume` si metoda `salut()` de la
+`Persoana`, plus campul nou `scoala`.
+
 ### Program 9 - tablou dinamic
 
-Un tablou dinamic poate creste si se poate micsora.
+Un tablou dinamic pastreaza mai multe valori si poate creste sau scade.
 
 ```text
 incepe
@@ -500,13 +690,16 @@ goleste()                  -> scoate toate elementele
 ultimul()                  -> spune ultimul element
 ```
 
+Pozitiile incep de la `0`. De exemplu, `numere[0]` este primul element.
+
 Ai grija: nu chema `sterge()` sau `ultimul()` cand tabloul este gol.
 
 ### Program 10 - sablon
 
 Un sablon este o functie sau o clasa care merge cu orice tip.
 
-Scrie `sablon T` inainte de `functie` sau de `clasa`.
+Scrie `sablon T` inainte de `functie` sau de `clasa`. Litera `T` este
+numele tipului care va fi ales mai tarziu.
 
 Cand folosesti o clasa sablon, scrie tipul intre `<` si `>`, de exemplu
 `Cutie<intreg>`.
@@ -514,9 +707,9 @@ Cand folosesti o clasa sablon, scrie tipul intre `<` si `>`, de exemplu
 Poti scrie tipul intre `<` si `>` si cand apelezi o functie sablon, de
 exemplu `identitate<intreg>(5)`.
 
-Daca o operatie nu se potriveste cu tipul cerut, rompp te anunta inainte
-de compilare. De exemplu, o functie care foloseste `*` cere numere, iar
-una care scrie `x.nume` cere o structura cu campul `nume`.
+Daca o operatie nu se potriveste cu tipul cerut, `rompp` te anunta
+inainte de compilare. De exemplu, o functie care foloseste `*` cere
+numere, iar una care scrie `x.nume` cere o structura cu campul `nume`.
 
 ```text
 incepe
@@ -545,15 +738,17 @@ Rezultat:
 Salut
 ```
 
+Ce ai invatat: acelasi sablon `identitate` merge cu numere si cu texte,
+iar `Cutie<text>` este o cutie care tine un text.
+
 ### Program 11 - bucla pentru
 
-Bucla `pentru` are trei parti: pornirea, conditia si pasul.
+Bucla `pentru` are trei parti: pornirea, conditia si pasul. Este buna
+cand stii de la inceput de cate ori vrei sa repeti.
 
-`continua` sare la pasul urmator.
-
-`opreste` iese din bucla.
-
-Semnul `%` este restul impartirii.
+- `continua` sare la pasul urmator;
+- `opreste` iese din bucla;
+- semnul `%` este restul impartirii.
 
 ```text
 incepe
@@ -579,9 +774,13 @@ Rezultat:
 16
 ```
 
+Ce ai invatat: bucla ia numerele de la `1` la `10`, sare peste cele
+pare, se opreste dupa `7` si aduna numerele ramase: `1 + 3 + 5 + 7`.
+
 ### Program 12 - altfel daca
 
-Poti lega mai multe verificari cu `altfel daca`.
+Poti lega mai multe verificari cu `altfel daca`. Calculatorul verifica
+conditiile in ordine si intra doar in prima ramura adevarata.
 
 ```text
 incepe
@@ -603,11 +802,15 @@ Rezultat:
 inca putin
 ```
 
+Ce ai invatat: `>=` inseamna "mai mare sau egal", iar ramura `altfel`
+se executa doar daca niciuna dintre conditiile de dinainte nu a fost
+adevarata.
+
 ### Program 13 - citeste de la tastatura
 
-Poti citi valori de la tastatura cu `citeste`.
-
-Scrie numele variabilei dupa `citeste`.
+Poti citi valori de la tastatura cu `citeste`. Scrie numele variabilei
+dupa `citeste`, iar programul asteapta sa scrii o valoare si sa apesi
+**Enter**.
 
 ```text
 incepe
@@ -630,6 +833,9 @@ Rezultat:
 Salut Ana
 21
 ```
+
+Ce ai invatat: `citeste nume;` pune in variabila `nume` ce scrii tu la
+tastatura.
 
 ### Program 14 - schimba tipul
 
@@ -656,11 +862,14 @@ Numar: 3
 13
 ```
 
+Ce ai invatat: `intreg(3.9)` taie partea zecimala si da `3`, iar
+`text(numar)` transforma numarul in cuvinte pentru a putea fi lipit de
+alt text.
+
 ### Program 15 - tablou cu doua dimensiuni
 
-Un tablou poate avea mai multe dimensiuni.
-
-Scrie cate un `[]` pentru fiecare dimensiune, de exemplu `intreg[][]`.
+Un tablou poate avea mai multe dimensiuni. Scrie cate un `[]` pentru
+fiecare dimensiune, de exemplu `intreg[][]`.
 
 La un element ajungi cu `matrice[i][j]`.
 
@@ -683,7 +892,45 @@ Rezultat:
 2
 ```
 
+Ce ai invatat: `matrice[0][1]` este randul `0`, coloana `1`, adica
+valoarea `2`. `matrice.lungime()` spune cate randuri are matricea.
+
+## Exemple gata facute
+
+In folderul `examples/` ai mai multe programe complete. Le poti compila
+si rula la fel ca pe programele tale.
+
+De exemplu:
+
+```bash
+./build-direct/rompp examples/clase.ro -o clase
+./clase
+```
+
+Fisiere utile din `examples/`:
+
+```text
+salut.ro              primul program
+daca.ro               decizii
+cat_timp.ro           bucla cat timp
+functie.ro            functii
+tipuri.ro             tipuri de date
+clase.ro              clase cu metode
+mostenire.ro          mostenire
+tablouri.ro           tablouri dinamice
+sabloane.ro           sabloane
+sabloane_avansate.ro  sabloane cu tip explicit si verificari
+pentru.ro            bucla pentru
+citeste.ro            citire de la tastatura
+matrice.ro            tablouri cu doua dimensiuni
+avansat.ro            combinatii de instructiuni
+importuri.ro          importarea altui fisier
+```
+
 ## Cuvinte pe care le poti folosi
+
+Acestea sunt cuvintele rezervate ale limbajului. Nu le folosi ca nume
+pentru variabile sau functii.
 
 ```text
 incepe
@@ -715,24 +962,39 @@ sablon
 importa
 ```
 
+Cateva cuvinte importante, pe scurt:
+
+- `incepe` / `sfarsit` - unde incepe si unde se termina programul;
+- `intreg` / `text` / `logic` / `real` - tipurile de valori;
+- `afiseaza` - arata o valoare pe ecran;
+- `citeste` - ia o valoare de la tastatura;
+- `daca` / `altfel` - alege intre variante;
+- `cat timp` / `pentru` - repeta instructiuni;
+- `functie` / `returneaza` - creeaza o functie si da rezultatul ei;
+- `opreste` / `continua` - controleaza o bucla;
+- `adevarat` / `fals` - valorile de tip `logic`;
+- `si` / `sau` / `nu` - operatii logice;
+- `structura` / `clasa` / `mosteneste` - creeaza tipuri de date noi;
+- `sablon` - creeaza functii sau clase care merg cu mai multe tipuri;
+- `importa` - foloseste cod din alt fisier.
+
 ## Ce poate face rompp
 
-rompp poate:
+`rompp` poate:
 
 - pune numere in variabile;
 - pune cuvinte in variabile;
 - pune adevarat sau fals in variabile;
 - face calcule cu `+`, `-`, `*`, `/` si `%`;
-- compara numere;
+- compara numere si texte;
 - face decizii cu `daca`, `altfel` si `altfel daca`;
 - repeta instructiuni cu `cat timp` si `pentru`;
 - sari peste pasi cu `continua` si opri bucla cu `opreste`;
 - crea functii;
 - citi date de la tastatura cu `citeste`;
 - schimba tipul valorilor cu `text(...)`, `intreg(...)` si `real(...)`;
-- crea tablouri;
-- crea tablouri dinamice (`adauga`, `lungime`, `sterge`, `insereaza`,
-  `goleste`, `ultimul`);
+- crea tablouri simple si tablouri dinamice (`adauga`, `lungime`,
+  `sterge`, `insereaza`, `goleste`, `ultimul`);
 - crea tablouri cu mai multe dimensiuni;
 - crea structuri;
 - crea clase cu campuri si metode;
@@ -751,7 +1013,7 @@ rompp poate:
 
 ## Ce nu poate face rompp
 
-rompp nu poate inca:
+`rompp` nu poate inca:
 
 - mostenire multipla (o clasa are un singur parinte);
 - conversii de tip pe valori sablon, de exemplu `intreg(x)` cand `x`
@@ -762,7 +1024,7 @@ rompp nu poate inca:
 
 ## Cum functioneaza in spate
 
-Nu trebuie sa intelegi aceasta parte pentru a folosi rompp.
+Nu trebuie sa intelegi aceasta parte pentru a folosi `rompp`.
 
 ```text
 fisier .ro
@@ -776,17 +1038,19 @@ fisier .ro
 ```
 
 Codul C++ generat pastreaza numarul liniei din fisierul `.ro`, iar
-executabilul are simboluri de depanare.
+executabilul are simboluri de depanare. Asa, daca programul are o
+problema, poti vedea mai usor linia din codul tau.
 
 ## Teste
 
-Pentru a testa tot proiectul:
+Daca vrei sa verifici ca totul functioneaza in folderul proiectului,
+ruleaza:
 
 ```bash
 sh tests/coverage_test.sh
 ```
 
-Trebuie sa vezi:
+Trebuie sa vezi la final:
 
 ```text
 Acoperirea de linii este 100% pentru tot codul sursa.
@@ -798,7 +1062,7 @@ Pentru verificari cu sanitizatoare:
 sh tests/sanitizers_test.sh
 ```
 
-Trebuie sa vezi:
+Trebuie sa vezi la final:
 
 ```text
 Sanitizatoarele au trecut pentru toate testele.
@@ -810,6 +1074,8 @@ Sanitizatoarele au trecut pentru toate testele.
 RO-PL/
 |-- README.md
 |-- CMakeLists.txt
+|-- CONTRIBUTING.md
+|-- LICENSE
 |-- src/
 |   `-- codul compilatorului
 |-- tests/
