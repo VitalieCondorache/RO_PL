@@ -353,3 +353,4 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
 - [x] 10. Tablouri cu mai multe dimensiuni (`intreg[][]`).
 - [x] 11. Apel explicit de sabloane (`functie<intreg>(...)`) si
   verificarea tipurilor din sabloane.
+- [x] 12. Bucla `pentru fiecare` peste tablouri.

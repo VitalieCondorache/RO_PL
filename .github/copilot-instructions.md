@@ -379,6 +379,11 @@ generated C++ for these features, run semantic first:
   run semantic first.
 - `Citeste::esteText`: true when reading a `text` variable (emits
   `std::getline(std::cin >> std::ws, name)`); otherwise `std::cin >> name`.
+- `PentruFiecare::tipElement`: element type computed by semantic (array
+  dimension removed, or unknown when the collection is invalid). Codegen
+  uses it to emit `std::vector<Element>{...}` when the collection is an
+  array literal, because C++ range-for cannot iterate a bare braced-init
+  list.
 - `ExpresieConversie::sursaTip`: source type recorded for conversion
   codegen (`std::to_string`, `static_cast`, `std::stoi`/`std::stod`,
   logic ternaries, `std::ostringstream` for real-to-text).
@@ -392,9 +397,9 @@ never erase or invalidate these annotations when folding expressions.
 
 - Keywords: `incepe`, `sfarsit`, `intreg`, `text`, `logic`, `real`,
   `nimic`, `afiseaza`, `citeste`, `daca`, `altfel`, `cat timp`, `pentru`,
-  `functie`, `returneaza`, `opreste`, `continua`, `adevarat`, `fals`,
-  `si`, `sau`, `nu`, `structura`, `clasa`, `mosteneste`, `sablon`,
-  `importa`.
+  `fiecare`, `in`, `functie`, `returneaza`, `opreste`, `continua`,
+  `adevarat`, `fals`, `si`, `sau`, `nu`, `structura`, `clasa`,
+  `mosteneste`, `sablon`, `importa`.
 - Preserved features: imports, functions and recursion, structs/classes
   with fields and methods, single inheritance with value/pointer upcasts,
   dynamic arrays (`std::vector`) with built-in methods, multidimensional
@@ -412,8 +417,12 @@ never erase or invalidate these annotations when folding expressions.
   handling, dead-code removal after terminators), unary minus and
   negative numbers (`-5`, `-x`, `-(...)` parsed as `ExpresieMinus`,
   numeric-only semantic check, template capability `CERINTA_NUMAR`),
-  `pentru (init; conditie; pas)`, `altfel daca`, integer-only `%`,
-  loop-only `opreste`/`continua`, `citeste` for `intreg`/`real`/`text`,
+  `pentru (init; conditie; pas)`, `pentru fiecare nume in tablou` over
+  non-pointer arrays (simple arrays, rows of multidimensional arrays and
+  `T[]` template arrays; the loop variable is a copy in its own loop
+  scope and supports `opreste`/`continua`/`returneaza`), `altfel daca`,
+  integer-only `%`, loop-only `opreste`/`continua`,
+  `citeste` for `intreg`/`real`/`text`,
   conversions `text(x)`, `intreg(x)`, `real(x)`, friendly diagnostics
   with source snippet and suggestions, `#line` mapping and `-g` debug
   symbols. An empty array literal `[]` is compatible with any array type
@@ -427,8 +436,10 @@ never erase or invalidate these annotations when folding expressions.
   propagate through generic wrappers calling generic functions with
   symbolic `T`, nor into nested generic type arguments), remaining
   template body mismatches are validated by `g++` at instantiation;
-  runtime bounds/parse errors are unchecked, like raw indexing. The
-  optimizer is intentionally conservative: it does not fold conversions,
+  `pentru fiecare` requires a non-pointer array and its loop variable is
+  a copy (modifying it does not change the array); runtime bounds/parse
+  errors are unchecked, like raw indexing. The optimizer is intentionally
+  conservative: it does not fold conversions,
   does not simplify `x * 0` or real literal `0.0`/`1.0` identities, does
   not propagate constants through loops, calls or control-flow boundaries,
   and keeps `if (true/false)` when the kept branch declares variables

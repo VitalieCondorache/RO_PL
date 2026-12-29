@@ -19,6 +19,8 @@ enum class TipToken {
     Cat,
     Timp,
     Pentru,
+    Fiecare,
+    In,
     Functie,
     Returneaza,
     Opreste,

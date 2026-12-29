@@ -558,6 +558,42 @@ void VerificatorSemantic::verificaInstructiune(
         iesiDinBloc();
     }
 
+    if (const auto* pentruFiecare =
+            dynamic_cast<const PentruFiecare*>(&instructiune)) {
+        const TipValoare tipColectie = verificaExpresie(
+            *pentruFiecare->colectie, pentruFiecare->pozitie);
+        TipValoare element = tipColectie;
+        if (tipColectie.esteTablou && !tipColectie.estePointer) {
+            if (tipColectie.dimensiuniTablou > 1) {
+                element.dimensiuniTablou -= 1;
+            } else {
+                element.esteTablou = false;
+                element.dimensiuniTablou = 1;
+            }
+            if (element.tip == TipData::Necunoscut &&
+                element.tipStructura.empty()) {
+                adaugaEroare(
+                    "nu se poate determina tipul elementelor tabloului",
+                    pentruFiecare->pozitie);
+            }
+        } else {
+            adaugaEroare(
+                "bucla pentru fiecare necesita un tablou",
+                pentruFiecare->pozitie);
+            element = TipValoare{
+                TipData::Necunoscut, false, false, "", {}, 1};
+        }
+        pentruFiecare->tipElement = element;
+        intraInBloc();
+        declara(pentruFiecare->nume, element);
+        intraInBloc();
+        for (const auto& instructiuneCorp : pentruFiecare->corp) {
+            verificaInstructiune(*instructiuneCorp);
+        }
+        iesiDinBloc();
+        iesiDinBloc();
+    }
+
     if (const auto* citeste =
             dynamic_cast<const Citeste*>(&instructiune)) {
         const auto tip = tipVariabila(citeste->nume);

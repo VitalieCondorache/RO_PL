@@ -549,6 +549,9 @@ bool OptimizatorAST::propagaInInstructiune(
     if (dynamic_cast<Pentru*>(&instructiune) != nullptr) {
         return true;
     }
+    if (dynamic_cast<PentruFiecare*>(&instructiune) != nullptr) {
+        return true;
+    }
     return false;
 }
 
@@ -643,6 +646,12 @@ void OptimizatorAST::optimizeazaInstructiune(
         optimizeazaExpresie(pentru->conditie);
         optimizeazaInstructiune(*pentru->pas);
         optimizeazaLista(pentru->corp);
+        return;
+    }
+    if (auto* pentruFiecare =
+            dynamic_cast<PentruFiecare*>(&instructiune)) {
+        optimizeazaExpresie(pentruFiecare->colectie);
+        optimizeazaLista(pentruFiecare->corp);
         return;
     }
 }

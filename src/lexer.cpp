@@ -82,6 +82,12 @@ TipToken tipCuvantCheie(const std::string& text) {
     if (text == "pentru") {
         return TipToken::Pentru;
     }
+    if (text == "fiecare") {
+        return TipToken::Fiecare;
+    }
+    if (text == "in") {
+        return TipToken::In;
+    }
     if (text == "functie") {
         return TipToken::Functie;
     }

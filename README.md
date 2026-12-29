@@ -563,8 +563,8 @@ afiseaza("Ana");
 
 1. Programul incepe cu `incepe` si se termina cu `sfarsit`.
 2. Fiecare instructiune simpla se termina cu `;`.
-3. Dupa `daca`, `altfel`, `cat timp`, `pentru` si `functie` se folosesc
-   acolade `{` si `}`.
+3. Dupa `daca`, `altfel`, `cat timp`, `pentru`, `pentru fiecare` si
+   `functie` se folosesc acolade `{` si `}`.
 4. O variabila se creeaza scriind tipul, numele si valoarea:
    `intreg x = 5;`.
 5. Semnul `=` pune o valoare intr-o variabila.
@@ -1093,6 +1093,40 @@ Rezultat:
 Ce ai invatat: `-` schimba semnul unui numar. `opus(-5)` da `5`, iar
 `-(x + y)` schimba semnul rezultatului din paranteza.
 
+### Program 17 - pentru fiecare
+
+Bucla `pentru fiecare` trece prin toate elementele unui tablou, unul
+cate unul. Nu ai nevoie de un index.
+
+```text
+incepe
+    intreg[] note = [8, 9, 10];
+    intreg total = 0;
+
+    pentru fiecare nota in note {
+        afiseaza(nota);
+        total = total + nota;
+    }
+
+    afiseaza(total);
+sfarsit
+```
+
+Rezultat:
+
+```text
+8
+9
+10
+27
+```
+
+Ce ai invatat: `pentru fiecare nota in note` pune pe rand fiecare
+element din `note` in variabila `nota`. Variabila este o copie: daca o
+modifici in bucla, tabloul ramane neschimbat. Poti folosi `pentru
+fiecare` si pe tablouri cu mai multe dimensiuni sau pe tablouri de
+texte.
+
 ## Exemple gata facute
 
 In folderul `examples/` ai mai multe programe complete. Le poti compila
@@ -1121,6 +1155,7 @@ tablouri.ro           tablouri dinamice
 sabloane.ro           sabloane
 sabloane_avansate.ro  sabloane cu tip explicit si verificari
 pentru.ro            bucla pentru
+pentru_fiecare.ro    bucla pentru fiecare element
 citeste.ro            citire de la tastatura
 matrice.ro            tablouri cu doua dimensiuni
 avansat.ro            combinatii de instructiuni
@@ -1146,6 +1181,8 @@ daca
 altfel
 cat timp
 pentru
+fiecare
+in
 functie
 returneaza
 opreste
@@ -1169,7 +1206,7 @@ Cateva cuvinte importante, pe scurt:
 - `afiseaza` - arata o valoare pe ecran;
 - `citeste` - ia o valoare de la tastatura;
 - `daca` / `altfel` - alege intre variante;
-- `cat timp` / `pentru` - repeta instructiuni;
+- `cat timp` / `pentru` / `pentru fiecare` - repeta instructiuni;
 - `functie` / `returneaza` - creeaza o functie si da rezultatul ei;
 - `opreste` / `continua` - controleaza o bucla;
 - `adevarat` / `fals` - valorile de tip `logic`;
@@ -1190,6 +1227,8 @@ Cateva cuvinte importante, pe scurt:
 - compara numere si texte;
 - face decizii cu `daca`, `altfel` si `altfel daca`;
 - repeta instructiuni cu `cat timp` si `pentru`;
+- repeta instructiuni pentru fiecare element al unui tablou cu
+  `pentru fiecare ... in ...`;
 - sari peste pasi cu `continua` si opri bucla cu `opreste`;
 - crea functii;
 - citi date de la tastatura cu `citeste`;

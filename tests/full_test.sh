@@ -73,6 +73,8 @@ verifica_exemplu importuri "6"
 verifica_exemplu matrice "$(printf '2\n2\n9\n3\n7')"
 verifica_exemplu mostenire "$(printf 'Salut Ana\n2006\nAna - Liceu')"
 verifica_exemplu pentru "$(printf '16\nok\nslab')"
+verifica_exemplu pentru_fiecare \
+    "$(printf '3\n5\n7\n15\n1\n2\n3\n4\nunu\ndoi')"
 verifica_exemplu sabloane "$(printf '42\nAna\n1\n2\n3\n7\n7\nSalut\nunu\n1')"
 verifica_exemplu sabloane_avansate \
     "$(printf '5\n8\n5\nSalut lume\nAna!\n1\nexplicit\n7\n12')"
@@ -80,7 +82,7 @@ verifica_exemplu salut "7"
 verifica_exemplu tablouri "$(printf '3\n7\n3\n0')"
 verifica_exemplu tipuri "$(printf 'Salut Ana\n5\n14.5\n1')"
 
-echo "[6/7] Toate cele 16 programe din README"
+echo "[6/7] Toate cele 17 programe din README"
 readme_dir="$director/readme"
 mkdir -p "$readme_dir"
 awk -v outdir="$readme_dir" '
@@ -173,13 +175,13 @@ END {
 }
 ' "$project/README.md" >"$director/readme_count.txt"
 
-if [ "$(cat "$director/readme_count.txt")" != "16" ]; then
-    echo "ESEC: nu am gasit toate cele 16 programe din README"
+if [ "$(cat "$director/readme_count.txt")" != "17" ]; then
+    echo "ESEC: nu am gasit toate cele 17 programe din README"
     exit 1
 fi
 
 numar=1
-while [ "$numar" -le 16 ]; do
+while [ "$numar" -le 17 ]; do
     sursa="$readme_dir/p$numar.ro"
     asteptat_fisier="$readme_dir/p$numar.out"
     test -f "$sursa"

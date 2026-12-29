@@ -1,0 +1,22 @@
+incepe
+    intreg[] numere = [3, 5, 7];
+    intreg suma = 0;
+
+    pentru fiecare numar in numere {
+        afiseaza(numar);
+        suma = suma + numar;
+    }
+
+    afiseaza(suma);
+
+    intreg[][] matrice = [[1, 2], [3, 4]];
+    pentru fiecare rand in matrice {
+        pentru fiecare valoare in rand {
+            afiseaza(valoare);
+        }
+    }
+
+    pentru fiecare cuvant in ["unu", "doi"] {
+        afiseaza(cuvant);
+    }
+sfarsit

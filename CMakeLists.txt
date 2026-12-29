@@ -361,6 +361,25 @@ target_compile_options(rompp_unary_minus_test PRIVATE
 
 add_test(NAME unary_minus COMMAND rompp_unary_minus_test)
 
+add_executable(rompp_foreach_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/codegen.cpp
+    src/optimizer.cpp
+    tests/foreach_test.cpp
+)
+
+target_compile_features(rompp_foreach_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_foreach_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME for_each COMMAND rompp_foreach_test)
+
 add_test(
     NAME integration
     COMMAND sh
@@ -503,4 +522,13 @@ add_test(
         $<TARGET_FILE:rompp>
         ${CMAKE_SOURCE_DIR}/examples/matrice.ro
         "2\n2\n9\n3\n7"
+)
+
+add_test(
+    NAME integration_pentru_fiecare
+    COMMAND sh
+        ${CMAKE_SOURCE_DIR}/tests/integration_test.sh
+        $<TARGET_FILE:rompp>
+        ${CMAKE_SOURCE_DIR}/examples/pentru_fiecare.ro
+        "3\n5\n7\n15\n1\n2\n3\n4\nunu\ndoi"
 )

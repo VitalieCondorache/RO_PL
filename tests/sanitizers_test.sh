@@ -42,6 +42,7 @@ compileaza multidimensional_arrays_test $surse "$project/tests/multidimensional_
 compileaza advanced_templates_test $surse "$project/tests/advanced_templates_test.cpp"
 compileaza optimizer_test $surse "$project/tests/optimizer_test.cpp"
 compileaza unary_minus_test $surse "$project/tests/unary_minus_test.cpp"
+compileaza foreach_test $surse "$project/tests/foreach_test.cpp"
 compileaza rompp "$project/src/main.cpp" $surse
 
 "$director/lexer_test"
@@ -63,6 +64,7 @@ compileaza rompp "$project/src/main.cpp" $surse
 "$director/advanced_templates_test"
 "$director/optimizer_test"
 "$director/unary_minus_test"
+"$director/foreach_test"
 
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
@@ -76,6 +78,11 @@ rezultat_pentru="$(printf '16\nok\nslab')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/pentru.ro" \
     "$rezultat_pentru"
+
+rezultat_pentru_fiecare="$(printf '3\n5\n7\n15\n1\n2\n3\n4\nunu\ndoi')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/pentru_fiecare.ro" \
+    "$rezultat_pentru_fiecare"
 
 intrare_citeste="$(printf 'Ana Maria\n20\n9.5\n')"
 rezultat_citeste="$(printf 'Salut Ana Maria\n21\n9.5')"

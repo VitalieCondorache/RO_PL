@@ -349,6 +349,24 @@ struct Pentru : Instructiune {
     Pozitie pozitie;
 };
 
+struct PentruFiecare : Instructiune {
+    PentruFiecare(
+        std::string nume,
+        std::unique_ptr<Expresie> colectie,
+        std::vector<std::unique_ptr<Instructiune>> corp,
+        Pozitie pozitie)
+        : nume(std::move(nume)),
+          colectie(std::move(colectie)),
+          corp(std::move(corp)),
+          pozitie(pozitie) {}
+
+    std::string nume;
+    std::unique_ptr<Expresie> colectie;
+    std::vector<std::unique_ptr<Instructiune>> corp;
+    Pozitie pozitie;
+    mutable TipValoare tipElement;
+};
+
 struct Opreste : Instructiune {
     explicit Opreste(Pozitie pozitie) : pozitie(pozitie) {}
 

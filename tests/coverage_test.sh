@@ -51,6 +51,7 @@ compileaza_test_obiect multidimensional_arrays_test multidimensional_arrays_test
 compileaza_test_obiect advanced_templates_test advanced_templates_test
 compileaza_test_obiect optimizer_test optimizer_test
 compileaza_test_obiect unary_minus_test unary_minus_test
+compileaza_test_obiect foreach_test foreach_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -141,6 +142,11 @@ g++ --coverage \
     "$director/optimizer.o" "$director/unary_minus_test.o" \
     -o "$director/unary_minus_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/codegen.o" \
+    "$director/optimizer.o" "$director/foreach_test.o" \
+    -o "$director/foreach_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" "$director/optimizer.o" \
@@ -165,6 +171,7 @@ g++ --coverage \
 "$director/advanced_templates_test"
 "$director/optimizer_test"
 "$director/unary_minus_test"
+"$director/foreach_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -232,8 +239,8 @@ incepe
         intreg v;
     }
     Copil c = {1, 2};
-    Interior in = {7};
-    Gazda g = {in};
+    Interior valoare = {7};
+    Gazda g = {valoare};
     afiseaza(c.total());
     afiseaza(g.i.v);
 sfarsit
@@ -289,6 +296,11 @@ rezultat_pentru="$(printf '16\nok\nslab')"
 sh "$project/tests/integration_test.sh" \
     "$director/rompp" "$project/examples/pentru.ro" \
     "$rezultat_pentru"
+
+rezultat_pentru_fiecare="$(printf '3\n5\n7\n15\n1\n2\n3\n4\nunu\ndoi')"
+sh "$project/tests/integration_test.sh" \
+    "$director/rompp" "$project/examples/pentru_fiecare.ro" \
+    "$rezultat_pentru_fiecare"
 
 intrare_citeste="$(printf 'Ana Maria\n20\n9.5\n')"
 rezultat_citeste="$(printf 'Salut Ana Maria\n21\n9.5')"

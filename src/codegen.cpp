@@ -207,6 +207,27 @@ void GeneratorCod::genereazaInstructiune(
         return;
     }
 
+    if (const auto* pentruFiecare =
+            dynamic_cast<const PentruFiecare*>(&instructiune)) {
+        emiteOrigine(cod, pentruFiecare->pozitie, origini);
+        cod += indent + "for (auto " + pentruFiecare->nume + " : ";
+        if (dynamic_cast<const ExpresieLista*>(
+                pentruFiecare->colectie.get()) != nullptr) {
+            cod += "std::vector<" +
+                   numeTipDeclarare(pentruFiecare->tipElement) + ">";
+        }
+        genereazaExpresie(*pentruFiecare->colectie, cod);
+        cod += ") {\n";
+
+        for (const auto& instructiuneCorp : pentruFiecare->corp) {
+            genereazaInstructiune(
+                *instructiuneCorp, cod, nivelIndentare + 1, origini);
+        }
+
+        cod += indent + "}\n";
+        return;
+    }
+
     if (const auto* opreste =
             dynamic_cast<const Opreste*>(&instructiune)) {
         emiteOrigine(cod, opreste->pozitie, origini);

@@ -640,6 +640,28 @@ std::unique_ptr<Instructiune> Parser::parseazaPentru(
         curent().linie, curent().coloana};
     avanseaza();
 
+    if (este(TipToken::Fiecare)) {
+        avanseaza();
+        if (!este(TipToken::Identificator)) {
+            adaugaEroare(
+                "se astepta numele variabilei din bucla pentru fiecare");
+            sincronizeaza();
+            return nullptr;
+        }
+        const std::string nume = avanseaza().text;
+        if (!asteapta(TipToken::In,
+                      "se astepta cuvantul 'in' dupa numele variabilei")) {
+            sincronizeaza();
+            return nullptr;
+        }
+        auto colectie = parseazaExpresie();
+        ++adancimeBucla_;
+        auto corp = parseazaBloc(permiteReturneaza);
+        --adancimeBucla_;
+        return std::make_unique<PentruFiecare>(
+            nume, std::move(colectie), std::move(corp), pozitie);
+    }
+
     if (!asteapta(TipToken::ParantezaStanga,
                   "se astepta '(' dupa 'pentru'")) {
         sincronizeaza();
@@ -1223,6 +1245,8 @@ void Parser::sincronizeaza() {
             curent().tip == TipToken::Daca ||
             curent().tip == TipToken::Cat ||
             curent().tip == TipToken::Pentru ||
+            curent().tip == TipToken::Fiecare ||
+            curent().tip == TipToken::In ||
             curent().tip == TipToken::Functie ||
             curent().tip == TipToken::Structura ||
             curent().tip == TipToken::Clasa ||
