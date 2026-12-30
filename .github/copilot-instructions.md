@@ -107,7 +107,10 @@ guidance and must be respected in every change.
   centralized: `TipData::Necunoscut` matches anything, `real` accepts
   `intreg`, derived-to-base compatibility applies only to values or
   pointers with equal flags, and arrays must match element type and
-  `dimensiuniTablou`. Lookups use `cautaCamp`, `cautaMetoda`,
+  `dimensiuniTablou`. Scalar numeric array literals promote an initial
+  `intreg` element type to `real` when a later element is `real` (for
+  example `[1, 2.5]` is `real[]`); nested arrays and template types are
+  not promoted by this rule. Lookups use `cautaCamp`, `cautaMetoda`,
   `tipVariabila`, `substituieSabloane`; never add ad-hoc map scans. Any
   new `VerificatorSemantic` state member must be reset in `verifica()`.
 - **Diagnostics are a stable API.** Never change existing message

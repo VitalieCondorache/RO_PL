@@ -884,11 +884,20 @@ TipValoare VerificatorSemantic::verificaExpresie(
              ++index) {
             const TipValoare tip =
                 verificaExpresie(*lista->elemente[index], pozitie);
+            const bool numericCompatibil =
+                tipElement.tipStructura.empty() &&
+                tipElement.tip == TipData::Intreg &&
+                !tipElement.esteTablou &&
+                !tipElement.estePointer &&
+                esteNumar(tip) &&
+                tip.tip == TipData::Real;
             if (!suntCompatibile(tipElement, tip) &&
                 !suntCompatibile(tip, tipElement)) {
                 adaugaEroare(
                     "elementele tabloului au tipuri diferite",
                     pozitie);
+            } else if (numericCompatibil) {
+                tipElement = tip;
             }
         }
         if (tipElement.esteTablou) {

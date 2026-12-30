@@ -171,6 +171,13 @@ BEGIN {
     print "    afiseaza(1.5 + 2.25);"
     print "    afiseaza(0.0);"
     print "    afiseaza(-0.0);"
+    print "    real[] mixte = [1, 2.5];"
+    print "    pentru fiecare numar in mixte {"
+    print "        afiseaza(numar);"
+    print "    }"
+    print "    pentru fiecare numar in [1, 2.5, 3] {"
+    print "        afiseaza(numar);"
+    print "    }"
     print "sfarsit"
 }' >"$director/real.ro"
 

@@ -57,6 +57,13 @@ std::string sursaValida() {
         "            afiseaza(valoare);\n"
         "        }\n"
         "    }\n"
+        "    real[] reale = [1, 2.5];\n"
+        "    pentru fiecare numarReal in reale {\n"
+        "        afiseaza(numarReal);\n"
+        "    }\n"
+        "    pentru fiecare numarReal in [1, 2.5] {\n"
+        "        afiseaza(numarReal);\n"
+        "    }\n"
         "    clasa Persoana {\n"
         "        text nume;\n"
         "        intreg varsta;\n"
@@ -190,6 +197,12 @@ void verificaBuclaValida() {
     verifica(contine(cod, "    for (auto rand : matrice) {\n") &&
                  contine(cod, "        for (auto valoare : rand) {\n"),
              "buclele imbricate peste matrice sunt generate");
+    verifica(contine(cod, "std::vector<double> reale = {1, 2.5};") &&
+                 contine(cod, "    for (auto numarReal : reale) {\n") &&
+                 contine(cod,
+                         "    for (auto numarReal : "
+                         "std::vector<double>{1, 2.5}) {\n"),
+             "listele numerice mixte sunt promovate la real");
     verifica(contine(cod, "    for (auto persoana : lista) {\n") &&
                  contine(cod, "std::cout << persoana.nume << '\\n';"),
              "bucla peste tablou de structuri este generata");
@@ -248,6 +261,7 @@ void verificaEroriSemantice() {
         "        afiseaza(z + \"a\");\n"
         "    }\n"
         "    afiseaza(z);\n"
+        "    intreg[] gresit = [1, 2.5];\n"
         "    sablon T\n"
         "    functie intreg sumaT(T[] valori) {\n"
         "        intreg s = 0;\n"
@@ -282,6 +296,10 @@ void verificaEroriSemantice() {
                  erori,
                  "variabila 'z' nu este declarata"),
              "variabila buclei nu este vizibila in afara ei");
+    verifica(contineEroare(
+                 erori,
+                 "variabila 'gresit' este de tip intreg[], nu real[]"),
+             "un tablou intreg nu accepta elemente reale");
     verifica(contineEroare(erori, "necesita numere"),
              "cerinta sablon se propaga prin bucla pentru fiecare");
 }

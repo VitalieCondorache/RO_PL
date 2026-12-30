@@ -239,6 +239,7 @@ RO-PL/
   propagare constante locale)
 - [x] plierea conversiilor constante in optimizator (`intreg(3.9)`,
   `text(42)`, `real(5)`)
+- [x] liste numerice mixte (`[1, 2.5]`) promovate la `real`
 - [x] numere negative si minus unar (`-5`, `-x`, `-(a + b)`)
 - [x] audit de robustete: numere mari fara exceptii, limita de
   imbricare, BOM UTF-8, nume rezervate C++

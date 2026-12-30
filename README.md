@@ -1125,7 +1125,8 @@ Ce ai invatat: `pentru fiecare nota in note` pune pe rand fiecare
 element din `note` in variabila `nota`. Variabila este o copie: daca o
 modifici in bucla, tabloul ramane neschimbat. Poti folosi `pentru
 fiecare` si pe tablouri cu mai multe dimensiuni sau pe tablouri de
-texte.
+texte. Poti amesteca numere intregi si numere cu zecimale in acelasi
+tablou, de exemplu `[1, 2.5]`; tabloul devine automat de tip `real`.
 
 ## Exemple gata facute
 
