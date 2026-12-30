@@ -227,6 +227,10 @@ BEGIN {
     seed = 97531
     print "incepe"
     print "    functie intreg dublu(intreg x) { returneaza x * 2; }"
+    print "    functie intreg creste(intreg* p) {"
+    print "        *p = *p + 1;"
+    print "        returneaza *p;"
+    print "    }"
     print "    intreg suma = 0;"
     for (i = 0; i < 25; i++) {
         seed = urmator(); a = seed % 13 - 6
@@ -252,6 +256,10 @@ BEGIN {
         printf "    afiseaza(intreg(w%d));\n", i
         printf "    afiseaza(real(v%d));\n", i
     }
+    print "    intreg* ptr = &suma;"
+    print "    afiseaza(*ptr);"
+    print "    afiseaza(creste(ptr));"
+    print "    afiseaza(ptr == &suma);"
     print "    daca (suma > 0) { afiseaza(dublu(suma)); } altfel { afiseaza(0); }"
     print "    intreg k = 0;"
     print "    cat timp (k < 3) { afiseaza(k); k = k + 1; }"

@@ -211,6 +211,10 @@ incepe
     functie intreg dublu(intreg x) {
         returneaza x * 2;
     }
+    functie intreg creste(intreg* p) {
+        *p = *p + 1;
+        returneaza *p;
+    }
     intreg x = 5;
     real r = 2.5;
     logic ok = adevarat;
@@ -231,11 +235,16 @@ incepe
         }
         afiseaza(i);
     }
+    intreg* ptr = &x;
+    afiseaza(*ptr);
+    afiseaza(creste(&x));
+    afiseaza(x);
+    afiseaza(ptr == &x);
 sfarsit
 EOF
 "$rompp" "$director/llvm.ro" --backend=llvm -o "$director/llvm"
 obtinut_llvm="$("$director/llvm")"
-asteptat_llvm="$(printf '10\n7.5\n1\n5\n6\n0\n2')"
+asteptat_llvm="$(printf '10\n7.5\n1\n5\n6\n0\n2\n7\n8\n8\n1')"
 if [ "$obtinut_llvm" != "$asteptat_llvm" ]; then
     echo "ESEC: output LLVM diferit: [$obtinut_llvm]"
     exit 1

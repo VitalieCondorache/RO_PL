@@ -53,6 +53,16 @@ std::string sursaValida() {
         "    functie nimic scrie(intreg x) {\n"
         "        afiseaza(x);\n"
         "    }\n"
+        "    functie intreg creste(intreg* p) {\n"
+        "        *p = *p + 1;\n"
+        "        returneaza *p;\n"
+        "    }\n"
+        "    functie real citesteReal(real* p) {\n"
+        "        returneaza *p;\n"
+        "    }\n"
+        "    functie logic citesteLogic(logic* p) {\n"
+        "        returneaza *p;\n"
+        "    }\n"
         "    functie intreg calculeaza(intreg x, real r, logic ok) {\n"
         "        intreg a = x + 2;\n"
         "        a = a - 1;\n"
@@ -128,6 +138,19 @@ std::string sursaValida() {
         "    real realCitit = 0.0;\n"
         "    citeste citit;\n"
         "    citeste realCitit;\n"
+        "    intreg* p = &x;\n"
+        "    real* pr = &r;\n"
+        "    logic* pok = &ok;\n"
+        "    afiseaza(*p);\n"
+        "    *p = *p + 1;\n"
+        "    afiseaza(x);\n"
+        "    afiseaza(creste(&x));\n"
+        "    afiseaza(p == &x);\n"
+        "    afiseaza(p != &x);\n"
+        "    *pr = *pr + 1.0;\n"
+        "    afiseaza(citesteReal(pr));\n"
+        "    *pok = fals;\n"
+        "    afiseaza(citesteLogic(pok));\n"
         "    x = x + 1;\n"
         "    r = r + x;\n"
         "    ok = par(x);\n"
@@ -177,8 +200,22 @@ void verificaGenereazaValid() {
     verifica(contine(cod, "define double @rompp_fn_media(") &&
                  contine(cod, "define i1 @rompp_fn_par(") &&
                  contine(cod, "define void @rompp_fn_scrie(") &&
+                 contine(cod,
+                         "define i32 @rompp_fn_creste(i32* %arg0)") &&
+                 contine(cod,
+                         "define double @rompp_fn_citesteReal("
+                         "double* %arg0)") &&
+                 contine(cod,
+                         "define i1 @rompp_fn_citesteLogic("
+                         "i1* %arg0)") &&
                  contine(cod, "define i32 @main()"),
              "semnaturile functiilor si main sunt generate");
+    verifica(contine(cod, "alloca i32*") &&
+                 contine(cod, "alloca double*") &&
+                 contine(cod, "alloca i1*") &&
+                 contine(cod, "icmp eq i32*") &&
+                 contine(cod, "icmp ne i32*"),
+             "pointerii scalari sunt generati");
     verifica(contine(cod, "add i32") && contine(cod, "sub i32") &&
                  contine(cod, "mul i32") && contine(cod, "sdiv i32") &&
                  contine(cod, "srem i32") &&
@@ -354,6 +391,48 @@ void verificaEroriSursa() {
     verifica(contineEroare(eroareFiecare, "bucla pentru fiecare"),
              "pentru fiecare este respins de backendul LLVM");
 
+    const auto eroareAfisarePointer = genereazaSimplu(
+        "incepe\n"
+        "    intreg x = 0;\n"
+        "    intreg* p = &x;\n"
+        "    afiseaza(p);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareAfisarePointer,
+                           "afisarea pointerilor"),
+             "afisarea unui pointer este respinsa");
+
+    const auto eroareAdresaPointer = genereazaSimplu(
+        "incepe\n"
+        "    intreg x = 0;\n"
+        "    intreg* p = &x;\n"
+        "    afiseaza(&p);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareAdresaPointer,
+                           "adresa unui pointer nu este suportata"),
+             "adresa unui pointer este respinsa");
+
+    const auto eroareComparatiePointer = genereazaSimplu(
+        "incepe\n"
+        "    intreg x = 0;\n"
+        "    intreg* p = &x;\n"
+        "    afiseaza(p < &x);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareComparatiePointer,
+                           "comparatia pointerilor suporta numai"),
+             "comparatia de ordine pe pointeri este respinsa");
+
+    const auto eroareComparatieTipPointer = genereazaSimplu(
+        "incepe\n"
+        "    intreg x = 0;\n"
+        "    real r = 0.0;\n"
+        "    intreg* p = &x;\n"
+        "    real* q = &r;\n"
+        "    afiseaza(p == q);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareComparatieTipPointer,
+                           "pointeri de acelasi tip"),
+             "comparatia pointerilor de tipuri diferite este respinsa");
+
     const auto eroareExpresieMain = genereazaSimplu(
         "incepe\n"
         "    afiseaza(\"x\");\n"
@@ -475,7 +554,7 @@ void verificaEroriConversiiSiFunctii() {
             std::make_unique<ExpresieNumar>(2),
             Pozitie{1, 1}));
     verifica(contineEroare(generator.genereaza(atribuireInvalida),
-                           "atribuiri numai catre variabile simple"),
+                           "expresia nu are o adresa suportata"),
              "atribuirea catre o expresie este respinsa");
 
     Program opresteInAfara;
@@ -600,6 +679,32 @@ void verificaEroriExpresii() {
     verifica(contineEroare(conversieRealInvalida,
                            "conversia nu este suportata"),
              "conversia din nimic la real este respinsa");
+
+    Program dereferentiereInvalida = programAfisare(
+        std::make_unique<ExpresieDereferentiere>(
+            std::make_unique<ExpresieNumar>(1)));
+    verifica(contineEroare(generator.genereaza(dereferentiereInvalida),
+                           "dereferentierea necesita un pointer"),
+             "dereferentierea unei valori simple este respinsa");
+
+    Program atribuireDerefInvalida;
+    atribuireDerefInvalida.instructiuni.push_back(
+        std::make_unique<Atribuire>(
+            std::make_unique<ExpresieDereferentiere>(
+                std::make_unique<ExpresieNumar>(1)),
+            std::make_unique<ExpresieNumar>(2),
+            Pozitie{1, 1}));
+    verifica(contineEroare(
+                 generator.genereaza(atribuireDerefInvalida),
+                 "dereferentierea necesita un pointer"),
+             "atribuirea prin dereferentiere invalida este respinsa");
+
+    Program adresaInvalida = programAfisare(
+        std::make_unique<ExpresieAdresa>(
+            std::make_unique<ExpresieNumar>(1)));
+    verifica(contineEroare(generator.genereaza(adresaInvalida),
+                           "expresia nu are o adresa suportata"),
+             "adresa unei valori simple este respinsa");
 }
 
 } // namespace

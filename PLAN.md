@@ -351,10 +351,13 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
     `opreste` si `continua`.
   - [x] 1b. Conversii intre `intreg`, `real` si `logic` si `citeste`
     pentru `intreg` si `real` in backendul LLVM.
-  - [ ] 1c. Extinderea backendului LLVM la texte, tablouri, structuri,
-    clase, sabloane, pointeri, conversii cu text, `citeste` pentru text
-    si `pentru fiecare`.
-  - [ ] 1d. Inlocuirea completa a backendului C++ si eliminarea lui.
+  - [x] 1c. Pointeri catre valori scalare (`&x`, `*p`, `*p = ...`,
+    parametri/rezultate pointer si comparatii `==`/`!=`).
+  - [ ] 1d. Extinderea backendului LLVM la texte, tablouri, structuri,
+    clase, sabloane, pointeri catre tablouri/structuri, indexarea
+    pointerilor, conversii cu text, `citeste` pentru text si `pentru
+    fiecare`.
+  - [ ] 1e. Inlocuirea completa a backendului C++ si eliminarea lui.
 - [x] 2. Adaugarea instructiunilor `daca`/`altfel`.
 - [x] 3. Adaugarea buclelor `cat timp`.
 - [x] 4. Adaugarea functiilor.

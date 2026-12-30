@@ -15,7 +15,10 @@ enum class TipLLVM {
     Intreg,
     Real,
     Logic,
-    Nimic
+    Nimic,
+    IntregPointer,
+    RealPointer,
+    LogicPointer
 };
 
 std::string tipText(const TipLLVM tip) {
@@ -28,7 +31,42 @@ std::string tipText(const TipLLVM tip) {
     if (tip == TipLLVM::Nimic) {
         return "void";
     }
+    if (tip == TipLLVM::IntregPointer) {
+        return "i32*";
+    }
+    if (tip == TipLLVM::RealPointer) {
+        return "double*";
+    }
+    if (tip == TipLLVM::LogicPointer) {
+        return "i1*";
+    }
     return "i32";
+}
+
+bool estePointerLLVM(const TipLLVM tip) {
+    return tip == TipLLVM::IntregPointer ||
+           tip == TipLLVM::RealPointer ||
+           tip == TipLLVM::LogicPointer;
+}
+
+TipLLVM tipPointer(const TipLLVM baza) {
+    if (baza == TipLLVM::Real) {
+        return TipLLVM::RealPointer;
+    }
+    if (baza == TipLLVM::Logic) {
+        return TipLLVM::LogicPointer;
+    }
+    return TipLLVM::IntregPointer;
+}
+
+TipLLVM tipPointeaza(const TipLLVM tip) {
+    if (tip == TipLLVM::RealPointer) {
+        return TipLLVM::Real;
+    }
+    if (tip == TipLLVM::LogicPointer) {
+        return TipLLVM::Logic;
+    }
+    return TipLLVM::Intreg;
 }
 
 std::string formateazaRealLLVM(const double valoare) {
@@ -54,6 +92,11 @@ struct Valoare {
 
 struct Variabila {
     std::string adresa;
+    TipLLVM tip = TipLLVM::Intreg;
+};
+
+struct Adresa {
+    std::string nume;
     TipLLVM tip = TipLLVM::Intreg;
 };
 
@@ -103,6 +146,9 @@ private:
         const ExpresieConversie& conversie,
         Valoare valoare,
         const Pozitie& pozitie);
+    std::optional<Adresa> genereazaAdresa(
+        const Expresie& expresie,
+        const Pozitie& pozitie);
     Valoare genereazaApel(
         const ExpresieApelFunctie& apel,
         const Pozitie& pozitie);
@@ -146,22 +192,25 @@ void GeneratorIntern::eroare(
 bool GeneratorIntern::tipScalar(
     const TipValoare& tip,
     TipLLVM& rezultat) const {
-    if (!tip.tipStructura.empty() || tip.esteTablou || tip.estePointer) {
+    if (!tip.tipStructura.empty() || tip.esteTablou) {
         return false;
     }
+    TipLLVM baza;
     if (tip.tip == TipData::Intreg) {
-        rezultat = TipLLVM::Intreg;
-        return true;
+        baza = TipLLVM::Intreg;
+    } else if (tip.tip == TipData::Real) {
+        baza = TipLLVM::Real;
+    } else if (tip.tip == TipData::Logic) {
+        baza = TipLLVM::Logic;
+    } else {
+        return false;
     }
-    if (tip.tip == TipData::Real) {
-        rezultat = TipLLVM::Real;
-        return true;
+    if (tip.estePointer) {
+        rezultat = tipPointer(baza);
+    } else {
+        rezultat = baza;
     }
-    if (tip.tip == TipData::Logic) {
-        rezultat = TipLLVM::Logic;
-        return true;
-    }
-    return false;
+    return true;
 }
 
 void GeneratorIntern::pregatesteFunctie() {
@@ -414,29 +463,19 @@ void GeneratorIntern::genereazaInstructiune(
     }
     if (const auto* atribuire =
             dynamic_cast<const Atribuire*>(&instructiune)) {
-        const auto* destinatie =
-            dynamic_cast<const ExpresieVariabila*>(
-                atribuire->destinatie.get());
-        if (destinatie == nullptr) {
-            eroare(atribuire->pozitie,
-                   "backendul LLVM suporta atribuiri numai catre "
-                   "variabile simple");
-            return;
-        }
-        const auto variabila = cautaVariabila(destinatie->nume);
-        if (!variabila.has_value()) {
-            eroare(atribuire->pozitie,
-                   "variabila nu este declarata");
+        const auto adresa = genereazaAdresa(
+            *atribuire->destinatie, atribuire->pozitie);
+        if (!adresa.has_value()) {
             return;
         }
         Valoare valoare =
             genereazaExpresie(*atribuire->valoare, atribuire->pozitie);
-        if (!converteste(valoare, variabila->tip, atribuire->pozitie)) {
+        if (!converteste(valoare, adresa->tip, atribuire->pozitie)) {
             return;
         }
-        emite("store " + tipText(variabila->tip) + " " +
-              valoare.nume + ", " + tipText(variabila->tip) + "* " +
-              variabila->adresa);
+        emite("store " + tipText(adresa->tip) + " " +
+              valoare.nume + ", " + tipText(adresa->tip) + "* " +
+              adresa->nume);
         return;
     }
     if (const auto* afisare =
@@ -446,6 +485,11 @@ void GeneratorIntern::genereazaInstructiune(
         if (valoare.tip == TipLLVM::Nimic) {
             eroare(afisare->pozitie,
                    "nu se poate afisa o functie nimic");
+            return;
+        }
+        if (estePointerLLVM(valoare.tip)) {
+            eroare(afisare->pozitie,
+                   "backendul LLVM nu suporta inca afisarea pointerilor");
             return;
         }
         emiteAfisare(valoare);
@@ -665,6 +709,37 @@ Valoare GeneratorIntern::genereazaExpresie(
               tipText(gasita->tip) + "* " + gasita->adresa);
         return Valoare{registru, gasita->tip};
     }
+    if (const auto* adresa =
+            dynamic_cast<const ExpresieAdresa*>(&expresie)) {
+        const auto adresaRezultat =
+            genereazaAdresa(*adresa->expresie, pozitie);
+        if (!adresaRezultat.has_value()) {
+            return Valoare{};
+        }
+        if (estePointerLLVM(adresaRezultat->tip)) {
+            eroare(pozitie,
+                   "adresa unui pointer nu este suportata");
+            return Valoare{};
+        }
+        return Valoare{
+            adresaRezultat->nume,
+            tipPointer(adresaRezultat->tip)};
+    }
+    if (const auto* dereferentiere =
+            dynamic_cast<const ExpresieDereferentiere*>(&expresie)) {
+        const Valoare pointer =
+            genereazaExpresie(*dereferentiere->expresie, pozitie);
+        if (!estePointerLLVM(pointer.tip)) {
+            eroare(pozitie,
+                   "dereferentierea necesita un pointer");
+            return Valoare{};
+        }
+        const TipLLVM tip = tipPointeaza(pointer.tip);
+        const std::string registru = nouRegistru();
+        emite(registru + " = load " + tipText(tip) + ", " +
+              tipText(pointer.tip) + " " + pointer.nume);
+        return Valoare{registru, tip};
+    }
     if (const auto* binara =
             dynamic_cast<const ExpresieBinara*>(&expresie)) {
         Valoare stanga =
@@ -836,6 +911,31 @@ Valoare GeneratorIntern::genereazaComparatie(
     Valoare stanga,
     Valoare dreapta,
     const Pozitie& pozitie) {
+    if (estePointerLLVM(stanga.tip) || estePointerLLVM(dreapta.tip)) {
+        if (!estePointerLLVM(stanga.tip) ||
+            !estePointerLLVM(dreapta.tip) ||
+            stanga.tip != dreapta.tip) {
+            eroare(pozitie,
+                   "comparatia pointerilor necesita pointeri de "
+                   "acelasi tip");
+            return Valoare{};
+        }
+        std::string operatie;
+        if (comparatie.operatie == "==") {
+            operatie = "eq";
+        } else if (comparatie.operatie == "!=") {
+            operatie = "ne";
+        } else {
+            eroare(pozitie,
+                   "comparatia pointerilor suporta numai == si !=");
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru + " = icmp " + operatie + " " +
+              tipText(stanga.tip) + " " + stanga.nume + ", " +
+              dreapta.nume);
+        return Valoare{registru, TipLLVM::Logic};
+    }
     if (stanga.tip == TipLLVM::Logic && dreapta.tip == TipLLVM::Logic) {
         std::string operatie;
         if (comparatie.operatie == "==") {
@@ -932,6 +1032,34 @@ Valoare GeneratorIntern::genereazaLogica(
     const std::string registru = nouRegistru();
     emite(registru + " = load i1, i1* " + adresa);
     return Valoare{registru, TipLLVM::Logic};
+}
+
+std::optional<Adresa> GeneratorIntern::genereazaAdresa(
+    const Expresie& expresie,
+    const Pozitie& pozitie) {
+    if (const auto* variabila =
+            dynamic_cast<const ExpresieVariabila*>(&expresie)) {
+        const auto gasita = cautaVariabila(variabila->nume);
+        if (!gasita.has_value()) {
+            eroare(variabila->pozitie,
+                   "variabila nu este declarata");
+            return std::nullopt;
+        }
+        return Adresa{gasita->adresa, gasita->tip};
+    }
+    if (const auto* dereferentiere =
+            dynamic_cast<const ExpresieDereferentiere*>(&expresie)) {
+        const Valoare pointer =
+            genereazaExpresie(*dereferentiere->expresie, pozitie);
+        if (!estePointerLLVM(pointer.tip)) {
+            eroare(pozitie,
+                   "dereferentierea necesita un pointer");
+            return std::nullopt;
+        }
+        return Adresa{pointer.nume, tipPointeaza(pointer.tip)};
+    }
+    eroare(pozitie, "expresia nu are o adresa suportata");
+    return std::nullopt;
 }
 
 Valoare GeneratorIntern::genereazaApel(
