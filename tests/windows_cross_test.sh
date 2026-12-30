@@ -71,4 +71,36 @@ if [ "$(head -c 2 "$director/jocul_meu.exe")" != "MZ" ]; then
     exit 1
 fi
 
+wine_cmd=""
+if command -v wine64 >/dev/null 2>&1; then
+    wine_cmd="wine64"
+elif command -v wine >/dev/null 2>&1; then
+    wine_cmd="wine"
+fi
+
+if [ -n "$wine_cmd" ]; then
+    WINEDEBUG=-all
+    WINEDLLOVERRIDES="mscoree,mshtml="
+    WINEPREFIX="$director/wineprefix"
+    export WINEDEBUG WINEDLLOVERRIDES WINEPREFIX
+    if ! "$wine_cmd" "$executabil" \
+        >"$director/wine.out" 2>"$director/wine.err"; then
+        echo "ESEC: rularea executabilului Windows sub Wine a esuat"
+        cat "$director/wine.err"
+        exit 1
+    fi
+    obtinut="$(tr -d '\r' <"$director/wine.out")"
+    asteptat="$(printf 'Salut 42\n3\n7')"
+    if [ "$obtinut" != "$asteptat" ]; then
+        echo "ESEC: output diferit sub Wine"
+        echo "asteptat: [$asteptat]"
+        echo "obtinut: [$obtinut]"
+        cat "$director/wine.err"
+        exit 1
+    fi
+    echo "Rularea sub Wine a trecut."
+else
+    echo "Wine nu este instalat - sar peste rularea executabilului Windows"
+fi
+
 echo "Testul Windows cross-compile a trecut."

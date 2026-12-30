@@ -249,6 +249,7 @@ RO-PL/
 - [x] CI: test complet + verificare reala `.exe` Windows cu MinGW-w64
 - [x] job de sanitizatoare in CI
 - [x] test diferential optimizat vs fara optimizator in CI
+- [x] rularea executabilului Windows sub Wine in CI
 
 ## Gramatica initiala
 

@@ -1346,7 +1346,8 @@ Daca ai MinGW-w64 instalat, poti verifica si compilarea pentru Windows:
 sh tests/windows_cross_test.sh ./build-direct/rompp
 ```
 
-Trebuie sa vezi la final:
+Daca ai instalat si Wine, testul ruleaza automat executabilul Windows
+si verifica rezultatul lui. Trebuie sa vezi la final:
 
 ```text
 Testul Windows cross-compile a trecut.

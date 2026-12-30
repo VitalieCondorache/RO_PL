@@ -297,12 +297,13 @@ sh tests/coverage_test.sh
   builds both an optimized and a no-optimizer compiler, generates
   deterministic `.ro` programs with awk and a fixed LCG, and compares
   their runtime output; `tests/windows_cross_test.sh`: real MinGW-w64
-  cross-compile check producing a Windows PE `.exe` and verifying the
-  MZ/PE header with `file`/`objdump`.
+  cross-compile check producing a Windows PE `.exe`, verifying the MZ/PE
+  header with `file`/`objdump`, and running it under Wine when Wine is
+  available.
 - `.github/workflows/ci.yml`: CMake build + ctest, coverage, sanitizers,
   `tests/full_test.sh`, `tests/differential_fuzz_test.sh`, and a
-  `windows-cross` Ubuntu job with real MinGW-w64 that runs
-  `tests/windows_cross_test.sh`.
+  `windows-cross` Ubuntu job with real MinGW-w64 and Wine that runs
+  `tests/windows_cross_test.sh` and requires the Wine execution.
 - `examples/*.ro`: user-facing examples, each wired into
   `tests/coverage_test.sh` and `CMakeLists.txt` integration tests.
 - `README.md`: beginner guide in Romanian (ASCII only, no diacritics).

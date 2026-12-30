@@ -40,10 +40,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install MinGW-w64
+      - name: Install MinGW-w64 and Wine
         run: |
           sudo apt-get update
           sudo apt-get install -y mingw-w64
+          if ! sudo apt-get install -y wine64; then
+            sudo apt-get install -y wine
+          fi
           if ! command -v x86_64-w64-mingw32-g++ >/dev/null 2>&1; then
             if [ -x /usr/bin/x86_64-w64-mingw32-g++-posix ]; then
               sudo ln -sf /usr/bin/x86_64-w64-mingw32-g++-posix /usr/local/bin/x86_64-w64-mingw32-g++
@@ -52,6 +55,11 @@ jobs:
             fi
           fi
           x86_64-w64-mingw32-g++ --version
+          if command -v wine64 >/dev/null 2>&1; then
+            wine64 --version
+          else
+            wine --version
+          fi
 
       - name: Build rompp
         run: |
@@ -62,4 +70,11 @@ jobs:
             -o build-direct/rompp
 
       - name: Verify real Windows .exe
-        run: sh tests/windows_cross_test.sh ./build-direct/rompp
+        run: |
+          if ! command -v wine64 >/dev/null 2>&1; then
+            if ! command -v wine >/dev/null 2>&1; then
+              echo "ESEC: Wine nu este instalat"
+              exit 1
+            fi
+          fi
+          sh tests/windows_cross_test.sh ./build-direct/rompp
