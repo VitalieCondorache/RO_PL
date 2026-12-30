@@ -1,12 +1,11 @@
-# rompp - invata sa faci programe
+# rompp - compilator educational pentru limba romana
 
-`rompp` este un instrument care te ajuta sa scrii programe in limba romana.
+`rompp` este un compilator scris in C++17 care transforma programe scrise
+in limba romana (fisiere `.ro`) in executabile native. Codul sursa este
+analizat, verificat semantic, optimizat la nivel de AST si transpus in
+C++17 sau, experimental, in LLVM IR textual.
 
-Tu scrii instructiuni simple intr-un fisier care se termina cu `.ro`, iar
-`rompp` transforma aceste instructiuni intr-un program pe care il poti
-rula pe calculator.
-
-De exemplu, scrii in fisierul `program.ro`:
+Exemplu minim (`program.ro`):
 
 ```text
 incepe
@@ -14,11 +13,85 @@ incepe
 sfarsit
 ```
 
-Apoi compilezi si rulezi programul, iar pe ecran apare:
+Compilare si rulare:
+
+```bash
+./build-direct/rompp program.ro
+./program.exe
+```
+
+Rezultat:
 
 ```text
 Salut!
 ```
+
+## Prezentare generala
+
+- **Limbaj educational in limba romana**: sintaxa simpla, cuvinte cheie
+  romanesti, fara diacritice.
+- **Pipeline complet**: lexer, parser, analiza semantica, optimizator
+  AST si generare de cod.
+- **Doua backenduri**: C++17 (implicit, stabil) si LLVM IR textual
+  (experimental, `--backend=llvm`).
+- **Diagnosticare clara**: erori cu fisier, linie, coloana si sugestii
+  pentru nume apropiate.
+- **Compatibilitate**: executabile locale cu `g++` si executabile
+  Windows statice cu MinGW-w64 (`--windows`).
+- **Testare**: acoperire de linii 100%, sanitizatoare, test diferential
+  si integrare automata in CI.
+
+## Pornire rapida
+
+Cerinte: `g++` cu suport C++17. Construieste compilatorul:
+
+```bash
+mkdir -p build-direct
+g++ -std=c++17 -Wall -Wextra -Wpedantic \
+    src/main.cpp src/lexer.cpp src/parser.cpp \
+    src/semantic.cpp src/codegen.cpp src/optimizer.cpp \
+    src/llvm_codegen.cpp -o build-direct/rompp
+```
+
+Compileaza si ruleaza un program:
+
+```bash
+./build-direct/rompp program.ro
+./program.exe
+```
+
+Pentru backendul LLVM experimental este necesar `clang++`:
+
+```bash
+./build-direct/rompp program.ro --backend=llvm
+```
+
+Alternativ, daca este instalat CMake 3.16 sau mai nou:
+
+```bash
+cmake -S . -B build
+cmake --build build
+ctest --test-dir build --output-on-failure
+# compilatorul este in build/rompp
+```
+
+## Cuprins
+
+- [Cum sa folosesti acest README](#cum-sa-folosesti-acest-readme)
+- [Ce trebuie sa ai](#ce-trebuie-sa-ai)
+- [Primul program, pas cu pas](#pasul-1---deschide-folderul-ro-pl)
+- [Cum obtii un fisier .exe](#cum-obtii-un-fisier-exe)
+- [Referinta CLI](#referinta-cli)
+- [Cum citesti o eroare](#cum-citesti-o-eroare)
+- [Reguli de baza](#reguli-de-baza-pe-care-sa-le-tii-minte)
+- [Programe de exemplu](#incearca-aceste-programe)
+- [Cuvinte cheie](#cuvinte-pe-care-le-poti-folosi)
+- [Functionalitati si limitari](#ce-poate-face-rompp)
+- [Optimizari](#ce-optimizeaza-rompp)
+- [Backendul LLVM experimental](#backendul-llvm-experimental)
+- [Arhitectura](#cum-functioneaza-in-spate)
+- [Testare](#teste)
+- [Structura proiectului](#structura-proiectului)
 
 ## Cum sa folosesti acest README
 
@@ -47,19 +120,23 @@ intelege.
 
 ## Ce trebuie sa ai
 
-Ai nevoie de:
+### Obligatorii
 
-1. Visual Studio Code (numit mai jos si VS Code);
-2. folderul `RO-PL`;
-3. un terminal in VS Code;
-4. programul `g++`.
+- `g++` cu suport C++17;
+- folderul `RO-PL`;
+- un terminal (de exemplu cel din Visual Studio Code).
 
-Nu ai nevoie de:
+### Optionale
 
-- CMake;
-- extensii;
-- cunostinte de C++;
-- cunostinte despre compilatoare.
+- `clang++` - pentru backendul LLVM experimental (`--backend=llvm`);
+- MinGW-w64 (`x86_64-w64-mingw32-g++`) - pentru executabile Windows
+  (`--windows`);
+- Wine - pentru rularea automata a testelor Windows;
+- CMake 3.16+ - pentru build si `ctest`.
+
+Pentru ghidul pas cu pas de mai jos ai nevoie doar de `g++`, VS Code si
+folderul `RO-PL`. Nu ai nevoie de CMake, extensii, cunostinte de C++ sau
+cunostinte despre compilatoare.
 
 ## Pasul 1 - deschide folderul RO-PL
 
@@ -107,13 +184,14 @@ mkdir -p build-direct
 g++ -std=c++17 -Wall -Wextra -Wpedantic \
     src/main.cpp src/lexer.cpp src/parser.cpp \
     src/semantic.cpp src/codegen.cpp src/optimizer.cpp \
-    -o build-direct/rompp
+    src/llvm_codegen.cpp -o build-direct/rompp
 ```
 
 Apasa **Enter**.
 
 Nu trebuie sa intelegi ce face fiecare cuvant din comanda. Doar
-copiaz-o exact si ruleaz-o.
+copiaz-o exact si ruleaz-o. Comanda include toate fisierele sursa ale
+compilatorului, inclusiv backendul LLVM experimental.
 
 Daca nu vezi nicio eroare, ai reusit. Acum exista fisierul:
 
@@ -342,6 +420,28 @@ nu face fisierul `.exe`.
 - Extensia `.exe` este doar numele fisierului. Important este sa alegi
   varianta potrivita pentru calculatorul pe care vrei sa rulezi
   programul.
+
+## Referinta CLI
+
+Toate optiunile se scriu dupa fisierul sursa:
+
+| Comanda | Rezultat |
+| --- | --- |
+| `./build-direct/rompp program.ro` | Creeaza `program.exe` langa sursa |
+| `./build-direct/rompp program.ro -o alt_nume` | Creeaza executabilul `alt_nume` |
+| `./build-direct/rompp program.ro --backend=cpp` | Foloseste backendul C++17 (implicit) |
+| `./build-direct/rompp program.ro --backend=llvm` | Genereaza LLVM IR si compileaza cu `clang++` |
+| `./build-direct/rompp program.ro --windows` | Creeaza un executabil Windows static cu MinGW-w64 |
+
+Note:
+
+- `--backend=llvm` nu poate fi combinat cu `--windows`;
+- fisierele temporare (`.rompp.cpp`, `.rompp.ll`, `.rompp_runtime.cpp`)
+  sunt sterse automat dupa compilare;
+- orice eroare de lexare, sintaxa, semantica sau generare opreste
+  compilarea cu codul de iesire `1`;
+- `rompp` foloseste `g++` din `PATH` pentru backendul C++ si `clang++`
+  din `PATH` pentru backendul LLVM.
 
 ## Cum citesti o eroare
 
@@ -1255,9 +1355,9 @@ Cateva cuvinte importante, pe scurt:
 - face fisiere `.exe` pentru Windows cu optiunea `--windows` (daca este
   instalat MinGW-w64);
 - folosi backendul LLVM experimental cu `--backend=llvm` pentru programe
-  simple cu numere, logica, texte, functii, bucle si pointeri (necesita
-  `clang++`);
-- folosi pointeri;
+  simple cu numere, logica, texte, functii, bucle si pointeri, inclusiv
+  indexarea pointerilor (necesita `clang++`);
+- folosi pointeri si indexarea pointerilor (`p[i]`);
 - importa alte fisiere;
 - folosi comentarii;
 - folosi recursivitate.
@@ -1315,26 +1415,46 @@ Ce nu face:
 
 ## Backendul LLVM experimental
 
-Pe langa backendul C++ implicit, `rompp` poate genera cod LLVM IR textual:
+Backendul implicit este C++17. Pentru programele care folosesc subsetul
+suportat, `rompp` poate genera LLVM IR textual:
 
 ```bash
 ./build-direct/rompp program.ro --backend=llvm
 ```
 
-Pentru asta trebuie sa ai instalat `clang++`. Backendul LLVM este inca
-experimental si suporta variabile `intreg`, `real`, `logic` si `text`,
-functii, `daca`, `cat timp`, `pentru`, `opreste`, `continua`, conversii
-intre `intreg`, `real`, `logic` si `text`, `citeste` pentru `intreg`,
-`real` si `text`, operatii cu texte (literale, concatenare cu `+`,
-comparatii, afisare) si pointeri catre valori simple (`&x`, `*p`,
-`*p = ...`, `p == &x`, indexare `p[i]`, inclusiv pointeri catre `text`).
-Pentru tablouri, structuri, clase, sabloane, pointeri catre tablouri sau
-structuri, adresa unui pointer, afisarea pointerilor sau `pentru
-fiecare`, foloseste backendul C++ implicit.
+Cerinte:
 
-Backendul LLVM foloseste un mic runtime C++ standard pentru operatiile cu
-texte, scris automat intr-un fisier temporar alaturi de codul LLVM si
-sters dupa compilare.
+- `clang++` disponibil in `PATH`;
+- `--backend=llvm` nu poate fi combinat cu `--windows`;
+- fisierele temporare `<exe>.rompp.ll` si `<exe>.rompp_runtime.cpp` sunt
+  sterse automat dupa compilare.
+
+Suportat in prezent:
+
+- tipuri: `intreg`, `real`, `logic` si `text`;
+- functii cu parametri/return scalar sau `nimic`;
+- instructiuni: declarari, atribuiri, `afiseaza`, `citeste` pentru
+  `intreg`/`real`/`text`, `daca`/`altfel`, `cat timp`, `pentru`,
+  `opreste`, `continua`;
+- expresii numerice si logice, comparatii, apeluri de functii;
+- conversii intre `intreg`, `real`, `logic` si `text`;
+- operatii cu text: literale cu escapes, concatenare cu `+`, comparatii,
+  afisare;
+- pointeri catre valori simple, inclusiv `text`: `&x`, `*p`, `*p = ...`,
+  `p == &x`, indexare `p[i]` si `p[i] = ...`.
+
+Nu sunt inca suportate in backendul LLVM:
+
+- tablouri, structuri, clase si sabloane;
+- pointeri catre tablouri sau structuri, adresa unui pointer, afisarea
+  pointerilor;
+- `pentru fiecare`.
+
+Pentru aceste constructii foloseste backendul C++ implicit, fara
+`--backend=llvm`. Backendul LLVM foloseste un mic runtime C++17 standard
+pentru operatiile cu text, generat automat in fisierul temporar
+`<exe>.rompp_runtime.cpp`. Codul LLVM nu are inca mapare a liniilor `.ro`
+pentru depanare.
 
 ## Cum functioneaza in spate
 
@@ -1342,18 +1462,21 @@ Nu trebuie sa intelegi aceasta parte pentru a folosi `rompp`.
 
 ```text
 fisier .ro
-  -> citeste cuvintele
-  -> face un arbore
-  -> verifica erorile
-  -> optimizeaza arborele
-  -> face cod C++
-  -> foloseste g++
-  -> face executabilul
+  -> lexer (cuvintele)
+  -> parser (arborele de sintaxa)
+  -> analiza semantica (tipuri, scopuri, nume)
+  -> optimizator AST
+  -> backend C++17 (implicit)
+       -> g++ -> executabil
+  sau
+  -> backend LLVM IR (--backend=llvm)
+       -> clang++ + runtime text temporar -> executabil
 ```
 
 Codul C++ generat pastreaza numarul liniei din fisierul `.ro`, iar
 executabilul are simboluri de depanare. Asa, daca programul are o
-problema, poti vedea mai usor linia din codul tau.
+problema, poti vedea mai usor linia din codul tau. Backendul LLVM
+experimental nu are inca aceasta mapare pentru depanare.
 
 ## Teste
 
@@ -1395,9 +1518,28 @@ Trebuie sa vezi la final:
 Sanitizatoarele au trecut pentru toate testele.
 ```
 
+Testul diferential compara versiunea optimizata cu versiunea fara
+optimizator si backendul C++ cu backendul LLVM pe programe generate
+determinist:
+
+```bash
+sh tests/differential_fuzz_test.sh
+```
+
+Trebuie sa vezi la final:
+
+```text
+intreg: OK
+conversii: OK
+real: OK
+flux: OK
+llvm: OK
+Testul diferential optimizat vs fara optimizator a trecut.
+```
+
 Pentru un test complet al compilatorului (build strict GCC si Clang,
-coverage, sanitizatoare, toate exemplele, toate programele din README si
-scenariile pentru `.exe` si `--windows`), ruleaza:
+coverage, sanitizatoare, toate exemplele, toate cele 17 programe din
+README si scenariile pentru `.exe` si `--windows`), ruleaza:
 
 ```bash
 sh tests/full_test.sh
@@ -1414,22 +1556,35 @@ Toate testele complete au trecut.
 ```text
 RO-PL/
 |-- README.md
-|-- CMakeLists.txt
+|-- PLAN.md
 |-- CONTRIBUTING.md
 |-- LICENSE
+|-- CMakeLists.txt
 |-- src/
-|   `-- codul compilatorului
+|   |-- main.cpp
+|   |-- lexer.hpp / lexer.cpp
+|   |-- parser.hpp / parser.cpp
+|   |-- semantic.hpp / semantic.cpp
+|   |-- optimizer.hpp / optimizer.cpp
+|   |-- codegen.hpp / codegen.cpp
+|   `-- llvm_codegen.hpp / llvm_codegen.cpp
 |-- tests/
-|   `-- testele proiectului
+|   |-- teste unitare C++
+|   |-- driver_test.sh, integration_test.sh, input_integration_test.sh
+|   |-- differential_fuzz_test.sh, windows_cross_test.sh
+|   `-- coverage_test.sh, sanitizers_test.sh, full_test.sh
 |-- examples/
-|   `-- programe de exemplu
-`-- build-direct/
-    `-- compilatorul rompp
+|   `-- programe .ro gata de compilat
+`-- .github/
+    |-- copilot-instructions.md
+    `-- workflows/ci.yml
 ```
 
 ## Contributii
 
-Vezi [CONTRIBUTING.md](CONTRIBUTING.md).
+Vezi [CONTRIBUTING.md](CONTRIBUTING.md). Inainte de a trimite modificari,
+ruleaza `sh tests/full_test.sh` si pastreaza fisierele `.ro` si
+documentatia in ASCII, fara diacritice.
 
 ## Licenta
 
