@@ -473,6 +473,7 @@ int main(int argc, char* argv[]) {
     std::string codGenerat;
     std::string extensieTemporar;
     std::string comanda;
+    std::filesystem::path fisierTemporarRuntime;
     if (optiuneLLVM) {
         GeneratorCodLLVM generatorLLVM;
         const RezultatLLVM rezultatLLVM =
@@ -481,10 +482,10 @@ int main(int argc, char* argv[]) {
             afiseazaEroriLLVM(sursaExpandata, rezultatLLVM.erori);
             return 1;
         }
-        const auto clang = cautaInPath("clang");
+        const auto clang = cautaInPath("clang++");
         if (!clang.has_value()) {
             std::cerr << fisierSursa
-                      << ": eroare: nu gasesc compilatorul clang "
+                      << ": eroare: nu gasesc compilatorul clang++ "
                          "pentru backendul LLVM\n";
             return 1;
         }
@@ -511,11 +512,28 @@ int main(int argc, char* argv[]) {
                   << ": eroare: nu pot crea fisierul temporar\n";
         return 1;
     }
+    if (optiuneLLVM) {
+        fisierTemporarRuntime =
+            std::filesystem::path(fisierExecutabil).string() +
+            ".rompp_runtime.cpp";
+        if (!scrieFisier(fisierTemporarRuntime, sursaRuntimeLLVM())) {
+            std::filesystem::remove(fisierTemporar);
+            std::cerr << fisierSursa
+                      << ": eroare: nu pot crea fisierul temporar\n";
+            return 1;
+        }
+    }
 
-    comanda += citez(fisierTemporar.string()) +
-               " -o " + citez(fisierExecutabil);
+    comanda += citez(fisierTemporar.string()) + " ";
+    if (optiuneLLVM) {
+        comanda += citez(fisierTemporarRuntime.string()) + " ";
+    }
+    comanda += "-o " + citez(fisierExecutabil);
     const int rezultat = std::system(comanda.c_str());
     std::filesystem::remove(fisierTemporar);
+    if (optiuneLLVM) {
+        std::filesystem::remove(fisierTemporarRuntime);
+    }
 
     if (rezultat != 0) {
         if (optiuneLLVM) {

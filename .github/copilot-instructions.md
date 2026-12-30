@@ -63,36 +63,42 @@ guidance and must be respected in every change.
   stay `const`; it has no data members. Pass everything needed (AST,
   origin lines) as parameters.
 - **`GeneratorCodLLVM` is stateless and experimental.** It emits textual
-  LLVM IR only for the scalar subset (`intreg`, `real`, `logic`,
+  LLVM IR only for the scalar subset (`intreg`, `real`, `logic`, `text`),
   functions with scalar parameters/return or `nimic`, assignments,
-  `afiseaza`, `citeste` for `intreg`/`real`, `daca`, `cat timp`,
-  `pentru`, `opreste`, `continua`, arithmetic/comparisons/logic,
-  function calls, scalar conversions between `intreg`/`real`/`logic`
-  (text conversions stay unsupported) and pointers to scalar values
-  (`&x`, `*p`, `*p = ...`, pointer parameters/returns and `==`/`!=`
-  pointer comparisons; printing pointers, `&p` and pointer indexing are
-  rejected); unsupported constructs return friendly `RezultatLLVM::erori`
-  and main prints them
+  `afiseaza`, `citeste` for `intreg`/`real`/`text`, `daca`, `cat timp`,
+  `pentru`, `opreste`, `continua`, arithmetic/comparisons/logic, text
+  literals/concatenation/comparisons/printing, function calls, scalar
+  conversions between `intreg`/`real`/`logic`/`text`, and pointers to
+  scalar values including `text` (`&x`, `*p`, `*p = ...`, pointer
+  parameters/returns and `==`/`!=` pointer comparisons; printing
+  pointers, `&p` and pointer indexing are rejected); unsupported
+  constructs return friendly `RezultatLLVM::erori` and main prints them
   through the single error channel. It never writes to streams or
-  executes processes. The default C++ backend stays unchanged and
-  `--backend=llvm` cannot be combined with `--windows`; LLVM debug line
-  mapping is not implemented yet.
+  executes processes. Text operations call a small embedded C++17
+  standard-library runtime (`sursaRuntimeLLVM()`) compiled together with
+  the generated IR; its read-only string values are tracked and freed at
+  process exit. The runtime source uses only C++17 stdlib and mirrors
+  C++ backend formatting and `std::stoi`/`std::stod` behavior. The
+  default C++ backend stays unchanged and `--backend=llvm` cannot be
+  combined with `--windows`; LLVM debug line mapping is not implemented
+  yet.
 - **Driver contract is stable.** CLI supports `rompp <file.ro>` (creates
   `<file>.exe` next to the source by replacing its extension),
   `rompp <file.ro> -o <exe>`, the optional `--backend=cpp` (default) or
   `--backend=llvm` flag, and the optional `--windows` flag in any
   position after the source (uses `x86_64-w64-mingw32-g++` from `PATH`
   with `-static` to build a Windows `.exe`; missing MinGW-w64 produces a
-  clear error). `--backend=llvm` is experimental, invokes `clang
-  -Wno-override-module` on a temporary `<exe>.rompp.ll`, rejects
-  `--windows` and requires `clang` in `PATH` with a clear error if
+  clear error). `--backend=llvm` is experimental, invokes `clang++
+  -Wno-override-module` on temporary `<exe>.rompp.ll` and
+  `<exe>.rompp_runtime.cpp` files (the embedded text runtime), rejects
+  `--windows` and requires `clang++` in `PATH` with a clear error if
   missing. Every failure exits with code 1; temporary `.rompp.cpp` /
-  `.rompp.ll` files are always removed; import expansion keeps the depth
-  limit of 20 and the line-origin mapping; diagnostics stages run in
-  order: lexer, parser, semantic (and LLVM generation errors before
-  invoking `clang`). Driver tests simulate MinGW and a failing `clang`
-  with fake executables in `PATH`; CI installs Clang for the LLVM
-  backend tests.
+  `.rompp.ll` / `.rompp_runtime.cpp` files are always removed; import
+  expansion keeps the depth limit of 20 and the line-origin mapping;
+  diagnostics stages run in order: lexer, parser, semantic (and LLVM
+  generation errors before invoking `clang++`). Driver tests simulate
+  MinGW and a failing `clang++` with fake executables in `PATH`; CI
+  installs Clang (including `clang++`) for the LLVM backend tests.
 
 ### Language evolution invariants
 
@@ -282,9 +288,11 @@ sh tests/coverage_test.sh
 - `src/codegen.{hpp,cpp}`: C++17 backend, `#line` mapping to `.ro`
   sources, struct ordering (bases and field dependencies first).
 - `src/llvm_codegen.{hpp,cpp}`: experimental textual LLVM IR backend
-  (`GeneratorCodLLVM`, stateless) for the scalar numeric/logic subset;
-  `RezultatLLVM` returns generated IR and diagnostics; requires an
-  external `clang` tool only from `main.cpp`.
+  (`GeneratorCodLLVM`, stateless) for the scalar numeric/logic/text
+  subset; `RezultatLLVM` returns generated IR and diagnostics;
+  `sursaRuntimeLLVM()` returns the embedded C++17 stdlib text runtime
+  source compiled alongside the IR; requires an external `clang++` tool
+  only from `main.cpp`.
 - `src/optimizer.{hpp,cpp}`: stateless AST optimizer (`OptimizatorAST`)
   run by `main` after semantic and before codegen: folds constant integer,
   real, text and logic expressions/comparisons, folds constant `daca` /
@@ -324,7 +332,8 @@ sh tests/coverage_test.sh
   builds both an optimized and a no-optimizer compiler, generates
   deterministic `.ro` programs with awk and a fixed LCG, and compares
   their runtime output and also compares the C++ backend with the LLVM
-  backend on a generated scalar program; `tests/windows_cross_test.sh`:
+  backend on a generated scalar and text program;
+  `tests/windows_cross_test.sh`:
   real MinGW-w64 cross-compile check producing a Windows PE `.exe`,
   verifying the MZ/PE header with `file`/`objdump`, and running it under
   Wine when Wine is available.
@@ -485,16 +494,17 @@ never erase or invalidate these annotations when folding expressions.
   `pentru fiecare` requires a non-pointer array and its loop variable is
   a copy (modifying it does not change the array); runtime bounds/parse
   errors are unchecked, like raw indexing. The experimental
-  `--backend=llvm` supports only scalar `intreg`/`real`/`logic`, scalar
-  functions, `daca`, `cat timp`, `pentru`, `opreste`, `continua`,
-  arithmetic/comparisons/logic and calls, scalar conversions between
-  `intreg`/`real`/`logic`, `citeste` for `intreg`/`real` and pointers to
-  scalar values (`&`, `*`, assignment through pointer, pointer
-  parameters/returns and `==`/`!=`); text, arrays, structs/classes,
-  templates, pointers to arrays/structs, pointer-to-pointer addresses,
-  pointer printing, pointer indexing, text conversions, `citeste` for
-  text and `pentru fiecare` are rejected with diagnostics; LLVM output
-  has no debug line mapping yet and needs `clang`. The optimizer is
+  `--backend=llvm` supports scalar `intreg`/`real`/`logic`/`text`,
+  scalar functions, `daca`, `cat timp`, `pentru`, `opreste`, `continua`,
+  arithmetic/comparisons/logic and calls, scalar conversions among
+  `intreg`/`real`/`logic`/`text`, text literals/concatenation/
+  comparisons/printing, `citeste` for `intreg`/`real`/`text` and
+  pointers to scalar values including `text` (`&`, `*`, assignment
+  through pointer, pointer parameters/returns and `==`/`!=`); arrays,
+  structs/classes, templates, pointers to arrays/structs,
+  pointer-to-pointer addresses, pointer printing, pointer indexing and
+  `pentru fiecare` are rejected with diagnostics; LLVM output has no
+  debug line mapping yet and needs `clang++`. The optimizer is
   intentionally conservative: it
   does not simplify `x * 0` or real literal `0.0`/`1.0` identities, does
   not propagate constants through loops, calls or control-flow

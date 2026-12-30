@@ -15,10 +15,12 @@ enum class TipLLVM {
     Intreg,
     Real,
     Logic,
+    Text,
     Nimic,
     IntregPointer,
     RealPointer,
-    LogicPointer
+    LogicPointer,
+    TextPointer
 };
 
 std::string tipText(const TipLLVM tip) {
@@ -27,6 +29,9 @@ std::string tipText(const TipLLVM tip) {
     }
     if (tip == TipLLVM::Logic) {
         return "i1";
+    }
+    if (tip == TipLLVM::Text) {
+        return "i8*";
     }
     if (tip == TipLLVM::Nimic) {
         return "void";
@@ -40,13 +45,17 @@ std::string tipText(const TipLLVM tip) {
     if (tip == TipLLVM::LogicPointer) {
         return "i1*";
     }
+    if (tip == TipLLVM::TextPointer) {
+        return "i8**";
+    }
     return "i32";
 }
 
 bool estePointerLLVM(const TipLLVM tip) {
     return tip == TipLLVM::IntregPointer ||
            tip == TipLLVM::RealPointer ||
-           tip == TipLLVM::LogicPointer;
+           tip == TipLLVM::LogicPointer ||
+           tip == TipLLVM::TextPointer;
 }
 
 TipLLVM tipPointer(const TipLLVM baza) {
@@ -55,6 +64,9 @@ TipLLVM tipPointer(const TipLLVM baza) {
     }
     if (baza == TipLLVM::Logic) {
         return TipLLVM::LogicPointer;
+    }
+    if (baza == TipLLVM::Text) {
+        return TipLLVM::TextPointer;
     }
     return TipLLVM::IntregPointer;
 }
@@ -66,7 +78,43 @@ TipLLVM tipPointeaza(const TipLLVM tip) {
     if (tip == TipLLVM::LogicPointer) {
         return TipLLVM::Logic;
     }
+    if (tip == TipLLVM::TextPointer) {
+        return TipLLVM::Text;
+    }
     return TipLLVM::Intreg;
+}
+
+std::string decodaTextLLVM(const std::string& sursa) {
+    std::string rezultat;
+    for (std::size_t index = 0; index < sursa.size(); ++index) {
+        if (sursa[index] == '\\' && index + 1 < sursa.size()) {
+            ++index;
+            const char escape = sursa[index];
+            if (escape == 'n') {
+                rezultat += '\n';
+            } else if (escape == 't') {
+                rezultat += '\t';
+            } else {
+                rezultat += escape;
+            }
+        } else {
+            rezultat += sursa[index];
+        }
+    }
+    return rezultat;
+}
+
+std::string escapaTextLLVM(const std::string& text) {
+    static const char* const cifre = "0123456789ABCDEF";
+    std::string rezultat;
+    for (const char caracter : text) {
+        const unsigned char valoare = static_cast<unsigned char>(caracter);
+        rezultat += '\\';
+        rezultat += cifre[(valoare >> 4) & 0x0F];
+        rezultat += cifre[valoare & 0x0F];
+    }
+    rezultat += "\\00";
+    return rezultat;
 }
 
 std::string formateazaRealLLVM(const double valoare) {
@@ -146,6 +194,7 @@ private:
         const ExpresieConversie& conversie,
         Valoare valoare,
         const Pozitie& pozitie);
+    Valoare genereazaTextLiteral(const std::string& valoare);
     std::optional<Adresa> genereazaAdresa(
         const Expresie& expresie,
         const Pozitie& pozitie);
@@ -175,9 +224,11 @@ private:
     std::vector<Bucla> buclu_;
     std::string allocas_;
     std::string instructiuni_;
+    std::string globals_;
     std::size_t contorRegistre_ = 0;
     std::size_t contorAdrese_ = 0;
     std::size_t contorEtichete_ = 0;
+    std::size_t contorSiruri_ = 0;
     TipLLVM tipReturnCurent_ = TipLLVM::Intreg;
     bool curentTerminat_ = false;
 };
@@ -202,6 +253,8 @@ bool GeneratorIntern::tipScalar(
         baza = TipLLVM::Real;
     } else if (tip.tip == TipData::Logic) {
         baza = TipLLVM::Logic;
+    } else if (tip.tip == TipData::Text) {
+        baza = TipLLVM::Text;
     } else {
         return false;
     }
@@ -237,8 +290,8 @@ bool GeneratorIntern::pregatesteFunctii(const Program& program) {
             semnatura.retur = TipLLVM::Nimic;
         } else if (!tipScalar(functie->tipReturn, semnatura.retur)) {
             eroare(functie->pozitie,
-                   "backendul LLVM suporta numai tipuri intreg, real "
-                   "si logic");
+                   "backendul LLVM suporta numai tipuri intreg, real, "
+                   "logic sau text");
             return false;
         }
         for (const auto& parametru : functie->parametri) {
@@ -246,7 +299,7 @@ bool GeneratorIntern::pregatesteFunctii(const Program& program) {
             if (!tipScalar(parametru.tip, tipParametru)) {
                 eroare(parametru.pozitie,
                        "backendul LLVM suporta numai tipuri intreg, "
-                       "real si logic");
+                       "real, logic sau text");
                 return false;
             }
             semnatura.parametri.push_back(tipParametru);
@@ -334,15 +387,33 @@ void GeneratorIntern::emiteAfisare(const Valoare& valoare) {
     const std::string format =
         valoare.tip == TipLLVM::Real
             ? "@rompp_fmt_real"
-            : "@rompp_fmt_int";
+            : (valoare.tip == TipLLVM::Text
+                   ? "@rompp_fmt_text"
+                   : "@rompp_fmt_int");
     const std::string adresaFormat = nouRegistru();
     emite(adresaFormat + " = getelementptr inbounds i8, i8* " +
           format + ", i64 0");
     const std::string registru = nouRegistru();
     const std::string tipArgument =
-        valoare.tip == TipLLVM::Real ? "double" : "i32";
+        valoare.tip == TipLLVM::Real
+            ? "double"
+            : (valoare.tip == TipLLVM::Text ? "i8*" : "i32");
     emite(registru + " = call i32 (i8*, ...) @printf(i8* " +
           adresaFormat + ", " + tipArgument + " " + argument + ")");
+}
+
+Valoare GeneratorIntern::genereazaTextLiteral(
+    const std::string& valoare) {
+    const std::string bytes = decodaTextLLVM(valoare);
+    const std::string nume =
+        "@rompp_str_" + std::to_string(contorSiruri_++);
+    globals_ += nume + " = private unnamed_addr constant [" +
+                std::to_string(bytes.size() + 1) + " x i8] c\"" +
+                escapaTextLLVM(bytes) + "\"\n";
+    const std::string registru = nouRegistru();
+    emite(registru + " = getelementptr inbounds i8, i8* " + nume +
+          ", i64 0");
+    return Valoare{registru, TipLLVM::Text};
 }
 
 RezultatLLVM GeneratorIntern::genereaza(const Program& program) {
@@ -354,29 +425,42 @@ RezultatLLVM GeneratorIntern::genereaza(const Program& program) {
     if (!pregatesteFunctii(program)) {
         return RezultatLLVM{"", erori_};
     }
-    std::string cod =
+    globals_.clear();
+    contorSiruri_ = 0;
+    const std::string antet =
         "source_filename = \"rompp\"\n"
         "@rompp_fmt_int = private unnamed_addr constant "
         "[4 x i8] c\"%d\\0A\\00\"\n"
         "@rompp_fmt_real = private unnamed_addr constant "
         "[4 x i8] c\"%g\\0A\\00\"\n"
+        "@rompp_fmt_text = private unnamed_addr constant "
+        "[4 x i8] c\"%s\\0A\\00\"\n"
         "@rompp_fmt_citeste_int = private unnamed_addr constant "
         "[3 x i8] c\"%d\\00\"\n"
         "@rompp_fmt_citeste_real = private unnamed_addr constant "
         "[4 x i8] c\"%lf\\00\"\n"
         "declare i32 @printf(i8*, ...)\n"
-        "declare i32 @scanf(i8*, ...)\n\n";
+        "declare i32 @scanf(i8*, ...)\n"
+        "declare i8* @rompp_rt_text_concat(i8*, i8*)\n"
+        "declare i8* @rompp_rt_text_from_int(i32)\n"
+        "declare i8* @rompp_rt_text_from_real(double)\n"
+        "declare i8* @rompp_rt_text_from_bool(i32)\n"
+        "declare i32 @rompp_rt_text_to_int(i8*)\n"
+        "declare double @rompp_rt_text_to_real(i8*)\n"
+        "declare i32 @rompp_rt_text_compare(i8*, i8*)\n"
+        "declare i8* @rompp_rt_text_read()\n\n";
+    std::string corp;
     for (const auto& functie : program.functii) {
-        cod += genereazaFunctie(*functie);
+        corp += genereazaFunctie(*functie);
         if (!erori_.empty()) {
             return RezultatLLVM{"", erori_};
         }
     }
-    cod += genereazaMain(program.instructiuni);
+    corp += genereazaMain(program.instructiuni);
     if (!erori_.empty()) {
         return RezultatLLVM{"", erori_};
     }
-    return RezultatLLVM{std::move(cod), {}};
+    return RezultatLLVM{antet + globals_ + "\n" + corp, {}};
 }
 
 std::string GeneratorIntern::genereazaFunctie(
@@ -447,7 +531,7 @@ void GeneratorIntern::genereazaInstructiune(
         if (!tipScalar(declarare->tip, tip)) {
             eroare(declarare->pozitie,
                    "backendul LLVM suporta numai variabile intreg, "
-                   "real sau logic");
+                   "real, logic sau text");
             return;
         }
         Valoare valoare =
@@ -556,6 +640,13 @@ void GeneratorIntern::genereazaInstructiune(
                    "variabila nu este declarata");
             return;
         }
+        if (variabila->tip == TipLLVM::Text) {
+            const std::string registru = nouRegistru();
+            emite(registru + " = call i8* @rompp_rt_text_read()");
+            emite("store i8* " + registru + ", " +
+                  tipText(variabila->tip) + "* " + variabila->adresa);
+            return;
+        }
         if (variabila->tip == TipLLVM::Intreg ||
             variabila->tip == TipLLVM::Real) {
             const std::string format =
@@ -573,8 +664,8 @@ void GeneratorIntern::genereazaInstructiune(
             return;
         }
         eroare(citeste->pozitie,
-               "backendul LLVM suporta citeste numai pentru intreg "
-               "si real");
+               "backendul LLVM suporta citeste numai pentru intreg, "
+               "real si text");
         return;
     }
     if (const auto* pentruFiecare =
@@ -690,6 +781,10 @@ Valoare GeneratorIntern::genereazaExpresie(
             dynamic_cast<const ExpresieNumarReal*>(&expresie)) {
         return Valoare{
             formateazaRealLLVM(real->valoare), TipLLVM::Real};
+    }
+    if (const auto* text =
+            dynamic_cast<const ExpresieText*>(&expresie)) {
+        return genereazaTextLiteral(text->valoare);
     }
     if (const auto* logic =
             dynamic_cast<const ExpresieLogic*>(&expresie)) {
@@ -820,6 +915,12 @@ Valoare GeneratorIntern::genereazaConversie(
                   " to i32");
             return Valoare{registru, TipLLVM::Intreg};
         }
+        if (valoare.tip == TipLLVM::Text) {
+            const std::string registru = nouRegistru();
+            emite(registru + " = call i32 @rompp_rt_text_to_int(i8* " +
+                  valoare.nume + ")");
+            return Valoare{registru, TipLLVM::Intreg};
+        }
         eroare(pozitie, "conversia nu este suportata");
         return Valoare{};
     }
@@ -839,12 +940,44 @@ Valoare GeneratorIntern::genereazaConversie(
                   ", double 1.0, double 0.0");
             return Valoare{registru, TipLLVM::Real};
         }
+        if (valoare.tip == TipLLVM::Text) {
+            const std::string registru = nouRegistru();
+            emite(registru +
+                  " = call double @rompp_rt_text_to_real(i8* " +
+                  valoare.nume + ")");
+            return Valoare{registru, TipLLVM::Real};
+        }
         eroare(pozitie, "conversia nu este suportata");
         return Valoare{};
     }
     if (conversie.tinta == TipData::Text) {
-        eroare(pozitie,
-               "backendul LLVM nu suporta inca conversiile cu text");
+        if (valoare.tip == TipLLVM::Text) {
+            return valoare;
+        }
+        if (valoare.tip == TipLLVM::Intreg) {
+            const std::string registru = nouRegistru();
+            emite(registru +
+                  " = call i8* @rompp_rt_text_from_int(i32 " +
+                  valoare.nume + ")");
+            return Valoare{registru, TipLLVM::Text};
+        }
+        if (valoare.tip == TipLLVM::Logic) {
+            const std::string logicInt = nouRegistru();
+            emite(logicInt + " = zext i1 " + valoare.nume + " to i32");
+            const std::string registru = nouRegistru();
+            emite(registru +
+                  " = call i8* @rompp_rt_text_from_bool(i32 " +
+                  logicInt + ")");
+            return Valoare{registru, TipLLVM::Text};
+        }
+        if (valoare.tip == TipLLVM::Real) {
+            const std::string registru = nouRegistru();
+            emite(registru +
+                  " = call i8* @rompp_rt_text_from_real(double " +
+                  valoare.nume + ")");
+            return Valoare{registru, TipLLVM::Text};
+        }
+        eroare(pozitie, "conversia nu este suportata");
         return Valoare{};
     }
     eroare(pozitie, "conversia nu este suportata");
@@ -856,6 +989,20 @@ Valoare GeneratorIntern::genereazaBinara(
     Valoare stanga,
     Valoare dreapta,
     const Pozitie& pozitie) {
+    if (stanga.tip == TipLLVM::Text || dreapta.tip == TipLLVM::Text) {
+        if (stanga.tip != TipLLVM::Text ||
+            dreapta.tip != TipLLVM::Text ||
+            binara.operatie != '+') {
+            eroare(pozitie,
+                   "operatiile cu text necesita doua texte si '+'");
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru +
+              " = call i8* @rompp_rt_text_concat(i8* " +
+              stanga.nume + ", i8* " + dreapta.nume + ")");
+        return Valoare{registru, TipLLVM::Text};
+    }
     if (stanga.tip == TipLLVM::Real || dreapta.tip == TipLLVM::Real) {
         if (!converteste(stanga, TipLLVM::Real, pozitie) ||
             !converteste(dreapta, TipLLVM::Real, pozitie)) {
@@ -934,6 +1081,40 @@ Valoare GeneratorIntern::genereazaComparatie(
         emite(registru + " = icmp " + operatie + " " +
               tipText(stanga.tip) + " " + stanga.nume + ", " +
               dreapta.nume);
+        return Valoare{registru, TipLLVM::Logic};
+    }
+    if (stanga.tip == TipLLVM::Text || dreapta.tip == TipLLVM::Text) {
+        if (stanga.tip != TipLLVM::Text ||
+            dreapta.tip != TipLLVM::Text) {
+            eroare(pozitie,
+                   "comparatia cu text necesita doua texte");
+            return Valoare{};
+        }
+        std::string operatie;
+        if (comparatie.operatie == "==") {
+            operatie = "eq";
+        } else if (comparatie.operatie == "!=") {
+            operatie = "ne";
+        } else if (comparatie.operatie == "<") {
+            operatie = "slt";
+        } else if (comparatie.operatie == "<=") {
+            operatie = "sle";
+        } else if (comparatie.operatie == ">") {
+            operatie = "sgt";
+        } else if (comparatie.operatie == ">=") {
+            operatie = "sge";
+        } else {
+            eroare(pozitie,
+                   "operatorul de comparatie nu este suportat");
+            return Valoare{};
+        }
+        const std::string comparatieInt = nouRegistru();
+        emite(comparatieInt +
+              " = call i32 @rompp_rt_text_compare(i8* " +
+              stanga.nume + ", i8* " + dreapta.nume + ")");
+        const std::string registru = nouRegistru();
+        emite(registru + " = icmp " + operatie + " i32 " +
+              comparatieInt + ", 0");
         return Valoare{registru, TipLLVM::Logic};
     }
     if (stanga.tip == TipLLVM::Logic && dreapta.tip == TipLLVM::Logic) {
@@ -1109,6 +1290,75 @@ RezultatLLVM GeneratorCodLLVM::genereaza(
     const Program& program) const {
     GeneratorIntern generator;
     return generator.genereaza(program);
+}
+
+std::string sursaRuntimeLLVM() {
+    return R"ROMPP_RUNTIME(
+#include <iostream>
+#include <locale>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+std::vector<std::unique_ptr<std::string>>& stocare() {
+    static std::vector<std::unique_ptr<std::string>> valori;
+    return valori;
+}
+
+const char* copiaza(const std::string& text) {
+    stocare().push_back(std::make_unique<std::string>(text));
+    return stocare().back()->c_str();
+}
+
+} // namespace
+
+extern "C" {
+
+const char* rompp_rt_text_concat(const char* stanga, const char* dreapta) {
+    std::string rezultat = stanga;
+    rezultat += dreapta;
+    return copiaza(rezultat);
+}
+
+const char* rompp_rt_text_from_int(int valoare) {
+    return copiaza(std::to_string(valoare));
+}
+
+const char* rompp_rt_text_from_real(double valoare) {
+    std::ostringstream flux;
+    flux.imbue(std::locale::classic());
+    flux << valoare;
+    return copiaza(flux.str());
+}
+
+const char* rompp_rt_text_from_bool(int valoare) {
+    return copiaza(valoare != 0 ? "adevarat" : "fals");
+}
+
+int rompp_rt_text_to_int(const char* text) {
+    return std::stoi(text);
+}
+
+double rompp_rt_text_to_real(const char* text) {
+    return std::stod(text);
+}
+
+int rompp_rt_text_compare(const char* stanga, const char* dreapta) {
+    return std::string(stanga).compare(dreapta);
+}
+
+const char* rompp_rt_text_read() {
+    std::string linie;
+    std::getline(std::cin >> std::ws, linie);
+    return copiaza(linie);
+}
+
+} // extern "C"
+
+)ROMPP_RUNTIME";
 }
 
 

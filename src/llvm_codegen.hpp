@@ -21,3 +21,5 @@ class GeneratorCodLLVM {
 public:
     RezultatLLVM genereaza(const Program& program) const;
 };
+
+std::string sursaRuntimeLLVM();

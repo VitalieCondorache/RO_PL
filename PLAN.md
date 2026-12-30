@@ -353,11 +353,13 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
     pentru `intreg` si `real` in backendul LLVM.
   - [x] 1c. Pointeri catre valori scalare (`&x`, `*p`, `*p = ...`,
     parametri/rezultate pointer si comparatii `==`/`!=`).
-  - [ ] 1d. Extinderea backendului LLVM la texte, tablouri, structuri,
-    clase, sabloane, pointeri catre tablouri/structuri, indexarea
-    pointerilor, conversii cu text, `citeste` pentru text si `pentru
-    fiecare`.
-  - [ ] 1e. Inlocuirea completa a backendului C++ si eliminarea lui.
+  - [x] 1d. Suport pentru `text` in backendul LLVM (literale, variabile,
+    concatenare, comparatii, conversii, `citeste`, afisare si pointeri
+    catre text) folosind un mic runtime C++ standard.
+  - [ ] 1e. Extinderea backendului LLVM la tablouri, structuri, clase,
+    sabloane, pointeri catre tablouri/structuri, indexarea pointerilor si
+    `pentru fiecare`.
+  - [ ] 1f. Inlocuirea completa a backendului C++ si eliminarea lui.
 - [x] 2. Adaugarea instructiunilor `daca`/`altfel`.
 - [x] 3. Adaugarea buclelor `cat timp`.
 - [x] 4. Adaugarea functiilor.

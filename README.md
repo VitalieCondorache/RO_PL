@@ -1255,7 +1255,8 @@ Cateva cuvinte importante, pe scurt:
 - face fisiere `.exe` pentru Windows cu optiunea `--windows` (daca este
   instalat MinGW-w64);
 - folosi backendul LLVM experimental cu `--backend=llvm` pentru programe
-  simple cu numere, logica, functii si bucle (necesita `clang`);
+  simple cu numere, logica, texte, functii, bucle si pointeri (necesita
+  `clang++`);
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -1278,10 +1279,10 @@ Cateva cuvinte importante, pe scurt:
   numar, programul generat se poate opri cu eroare;
 - sa foloseasca drept nume cuvinte rezervate din C++ (de exemplu `int`,
   `class`, `return`, `std` sau `main`);
-- backendul LLVM experimental nu suporta inca texte, tablouri, structuri,
+- backendul LLVM experimental nu suporta inca tablouri, structuri,
   clase, sabloane, pointeri catre tablouri sau structuri, adresa unui
-  pointer, afisarea pointerilor, conversii cu text, `citeste` pentru
-  text sau `pentru fiecare`.
+  pointer, afisarea pointerilor, indexarea pointerilor sau `pentru
+  fiecare`.
 
 ## Ce optimizeaza rompp
 
@@ -1321,15 +1322,20 @@ Pe langa backendul C++ implicit, `rompp` poate genera cod LLVM IR textual:
 ./build-direct/rompp program.ro --backend=llvm
 ```
 
-Pentru asta trebuie sa ai instalat `clang`. Backendul LLVM este inca
-experimental si suporta numai variabile `intreg`, `real` si `logic`,
+Pentru asta trebuie sa ai instalat `clang++`. Backendul LLVM este inca
+experimental si suporta variabile `intreg`, `real`, `logic` si `text`,
 functii, `daca`, `cat timp`, `pentru`, `opreste`, `continua`, conversii
-intre `intreg`, `real` si `logic`, `citeste` pentru `intreg` si `real`
-si pointeri catre valori simple (`&x`, `*p`, `*p = ...`, `p == &x`).
-Pentru texte, tablouri, structuri, clase, sabloane, pointeri catre
-tablouri sau structuri, adresa unui pointer, afisarea pointerilor,
-conversii cu text, `citeste` pentru text sau `pentru fiecare`, foloseste
-backendul C++ implicit.
+intre `intreg`, `real`, `logic` si `text`, `citeste` pentru `intreg`,
+`real` si `text`, operatii cu texte (literale, concatenare cu `+`,
+comparatii, afisare) si pointeri catre valori simple (`&x`, `*p`,
+`*p = ...`, `p == &x`, inclusiv pointeri catre `text`). Pentru tablouri,
+structuri, clase, sabloane, pointeri catre tablouri sau structuri,
+adresa unui pointer, afisarea pointerilor, indexarea pointerilor sau
+`pentru fiecare`, foloseste backendul C++ implicit.
+
+Backendul LLVM foloseste un mic runtime C++ standard pentru operatiile cu
+texte, scris automat intr-un fisier temporar alaturi de codul LLVM si
+sters dupa compilare.
 
 ## Cum functioneaza in spate
 

@@ -28,16 +28,29 @@ cleanup() {
         "$director/llvm.ro" \
         "$director/llvm" \
         "$director/llvm.rompp.ll" \
+        "$director/llvm.rompp_runtime.cpp" \
         "$director/llvm_text.ro" \
         "$director/llvm_text" \
+        "$director/llvm_text_cpp" \
         "$director/llvm_text.rompp.ll" \
+        "$director/llvm_text.rompp_runtime.cpp" \
+        "$director/text_cpp.out" \
+        "$director/text_ll.out" \
         "$director/llvm_io.ro" \
         "$director/llvm_io" \
         "$director/llvm_io_cpp" \
+        "$director/llvm_io.rompp.ll" \
+        "$director/llvm_io.rompp_runtime.cpp" \
         "$director/io_cpp.out" \
         "$director/io_ll.out" \
+        "$director/llvm_err.ro" \
+        "$director/llvm_err.rompp.ll" \
+        "$director/llvm_err.rompp_runtime.cpp" \
         "$director/clang-fail" \
         "$director/clang-fail.rompp.ll" \
+        "$director/clang-fail.rompp_runtime.cpp" \
+        "$director/runtime-fail" \
+        "$director/runtime-fail.rompp.ll" \
         "$director/clang_args.txt" \
         "$director/apo's-trophe" \
         "$director/apo's-trophe.rompp.cpp" \
@@ -48,7 +61,7 @@ cleanup() {
         "$director/args.txt" \
         "$director/mingw_args.txt" \
         "$director/fakebin/g++" \
-        "$director/fakebin/clang" \
+        "$director/fakebin/clang++" \
         "$director/fakebin/x86_64-w64-mingw32-g++" \
         "$director/out" \
         "$director/err"
@@ -56,6 +69,8 @@ cleanup() {
         "$director/ok.dSYM" \
         "$director/ok_cpp.dSYM" \
         "$director/llvm_io_cpp.dSYM" \
+        "$director/llvm_text_cpp.dSYM" \
+        "$director/runtime-fail.rompp_runtime.cpp" \
         "$director/programul_meu.exe.dSYM" \
         "$director/apo's-trophe.dSYM"
     rmdir "$director/fakebin"
@@ -250,16 +265,85 @@ if [ "$obtinut_llvm" != "$asteptat_llvm" ]; then
     exit 1
 fi
 test ! -e "$director/llvm.rompp.ll"
+test ! -e "$director/llvm.rompp_runtime.cpp"
 
 cat >"$director/llvm_text.ro" <<'EOF'
 incepe
-    afiseaza("salut");
+    functie text lipeste(text a, text b) {
+        returneaza a + b;
+    }
+    functie intreg textLaIntreg(text s) {
+        returneaza intreg(s);
+    }
+    functie real textLaReal(text s) {
+        returneaza real(s);
+    }
+    functie text intLaText(intreg x) {
+        returneaza text(x);
+    }
+    functie text realLaText(real r) {
+        returneaza text(r);
+    }
+    functie text logicLaText(logic ok) {
+        returneaza text(ok);
+    }
+    functie text acelasiText(text s) {
+        returneaza text(s);
+    }
+    functie nimic comparaText(text a, text b) {
+        afiseaza(a == b);
+        afiseaza(a != b);
+        afiseaza(a < b);
+        afiseaza(a <= b);
+        afiseaza(a > b);
+        afiseaza(a >= b);
+    }
+    text mesaj = "Salut";
+    text nume = "";
+    citeste nume;
+    afiseaza(lipeste(lipeste(mesaj, " "), nume));
+    afiseaza(acelasiText(mesaj));
+    afiseaza(intLaText(42));
+    afiseaza(realLaText(2.5));
+    afiseaza(logicLaText(adevarat));
+    afiseaza(textLaIntreg("123"));
+    afiseaza(textLaReal("2.75"));
+    text* p = &mesaj;
+    afiseaza(*p);
+    *p = "Bob";
+    afiseaza(mesaj);
+    comparaText("abc", "abd");
+    afiseaza(realLaText(-0.0));
 sfarsit
 EOF
-verifica_esec "$rompp" "$director/llvm_text.ro" \
-    --backend=llvm -o "$director/llvm_text"
-grep -q 'nu suporta inca aceasta expresie' "$director/err"
+"$rompp" "$director/llvm_text.ro" -o "$director/llvm_text_cpp"
+"$rompp" "$director/llvm_text.ro" --backend=llvm -o "$director/llvm_text"
+printf 'lume\n' | "$director/llvm_text_cpp" >"$director/text_cpp.out"
+printf 'lume\n' | "$director/llvm_text" >"$director/text_ll.out"
+if ! cmp -s "$director/text_cpp.out" "$director/text_ll.out"; then
+    echo "ESEC: output diferit la text LLVM"
+    cat "$director/text_cpp.out" "$director/text_ll.out"
+    exit 1
+fi
+asteptat_text="$(printf 'Salut lume\nSalut\n42\n2.5\nadevarat\n123\n2.75\nSalut\nBob\n0\n1\n1\n1\n0\n0\n-0')"
+if [ "$(cat "$director/text_ll.out")" != "$asteptat_text" ]; then
+    echo "ESEC: output text LLVM neasteptat"
+    cat "$director/text_ll.out"
+    exit 1
+fi
 test ! -e "$director/llvm_text.rompp.ll"
+test ! -e "$director/llvm_text.rompp_runtime.cpp"
+
+cat >"$director/llvm_err.ro" <<'EOF'
+incepe
+    intreg[] v = [1];
+sfarsit
+EOF
+verifica_esec "$rompp" "$director/llvm_err.ro" --backend=llvm \
+    -o "$director/llvm_err"
+grep -q 'variabile intreg, real, logic sau text' "$director/err"
+test ! -e "$director/llvm_err.rompp.ll"
+test ! -e "$director/llvm_err.rompp_runtime.cpp"
 
 verifica_esec env PATH='' "$rompp" \
     "$director/ok.ro" --backend=llvm -o "$director/no-clang"
@@ -269,23 +353,32 @@ test ! -e "$director/no-clang.rompp.ll"
 verifica_esec "$rompp" "$director/ok.ro" --backend=llvm --windows
 grep -q 'backendul LLVM nu suporta optiunea --windows' "$director/err"
 
-cat >"$director/fakebin/clang" <<'EOF'
+mkdir "$director/runtime-fail.rompp_runtime.cpp"
+verifica_esec "$rompp" "$director/ok.ro" --backend=llvm \
+    -o "$director/runtime-fail"
+grep -q 'nu pot crea fisierul temporar' "$director/err"
+test ! -e "$director/runtime-fail.rompp.ll"
+rmdir "$director/runtime-fail.rompp_runtime.cpp"
+
+cat >"$director/fakebin/clang++" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$@" > "$FAKE_CLANG_ARGS"
 exit 1
 EOF
-chmod +x "$director/fakebin/clang"
+chmod +x "$director/fakebin/clang++"
 if PATH="$director/fakebin:$PATH" \
     FAKE_CLANG_ARGS="$director/clang_args.txt" \
     "$rompp" "$director/ok.ro" --backend=llvm \
     -o "$director/clang-fail" >"$director/out" 2>"$director/err"; then
-    echo "ESEC: compilarea LLVM cu clang defect trebuia sa esueze"
+    echo "ESEC: compilarea LLVM cu clang++ defect trebuia sa esueze"
     exit 1
 fi
 grep -q 'compilarea LLVM a esuat' "$director/err"
 grep -q '^-Wno-override-module$' "$director/clang_args.txt"
 grep -q '\.rompp\.ll$' "$director/clang_args.txt"
+grep -q '\.rompp_runtime\.cpp$' "$director/clang_args.txt"
 test ! -e "$director/clang-fail.rompp.ll"
+test ! -e "$director/clang-fail.rompp_runtime.cpp"
 
 cat >"$director/llvm_io.ro" <<'EOF'
 incepe
@@ -312,5 +405,6 @@ if ! cmp -s "$director/io_cpp.out" "$director/io_ll.out"; then
 fi
 test "$(printf '2\n7\n3.5\n1\n0\n-2')" = "$(cat "$director/io_ll.out")"
 test ! -e "$director/llvm_io.rompp.ll"
+test ! -e "$director/llvm_io.rompp_runtime.cpp"
 
 echo "Testele driverului au trecut."

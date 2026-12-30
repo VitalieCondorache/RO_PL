@@ -63,6 +63,40 @@ std::string sursaValida() {
         "    functie logic citesteLogic(logic* p) {\n"
         "        returneaza *p;\n"
         "    }\n"
+        "    functie text lipeste(text a, text b) {\n"
+        "        returneaza a + b;\n"
+        "    }\n"
+        "    functie intreg textLaIntreg(text s) {\n"
+        "        returneaza intreg(s);\n"
+        "    }\n"
+        "    functie real textLaReal(text s) {\n"
+        "        returneaza real(s);\n"
+        "    }\n"
+        "    functie text intLaText(intreg x) {\n"
+        "        returneaza text(x);\n"
+        "    }\n"
+        "    functie text realLaText(real r) {\n"
+        "        returneaza text(r);\n"
+        "    }\n"
+        "    functie text logicLaText(logic ok) {\n"
+        "        returneaza text(ok);\n"
+        "    }\n"
+        "    functie text acelasiText(text s) {\n"
+        "        returneaza text(s);\n"
+        "    }\n"
+        "    functie nimic comparaText(text a, text b) {\n"
+        "        afiseaza(a == b);\n"
+        "        afiseaza(a != b);\n"
+        "        afiseaza(a < b);\n"
+        "        afiseaza(a <= b);\n"
+        "        afiseaza(a > b);\n"
+        "        afiseaza(a >= b);\n"
+        "    }\n"
+        "    functie text citesteSiReturneaza() {\n"
+        "        text linie = \"\";\n"
+        "        citeste linie;\n"
+        "        returneaza linie;\n"
+        "    }\n"
         "    functie intreg calculeaza(intreg x, real r, logic ok) {\n"
         "        intreg a = x + 2;\n"
         "        a = a - 1;\n"
@@ -134,10 +168,30 @@ std::string sursaValida() {
         "    intreg x = 5;\n"
         "    real r = 2.5;\n"
         "    logic ok = adevarat;\n"
+        "    text mesaj = \"Salut\";\n"
+        "    text nume = \" lume\";\n"
+        "    text linie = \"\";\n"
         "    intreg citit = 0;\n"
         "    real realCitit = 0.0;\n"
         "    citeste citit;\n"
         "    citeste realCitit;\n"
+        "    citeste linie;\n"
+        "    afiseaza(mesaj);\n"
+        "    afiseaza(lipeste(mesaj, nume));\n"
+        "    afiseaza(text(mesaj));\n"
+        "    afiseaza(intLaText(x));\n"
+        "    afiseaza(realLaText(r));\n"
+        "    afiseaza(logicLaText(ok));\n"
+        "    afiseaza(textLaIntreg(\"123\"));\n"
+        "    afiseaza(textLaReal(\"2.75\"));\n"
+        "    afiseaza(acelasiText(mesaj));\n"
+        "    comparaText(mesaj, nume);\n"
+        "    afiseaza(citesteSiReturneaza());\n"
+        "    text* ptext = &mesaj;\n"
+        "    afiseaza(*ptext);\n"
+        "    *ptext = \"Bob\";\n"
+        "    afiseaza(mesaj);\n"
+        "    afiseaza(\"a\\nb\\tc\\\"d\\\\e\");\n"
         "    intreg* p = &x;\n"
         "    real* pr = &r;\n"
         "    logic* pok = &ok;\n"
@@ -188,10 +242,13 @@ void verificaGenereazaValid() {
     verifica(contine(cod, "source_filename = \"rompp\"") &&
                  contine(cod, "@rompp_fmt_int") &&
                  contine(cod, "@rompp_fmt_real") &&
+                 contine(cod, "@rompp_fmt_text") &&
                  contine(cod, "@rompp_fmt_citeste_int") &&
                  contine(cod, "@rompp_fmt_citeste_real") &&
                  contine(cod, "declare i32 @printf(i8*, ...)") &&
-                 contine(cod, "declare i32 @scanf(i8*, ...)"),
+                 contine(cod, "declare i32 @scanf(i8*, ...)") &&
+                 contine(cod, "declare i8* @rompp_rt_text_concat") &&
+                 contine(cod, "declare i8* @rompp_rt_text_read()"),
              "antetul modulului LLVM este generat");
     verifica(contine(cod,
                      "define i32 @rompp_fn_apelTardiv(i32 %arg0)") &&
@@ -208,14 +265,38 @@ void verificaGenereazaValid() {
                  contine(cod,
                          "define i1 @rompp_fn_citesteLogic("
                          "i1* %arg0)") &&
+                 contine(cod,
+                         "define i8* @rompp_fn_lipeste("
+                         "i8* %arg0, i8* %arg1)") &&
+                 contine(cod, "define i8* @rompp_fn_intLaText") &&
+                 contine(cod, "define double @rompp_fn_textLaReal") &&
                  contine(cod, "define i32 @main()"),
              "semnaturile functiilor si main sunt generate");
     verifica(contine(cod, "alloca i32*") &&
                  contine(cod, "alloca double*") &&
                  contine(cod, "alloca i1*") &&
+                 contine(cod, "alloca i8**") &&
                  contine(cod, "icmp eq i32*") &&
                  contine(cod, "icmp ne i32*"),
              "pointerii scalari sunt generati");
+    verifica(contine(cod, "store i8*") &&
+                 contine(cod, "load i8*") &&
+                 contine(cod, "call i8* @rompp_rt_text_concat") &&
+                 contine(cod, "call i32 @rompp_rt_text_to_int") &&
+                 contine(cod, "call double @rompp_rt_text_to_real") &&
+                 contine(cod, "call i8* @rompp_rt_text_from_int") &&
+                 contine(cod, "call i8* @rompp_rt_text_from_real") &&
+                 contine(cod, "call i8* @rompp_rt_text_from_bool") &&
+                 contine(cod, "call i32 @rompp_rt_text_compare") &&
+                 contine(cod, "call i8* @rompp_rt_text_read") &&
+                 contine(cod, "icmp eq i32") &&
+                 contine(cod, "icmp slt i32"),
+             "operatiile si conversiile text sunt generate");
+    verifica(contine(cod, "@rompp_str_0 = private unnamed_addr constant") &&
+                 contine(cod, "[4 x i8] c\"%s\\0A\\00\"") &&
+                 contine(cod, "c\"\\61\\0A\\62\\09\\63\\22\\64\\5C\\65\\00\"") &&
+                 contine(cod, "getelementptr inbounds i8, i8* @rompp_fmt_text"),
+             "literalele si formatarea text sunt generate");
     verifica(contine(cod, "add i32") && contine(cod, "sub i32") &&
                  contine(cod, "mul i32") && contine(cod, "sdiv i32") &&
                  contine(cod, "srem i32") &&
@@ -312,50 +393,55 @@ void verificaEroriSursa() {
 
     const auto eroareRetur = genereazaSimplu(
         "incepe\n"
-        "    functie text f() {\n"
-        "        returneaza \"x\";\n"
+        "    functie intreg[] f() {\n"
+        "        returneaza [1];\n"
         "    }\n"
         "sfarsit\n");
     verifica(contineEroare(eroareRetur,
-                           "numai tipuri intreg, real si logic"),
-             "returul text este respins de backendul LLVM");
+                           "numai tipuri intreg, real, logic sau text"),
+             "returul tablou este respins de backendul LLVM");
 
     const auto eroareParametru = genereazaSimplu(
         "incepe\n"
-        "    functie intreg f(text s) {\n"
+        "    functie intreg f(intreg[] v) {\n"
         "        returneaza 1;\n"
         "    }\n"
         "sfarsit\n");
     verifica(contineEroare(eroareParametru,
-                           "numai tipuri intreg, real si logic"),
-             "parametrul text este respins de backendul LLVM");
+                           "numai tipuri intreg, real, logic sau text"),
+             "parametrul tablou este respins de backendul LLVM");
 
     const auto eroareDeclarare = genereazaSimplu(
         "incepe\n"
-        "    text s = \"x\";\n"
+        "    intreg[] v = [1];\n"
         "sfarsit\n");
     verifica(contineEroare(eroareDeclarare,
-                           "variabile intreg, real sau logic"),
-             "variabila text este respinsa de backendul LLVM");
+                           "variabile intreg, real, logic sau text"),
+             "variabila tablou este respinsa de backendul LLVM");
 
     const auto eroareTablou = genereazaSimplu(
         "incepe\n"
+        "    text s = \"x\";\n"
         "    intreg[] v = [1];\n"
         "sfarsit\n");
     verifica(contineEroare(eroareTablou,
-                           "variabile intreg, real sau logic"),
-             "variabila tablou este respinsa de backendul LLVM");
+                           "variabile intreg, real, logic sau text"),
+             "variabila tablou este respinsa dupa o variabila text");
 
     const auto citesteValid = genereazaSimplu(
         "incepe\n"
         "    intreg x = 0;\n"
+        "    text s = \"\";\n"
         "    citeste x;\n"
+        "    citeste s;\n"
         "sfarsit\n");
     verifica(citesteValid.erori.empty() &&
                  contine(citesteValid.cod, "@scanf") &&
                  contine(citesteValid.cod,
-                         "@rompp_fmt_citeste_int"),
-             "citeste intreg este generat");
+                         "@rompp_fmt_citeste_int") &&
+                 contine(citesteValid.cod,
+                         "call i8* @rompp_rt_text_read()"),
+             "citeste intreg si text este generat");
 
     const auto eroareCiteste = genereazaSimplu(
         "incepe\n"
@@ -363,7 +449,7 @@ void verificaEroriSursa() {
         "    citeste ok;\n"
         "sfarsit\n");
     verifica(contineEroare(eroareCiteste,
-                           "citeste numai pentru intreg si real"),
+                           "citeste numai pentru intreg, real si text"),
              "citeste logic este respins de backendul LLVM");
 
     const auto eroareCitesteNedeclarat = genereazaSimplu(
@@ -374,13 +460,81 @@ void verificaEroriSursa() {
                            "variabila nu este declarata"),
              "citeste fara declaratie este raportat");
 
+    const auto textValid = genereazaSimplu(
+        "incepe\n"
+        "    text s = \"x\";\n"
+        "    text* p = &s;\n"
+        "    citeste s;\n"
+        "    afiseaza(s);\n"
+        "    afiseaza(text(s));\n"
+        "    afiseaza(text(2));\n"
+        "    afiseaza(text(2.5));\n"
+        "    afiseaza(text(adevarat));\n"
+        "    afiseaza(intreg(s));\n"
+        "    afiseaza(real(s));\n"
+        "    afiseaza(s + \"y\");\n"
+        "    afiseaza(s == \"x\");\n"
+        "    afiseaza(s != \"x\");\n"
+        "    afiseaza(s < \"x\");\n"
+        "    afiseaza(s <= \"x\");\n"
+        "    afiseaza(s > \"x\");\n"
+        "    afiseaza(s >= \"x\");\n"
+        "    afiseaza(*p);\n"
+        "    *p = \"z\";\n"
+        "    afiseaza(p == &s);\n"
+        "    afiseaza(p != &s);\n"
+        "    afiseaza(\"a\\nb\\tc\\\"d\\\\e\");\n"
+        "sfarsit\n");
+    verifica(textValid.erori.empty() &&
+                 contine(textValid.cod, "alloca i8**") &&
+                 contine(textValid.cod, "icmp eq i8**") &&
+                 contine(textValid.cod, "call i8* @rompp_rt_text_read") &&
+                 contine(textValid.cod, "call i32 @rompp_rt_text_to_int") &&
+                 contine(textValid.cod, "call double @rompp_rt_text_to_real") &&
+                 contine(textValid.cod, "call i8* @rompp_rt_text_concat") &&
+                 contine(textValid.cod, "icmp eq i32") &&
+                 contine(textValid.cod, "icmp slt i32"),
+             "operatiile cu text sunt generate de backendul LLVM");
+
+    const auto eroareTextBinar = genereazaSimplu(
+        "incepe\n"
+        "    text s = \"x\";\n"
+        "    afiseaza(s + 1);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareTextBinar,
+                           "operatiile cu text necesita doua texte"),
+             "operatia binara mixta cu text este respinsa");
+
+    const auto eroareTextComparatie = genereazaSimplu(
+        "incepe\n"
+        "    text s = \"x\";\n"
+        "    afiseaza(s == 1);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareTextComparatie,
+                           "comparatia cu text necesita doua texte"),
+             "comparatia mixta cu text este respinsa");
+
     const auto eroareConversieText = genereazaSimplu(
         "incepe\n"
-        "    afiseaza(text(1));\n"
+        "    intreg x = 1;\n"
+        "    intreg* p = &x;\n"
+        "    afiseaza(text(p));\n"
         "sfarsit\n");
     verifica(contineEroare(eroareConversieText,
-                           "conversiile cu text"),
-             "conversiile cu text sunt respinse de backendul LLVM");
+                           "conversia nu este suportata"),
+             "conversia unui pointer la text este respinsa");
+
+    Program declarareNimic;
+    TipValoare tipNimic;
+    tipNimic.tip = TipData::Nimic;
+    declarareNimic.instructiuni.push_back(
+        std::make_unique<Declarare>(
+            tipNimic, "x", std::make_unique<ExpresieNumar>(1),
+            Pozitie{1, 1}));
+    GeneratorCodLLVM generatorNimic;
+    verifica(contineEroare(generatorNimic.genereaza(declarareNimic),
+                           "variabile intreg, real, logic sau text"),
+             "declararea de tip nimic este respinsa");
 
     const auto eroareFiecare = genereazaSimplu(
         "incepe\n"
@@ -435,24 +589,24 @@ void verificaEroriSursa() {
 
     const auto eroareExpresieMain = genereazaSimplu(
         "incepe\n"
-        "    afiseaza(\"x\");\n"
+        "    afiseaza([1, 2]);\n"
         "    afiseaza(2);\n"
         "sfarsit\n");
     verifica(contineEroare(eroareExpresieMain,
                            "nu suporta inca aceasta expresie"),
-             "expresia text este respinsa in main");
+             "expresia lista este respinsa in main");
 
     const auto eroareExpresieFunctie = genereazaSimplu(
         "incepe\n"
         "    functie intreg f() {\n"
-        "        afiseaza(\"x\");\n"
+        "        afiseaza([1]);\n"
         "        returneaza 1;\n"
         "    }\n"
         "    afiseaza(f());\n"
         "sfarsit\n");
     verifica(contineEroare(eroareExpresieFunctie,
                            "nu suporta inca aceasta expresie"),
-             "expresia text este respinsa in functie");
+             "expresia lista este respinsa in functie");
 }
 
 Program programAfisare(std::unique_ptr<Expresie> expresie) {
@@ -634,6 +788,14 @@ void verificaEroriExpresii() {
     verifica(contineEroare(generator.genereaza(comparatieIntInvalida),
                            "operatorul de comparatie nu este suportat"),
              "operatorul de comparatie intreg invalid este respins");
+
+    Program comparatieTextInvalida = programAfisare(
+        std::make_unique<ExpresieComparatie>(
+            "?", std::make_unique<ExpresieText>("a"),
+            std::make_unique<ExpresieText>("b")));
+    verifica(contineEroare(generator.genereaza(comparatieTextInvalida),
+                           "operatorul de comparatie nu este suportat"),
+             "operatorul de comparatie text invalid este respins");
 
     Program comparatieTipuri = programAfisare(
         std::make_unique<ExpresieComparatie>(
