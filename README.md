@@ -1279,8 +1279,8 @@ Cateva cuvinte importante, pe scurt:
 - sa foloseasca drept nume cuvinte rezervate din C++ (de exemplu `int`,
   `class`, `return`, `std` sau `main`);
 - backendul LLVM experimental nu suporta inca texte, tablouri, structuri,
-  clase, sabloane, pointeri, `citeste`, conversii de tip sau `pentru
-  fiecare`.
+  clase, sabloane, pointeri, conversii cu text, `citeste` pentru text
+  sau `pentru fiecare`.
 
 ## Ce optimizeaza rompp
 
@@ -1322,9 +1322,11 @@ Pe langa backendul C++ implicit, `rompp` poate genera cod LLVM IR textual:
 
 Pentru asta trebuie sa ai instalat `clang`. Backendul LLVM este inca
 experimental si suporta numai variabile `intreg`, `real` si `logic`,
-functii, `daca`, `cat timp`, `pentru`, `opreste` si `continua`. Pentru
-texte, tablouri, structuri, clase, sabloane, pointeri, `citeste`,
-conversii de tip sau `pentru fiecare`, foloseste backendul C++ implicit.
+functii, `daca`, `cat timp`, `pentru`, `opreste`, `continua`, conversii
+intre `intreg`, `real` si `logic` si `citeste` pentru `intreg` si `real`.
+Pentru texte, tablouri, structuri, clase, sabloane, pointeri, conversii
+cu text, `citeste` pentru text sau `pentru fiecare`, foloseste backendul
+C++ implicit.
 
 ## Cum functioneaza in spate
 

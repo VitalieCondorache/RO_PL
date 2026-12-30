@@ -349,9 +349,12 @@ si cand erorile de sintaxa sau semantice indica fisierul, linia si coloana.
   - [x] 1a. Backend LLVM IR experimental (`--backend=llvm`) pentru
     `intreg`, `real`, `logic`, functii, `daca`, `cat timp`, `pentru`,
     `opreste` si `continua`.
-  - [ ] 1b. Extinderea backendului LLVM la texte, tablouri, structuri,
-    clase, sabloane, pointeri, `citeste`, conversii si `pentru fiecare`.
-  - [ ] 1c. Inlocuirea completa a backendului C++ si eliminarea lui.
+  - [x] 1b. Conversii intre `intreg`, `real` si `logic` si `citeste`
+    pentru `intreg` si `real` in backendul LLVM.
+  - [ ] 1c. Extinderea backendului LLVM la texte, tablouri, structuri,
+    clase, sabloane, pointeri, conversii cu text, `citeste` pentru text
+    si `pentru fiecare`.
+  - [ ] 1d. Inlocuirea completa a backendului C++ si eliminarea lui.
 - [x] 2. Adaugarea instructiunilor `daca`/`altfel`.
 - [x] 3. Adaugarea buclelor `cat timp`.
 - [x] 4. Adaugarea functiilor.

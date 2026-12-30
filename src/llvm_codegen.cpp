@@ -99,6 +99,10 @@ private:
     Valoare genereazaLogica(
         const ExpresieLogica& logica,
         const Pozitie& pozitie);
+    Valoare genereazaConversie(
+        const ExpresieConversie& conversie,
+        Valoare valoare,
+        const Pozitie& pozitie);
     Valoare genereazaApel(
         const ExpresieApelFunctie& apel,
         const Pozitie& pozitie);
@@ -307,7 +311,12 @@ RezultatLLVM GeneratorIntern::genereaza(const Program& program) {
         "[4 x i8] c\"%d\\0A\\00\"\n"
         "@rompp_fmt_real = private unnamed_addr constant "
         "[4 x i8] c\"%g\\0A\\00\"\n"
-        "declare i32 @printf(i8*, ...)\n\n";
+        "@rompp_fmt_citeste_int = private unnamed_addr constant "
+        "[3 x i8] c\"%d\\00\"\n"
+        "@rompp_fmt_citeste_real = private unnamed_addr constant "
+        "[4 x i8] c\"%lf\\00\"\n"
+        "declare i32 @printf(i8*, ...)\n"
+        "declare i32 @scanf(i8*, ...)\n\n";
     for (const auto& functie : program.functii) {
         cod += genereazaFunctie(*functie);
         if (!erori_.empty()) {
@@ -497,8 +506,31 @@ void GeneratorIntern::genereazaInstructiune(
     }
     if (const auto* citeste =
             dynamic_cast<const Citeste*>(&instructiune)) {
+        const auto variabila = cautaVariabila(citeste->nume);
+        if (!variabila.has_value()) {
+            eroare(citeste->pozitie,
+                   "variabila nu este declarata");
+            return;
+        }
+        if (variabila->tip == TipLLVM::Intreg ||
+            variabila->tip == TipLLVM::Real) {
+            const std::string format =
+                variabila->tip == TipLLVM::Intreg
+                    ? "@rompp_fmt_citeste_int"
+                    : "@rompp_fmt_citeste_real";
+            const std::string adresaFormat = nouRegistru();
+            emite(adresaFormat +
+                  " = getelementptr inbounds i8, i8* " + format +
+                  ", i64 0");
+            const std::string registru = nouRegistru();
+            emite(registru + " = call i32 (i8*, ...) @scanf(i8* " +
+                  adresaFormat + ", " + tipText(variabila->tip) +
+                  "* " + variabila->adresa + ")");
+            return;
+        }
         eroare(citeste->pozitie,
-               "backendul LLVM nu suporta inca instructiunea citeste");
+               "backendul LLVM suporta citeste numai pentru intreg "
+               "si real");
         return;
     }
     if (const auto* pentruFiecare =
@@ -679,12 +711,68 @@ Valoare GeneratorIntern::genereazaExpresie(
         eroare(pozitie, "minusul unar necesita o valoare numerica");
         return Valoare{};
     }
+    if (const auto* conversie =
+            dynamic_cast<const ExpresieConversie*>(&expresie)) {
+        Valoare valoare =
+            genereazaExpresie(*conversie->valoare, pozitie);
+        return genereazaConversie(*conversie, std::move(valoare), pozitie);
+    }
     if (const auto* apel =
             dynamic_cast<const ExpresieApelFunctie*>(&expresie)) {
         return genereazaApel(*apel, pozitie);
     }
     eroare(pozitie,
            "backendul LLVM nu suporta inca aceasta expresie");
+    return Valoare{};
+}
+
+Valoare GeneratorIntern::genereazaConversie(
+    const ExpresieConversie& conversie,
+    Valoare valoare,
+    const Pozitie& pozitie) {
+    if (conversie.tinta == TipData::Intreg) {
+        if (valoare.tip == TipLLVM::Intreg) {
+            return valoare;
+        }
+        if (valoare.tip == TipLLVM::Logic) {
+            const std::string registru = nouRegistru();
+            emite(registru + " = zext i1 " + valoare.nume + " to i32");
+            return Valoare{registru, TipLLVM::Intreg};
+        }
+        if (valoare.tip == TipLLVM::Real) {
+            const std::string registru = nouRegistru();
+            emite(registru + " = fptosi double " + valoare.nume +
+                  " to i32");
+            return Valoare{registru, TipLLVM::Intreg};
+        }
+        eroare(pozitie, "conversia nu este suportata");
+        return Valoare{};
+    }
+    if (conversie.tinta == TipData::Real) {
+        if (valoare.tip == TipLLVM::Real) {
+            return valoare;
+        }
+        if (valoare.tip == TipLLVM::Intreg) {
+            const std::string registru = nouRegistru();
+            emite(registru + " = sitofp i32 " + valoare.nume +
+                  " to double");
+            return Valoare{registru, TipLLVM::Real};
+        }
+        if (valoare.tip == TipLLVM::Logic) {
+            const std::string registru = nouRegistru();
+            emite(registru + " = select i1 " + valoare.nume +
+                  ", double 1.0, double 0.0");
+            return Valoare{registru, TipLLVM::Real};
+        }
+        eroare(pozitie, "conversia nu este suportata");
+        return Valoare{};
+    }
+    if (conversie.tinta == TipData::Text) {
+        eroare(pozitie,
+               "backendul LLVM nu suporta inca conversiile cu text");
+        return Valoare{};
+    }
+    eroare(pozitie, "conversia nu este suportata");
     return Valoare{};
 }
 

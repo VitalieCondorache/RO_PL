@@ -85,6 +85,12 @@ std::string sursaValida() {
         "        afiseaza(nu ok);\n"
         "        afiseaza(ok);\n"
         "        afiseaza(r);\n"
+        "        afiseaza(intreg(r));\n"
+        "        afiseaza(real(x));\n"
+        "        afiseaza(intreg(ok));\n"
+        "        afiseaza(real(ok));\n"
+        "        afiseaza(intreg(x));\n"
+        "        afiseaza(real(r));\n"
         "        daca (a > x) {\n"
         "            afiseaza(1);\n"
         "        } altfel {\n"
@@ -118,6 +124,10 @@ std::string sursaValida() {
         "    intreg x = 5;\n"
         "    real r = 2.5;\n"
         "    logic ok = adevarat;\n"
+        "    intreg citit = 0;\n"
+        "    real realCitit = 0.0;\n"
+        "    citeste citit;\n"
+        "    citeste realCitit;\n"
         "    x = x + 1;\n"
         "    r = r + x;\n"
         "    ok = par(x);\n"
@@ -127,6 +137,8 @@ std::string sursaValida() {
         "    afiseaza(par(x));\n"
         "    afiseaza(calculeaza(x, r, ok));\n"
         "    afiseaza(semn(x));\n"
+        "    afiseaza(intreg(realCitit));\n"
+        "    afiseaza(real(citit));\n"
         "    afiseaza(2.0);\n"
         "    afiseaza(2.5);\n"
         "    afiseaza(10000000000.0 * 10000000000.0);\n"
@@ -153,7 +165,10 @@ void verificaGenereazaValid() {
     verifica(contine(cod, "source_filename = \"rompp\"") &&
                  contine(cod, "@rompp_fmt_int") &&
                  contine(cod, "@rompp_fmt_real") &&
-                 contine(cod, "declare i32 @printf(i8*, ...)"),
+                 contine(cod, "@rompp_fmt_citeste_int") &&
+                 contine(cod, "@rompp_fmt_citeste_real") &&
+                 contine(cod, "declare i32 @printf(i8*, ...)") &&
+                 contine(cod, "declare i32 @scanf(i8*, ...)"),
              "antetul modulului LLVM este generat");
     verifica(contine(cod,
                      "define i32 @rompp_fn_apelTardiv(i32 %arg0)") &&
@@ -176,6 +191,8 @@ void verificaGenereazaValid() {
                  contine(cod, "fneg double"),
              "operatiile reale sunt generate");
     verifica(contine(cod, "sitofp i32") &&
+                 contine(cod, "fptosi double") &&
+                 contine(cod, "select i1 ") &&
                  contine(cod, "fcmp oeq double") &&
                  contine(cod, "fcmp une double") &&
                  contine(cod, "fcmp olt double") &&
@@ -209,6 +226,7 @@ void verificaGenereazaValid() {
              "retururile si terminatoarele sunt generate");
     verifica(contine(cod, "call void @rompp_fn_scrie(") &&
                  contine(cod, "call i32 (i8*, ...) @printf(") &&
+                 contine(cod, "call i32 (i8*, ...) @scanf(") &&
                  contine(cod, "getelementptr inbounds i8, i8* "
                               "@rompp_fmt_int"),
              "apelurile void si afisarea sunt generate");
@@ -291,13 +309,41 @@ void verificaEroriSursa() {
                            "variabile intreg, real sau logic"),
              "variabila tablou este respinsa de backendul LLVM");
 
-    const auto eroareCiteste = genereazaSimplu(
+    const auto citesteValid = genereazaSimplu(
         "incepe\n"
         "    intreg x = 0;\n"
         "    citeste x;\n"
         "sfarsit\n");
-    verifica(contineEroare(eroareCiteste, "instructiunea citeste"),
-             "citeste este respins de backendul LLVM");
+    verifica(citesteValid.erori.empty() &&
+                 contine(citesteValid.cod, "@scanf") &&
+                 contine(citesteValid.cod,
+                         "@rompp_fmt_citeste_int"),
+             "citeste intreg este generat");
+
+    const auto eroareCiteste = genereazaSimplu(
+        "incepe\n"
+        "    logic ok = adevarat;\n"
+        "    citeste ok;\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareCiteste,
+                           "citeste numai pentru intreg si real"),
+             "citeste logic este respins de backendul LLVM");
+
+    const auto eroareCitesteNedeclarat = genereazaSimplu(
+        "incepe\n"
+        "    citeste x;\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareCitesteNedeclarat,
+                           "variabila nu este declarata"),
+             "citeste fara declaratie este raportat");
+
+    const auto eroareConversieText = genereazaSimplu(
+        "incepe\n"
+        "    afiseaza(text(1));\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareConversieText,
+                           "conversiile cu text"),
+             "conversiile cu text sunt respinse de backendul LLVM");
 
     const auto eroareFiecare = genereazaSimplu(
         "incepe\n"
@@ -525,6 +571,35 @@ void verificaEroriExpresii() {
     verifica(contineEroare(generator.genereaza(comparatieRealLogic),
                            "conversie"),
              "comparatia dintre real si logic este respinsa");
+
+    Program conversieTintaInvalida = programAfisare(
+        std::make_unique<ExpresieConversie>(
+            TipData::Logic,
+            std::make_unique<ExpresieLogic>(true),
+            Pozitie{1, 1}));
+    verifica(contineEroare(generator.genereaza(conversieTintaInvalida),
+                           "conversia nu este suportata"),
+             "tinta de conversie necunoscuta este respinsa");
+
+    const auto conversieIntregInvalid = genereazaSimplu(
+        "incepe\n"
+        "    functie nimic f() {\n"
+        "    }\n"
+        "    afiseaza(intreg(f()));\n"
+        "sfarsit\n");
+    verifica(contineEroare(conversieIntregInvalid,
+                           "conversia nu este suportata"),
+             "conversia din nimic la intreg este respinsa");
+
+    const auto conversieRealInvalida = genereazaSimplu(
+        "incepe\n"
+        "    functie nimic f() {\n"
+        "    }\n"
+        "    afiseaza(real(f()));\n"
+        "sfarsit\n");
+    verifica(contineEroare(conversieRealInvalida,
+                           "conversia nu este suportata"),
+             "conversia din nimic la real este respinsa");
 }
 
 } // namespace

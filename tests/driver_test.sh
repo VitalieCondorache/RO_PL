@@ -31,6 +31,11 @@ cleanup() {
         "$director/llvm_text.ro" \
         "$director/llvm_text" \
         "$director/llvm_text.rompp.ll" \
+        "$director/llvm_io.ro" \
+        "$director/llvm_io" \
+        "$director/llvm_io_cpp" \
+        "$director/io_cpp.out" \
+        "$director/io_ll.out" \
         "$director/clang-fail" \
         "$director/clang-fail.rompp.ll" \
         "$director/clang_args.txt" \
@@ -50,6 +55,7 @@ cleanup() {
     rm -rf \
         "$director/ok.dSYM" \
         "$director/ok_cpp.dSYM" \
+        "$director/llvm_io_cpp.dSYM" \
         "$director/programul_meu.exe.dSYM" \
         "$director/apo's-trophe.dSYM"
     rmdir "$director/fakebin"
@@ -271,5 +277,31 @@ grep -q 'compilarea LLVM a esuat' "$director/err"
 grep -q '^-Wno-override-module$' "$director/clang_args.txt"
 grep -q '\.rompp\.ll$' "$director/clang_args.txt"
 test ! -e "$director/clang-fail.rompp.ll"
+
+cat >"$director/llvm_io.ro" <<'EOF'
+incepe
+    intreg x = 0;
+    real r = 0.0;
+    citeste x;
+    citeste r;
+    afiseaza(intreg(r));
+    afiseaza(real(x));
+    afiseaza(real(x) / 2.0);
+    afiseaza(intreg(adevarat));
+    afiseaza(real(fals));
+    afiseaza(intreg(-r));
+sfarsit
+EOF
+"$rompp" "$director/llvm_io.ro" -o "$director/llvm_io_cpp"
+"$rompp" "$director/llvm_io.ro" --backend=llvm -o "$director/llvm_io"
+printf '7 2.75\n' | "$director/llvm_io_cpp" >"$director/io_cpp.out"
+printf '7 2.75\n' | "$director/llvm_io" >"$director/io_ll.out"
+if ! cmp -s "$director/io_cpp.out" "$director/io_ll.out"; then
+    echo "ESEC: output diferit la citeste/conversii LLVM"
+    cat "$director/io_cpp.out" "$director/io_ll.out"
+    exit 1
+fi
+test "$(printf '2\n7\n3.5\n1\n0\n-2')" = "$(cat "$director/io_ll.out")"
+test ! -e "$director/llvm_io.rompp.ll"
 
 echo "Testele driverului au trecut."

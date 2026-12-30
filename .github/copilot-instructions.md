@@ -65,9 +65,11 @@ guidance and must be respected in every change.
 - **`GeneratorCodLLVM` is stateless and experimental.** It emits textual
   LLVM IR only for the scalar subset (`intreg`, `real`, `logic`,
   functions with scalar parameters/return or `nimic`, assignments,
-  `afiseaza`, `daca`, `cat timp`, `pentru`, `opreste`, `continua`,
-  arithmetic/comparisons/logic and function calls); unsupported
-  constructs return friendly `RezultatLLVM::erori` and main prints them
+  `afiseaza`, `citeste` for `intreg`/`real`, `daca`, `cat timp`,
+  `pentru`, `opreste`, `continua`, arithmetic/comparisons/logic,
+  function calls and scalar conversions between `intreg`/`real`/`logic`
+  (text conversions stay unsupported); unsupported constructs return
+  friendly `RezultatLLVM::erori` and main prints them
   through the single error channel. It never writes to streams or
   executes processes. The default C++ backend stays unchanged and
   `--backend=llvm` cannot be combined with `--windows`; LLVM debug line
@@ -482,10 +484,12 @@ never erase or invalidate these annotations when folding expressions.
   errors are unchecked, like raw indexing. The experimental
   `--backend=llvm` supports only scalar `intreg`/`real`/`logic`, scalar
   functions, `daca`, `cat timp`, `pentru`, `opreste`, `continua`,
-  arithmetic/comparisons/logic and calls; text, arrays, structs/classes,
-  templates, pointers, `citeste`, type conversions and `pentru fiecare`
-  are rejected with diagnostics; LLVM output has no debug line mapping
-  yet and needs `clang`. The optimizer is intentionally conservative: it
+  arithmetic/comparisons/logic and calls, scalar conversions between
+  `intreg`/`real`/`logic` and `citeste` for `intreg`/`real`; text,
+  arrays, structs/classes, templates, pointers, text conversions,
+  `citeste` for text and `pentru fiecare` are rejected with diagnostics;
+  LLVM output has no debug line mapping yet and needs `clang`. The
+  optimizer is intentionally conservative: it
   does not simplify `x * 0` or real literal `0.0`/`1.0` identities, does
   not propagate constants through loops, calls or control-flow
   boundaries, and keeps `if (true/false)` when the kept branch declares

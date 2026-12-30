@@ -249,6 +249,8 @@ BEGIN {
         r1 = sprintf("%d.%02d", seed % 41 - 20, seed % 100)
         printf "    real w%d = %s * 1.5;\n", i, r1
         printf "    afiseaza(w%d);\n", i
+        printf "    afiseaza(intreg(w%d));\n", i
+        printf "    afiseaza(real(v%d));\n", i
     }
     print "    daca (suma > 0) { afiseaza(dublu(suma)); } altfel { afiseaza(0); }"
     print "    intreg k = 0;"
