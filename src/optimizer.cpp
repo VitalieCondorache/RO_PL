@@ -1,6 +1,9 @@
 #include "optimizer.hpp"
 
+#include <cctype>
+#include <cerrno>
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <locale>
 #include <optional>
@@ -97,6 +100,69 @@ std::string formateazaReal(const double valoare) {
         text += ".0";
     }
     return text;
+}
+
+std::string formateazaTextReal(const double valoare) {
+    std::ostringstream flux;
+    flux.imbue(std::locale::classic());
+    flux << valoare;
+    return flux.str();
+}
+
+std::optional<int> parseazaIntregText(const std::string& text) {
+    std::size_t index = 0;
+    while (index < text.size() &&
+           std::isspace(
+               static_cast<unsigned char>(text[index])) != 0) {
+        ++index;
+    }
+    bool negativ = false;
+    if (index < text.size() &&
+        (text[index] == '+' || text[index] == '-')) {
+        negativ = text[index] == '-';
+        ++index;
+    }
+    const std::size_t inceputCifre = index;
+    long long valoare = 0;
+    while (index < text.size() &&
+           text[index] >= '0' && text[index] <= '9') {
+        const int cifra = text[index] - '0';
+        const long long limita =
+            negativ ? 2147483648LL : 2147483647LL;
+        if (valoare > (limita - cifra) / 10) {
+            return std::nullopt;
+        }
+        valoare = valoare * 10 + cifra;
+        ++index;
+    }
+    if (index == inceputCifre) {
+        return std::nullopt;
+    }
+    if (negativ) {
+        return static_cast<int>(-valoare);
+    }
+    return static_cast<int>(valoare);
+}
+
+std::optional<double> parseazaRealText(const std::string& text) {
+    errno = 0;
+    char* sfarsit = nullptr;
+    const double valoare = std::strtod(text.c_str(), &sfarsit);
+    if (sfarsit == text.c_str() || errno == ERANGE ||
+        !std::isfinite(valoare)) {
+        return std::nullopt;
+    }
+    return valoare;
+}
+
+std::optional<int> convertesteRealLaIntreg(const double valoare) {
+    const double trunchiat = std::trunc(valoare);
+    if (!std::isfinite(trunchiat) ||
+        trunchiat < static_cast<double>(std::numeric_limits<int>::min()) ||
+        trunchiat > static_cast<double>(std::numeric_limits<int>::max())) {
+        return std::nullopt;
+    }
+    return static_cast<int>(trunchiat);
 }
 
 enum class FelNumar {
@@ -409,6 +475,81 @@ void pliazaComparatie(
                 ? stangaLogic->valoare == dreaptaLogic->valoare
                 : stangaLogic->valoare != dreaptaLogic->valoare;
         expresie = std::make_unique<ExpresieLogic>(rezultat);
+    }
+}
+
+void pliazaConversie(
+    ExpresieConversie& conversie,
+    std::unique_ptr<Expresie>& expresie) {
+    std::unique_ptr<Expresie> rezultat;
+    if (conversie.tinta == conversie.sursaTip) {
+        const bool esteConstanta =
+            dynamic_cast<const ExpresieNumar*>(
+                conversie.valoare.get()) != nullptr ||
+            dynamic_cast<const ExpresieNumarReal*>(
+                conversie.valoare.get()) != nullptr ||
+            dynamic_cast<const ExpresieText*>(
+                conversie.valoare.get()) != nullptr;
+        if (esteConstanta) {
+            rezultat = std::move(conversie.valoare);
+        }
+    } else if (const auto* numar =
+                   dynamic_cast<const ExpresieNumar*>(
+                       conversie.valoare.get())) {
+        if (conversie.tinta == TipData::Text) {
+            rezultat = std::make_unique<ExpresieText>(
+                std::to_string(numar->valoare));
+        } else if (conversie.tinta == TipData::Real) {
+            rezultat = std::make_unique<ExpresieNumarReal>(
+                static_cast<double>(numar->valoare),
+                formateazaReal(static_cast<double>(numar->valoare)));
+        }
+    } else if (const auto* real =
+                   dynamic_cast<const ExpresieNumarReal*>(
+                       conversie.valoare.get())) {
+        if (conversie.tinta == TipData::Text) {
+            rezultat = std::make_unique<ExpresieText>(
+                formateazaTextReal(real->valoare));
+        } else if (conversie.tinta == TipData::Intreg) {
+            const auto intreg = convertesteRealLaIntreg(real->valoare);
+            if (intreg.has_value()) {
+                rezultat = std::make_unique<ExpresieNumar>(*intreg);
+            }
+        }
+    } else if (const auto* text =
+                   dynamic_cast<const ExpresieText*>(
+                       conversie.valoare.get())) {
+        if (conversie.tinta == TipData::Intreg) {
+            const auto intreg =
+                parseazaIntregText(decodaText(text->valoare));
+            if (intreg.has_value()) {
+                rezultat = std::make_unique<ExpresieNumar>(*intreg);
+            }
+        } else if (conversie.tinta == TipData::Real) {
+            const auto valoareReal =
+                parseazaRealText(decodaText(text->valoare));
+            if (valoareReal.has_value()) {
+                rezultat = std::make_unique<ExpresieNumarReal>(
+                    *valoareReal, formateazaReal(*valoareReal));
+            }
+        }
+    } else if (const auto* logic =
+                   dynamic_cast<const ExpresieLogic*>(
+                       conversie.valoare.get())) {
+        if (conversie.tinta == TipData::Intreg) {
+            rezultat = std::make_unique<ExpresieNumar>(
+                logic->valoare ? 1 : 0);
+        } else if (conversie.tinta == TipData::Real) {
+            const double valoare = logic->valoare ? 1.0 : 0.0;
+            rezultat = std::make_unique<ExpresieNumarReal>(
+                valoare, formateazaReal(valoare));
+        } else if (conversie.tinta == TipData::Text) {
+            rezultat = std::make_unique<ExpresieText>(
+                logic->valoare ? "adevarat" : "fals");
+        }
+    }
+    if (rezultat != nullptr) {
+        expresie = std::move(rezultat);
     }
 }
 
@@ -752,6 +893,7 @@ void OptimizatorAST::optimizeazaExpresie(
     if (auto* conversie =
             dynamic_cast<ExpresieConversie*>(expresie.get())) {
         optimizeazaExpresie(conversie->valoare, constante);
+        pliazaConversie(*conversie, expresie);
         return;
     }
     if (auto* lista =

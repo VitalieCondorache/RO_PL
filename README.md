@@ -1285,6 +1285,8 @@ generat mai scurt si mai rapid.
 
 - sa calculeze expresiile constante: `2 + 3 * 4` devine `14`, iar
   `"Sa" + "lut"` devine `"Salut"`;
+- sa calculeze conversiile cu valori constante: `intreg(3.9)` devine
+  `3`, `text(42)` devine `"42"`, iar `real(5)` devine `5.0`;
 - sa simplifice expresii simple: `x + 0` devine `x`, `x * 1` devine `x`,
   `x - 0` devine `x`, `x / 1` devine `x`, `nu nu x` devine `x`, iar
   `x + ""` devine `x`;
@@ -1299,7 +1301,10 @@ Ce nu face:
 - nu schimba `x * 0` in `0`;
 - nu schimba `x + 0.0` (pentru a pastra tipul `real`);
 - nu trece cu constantele peste bucle, apeluri de functii sau ramuri
-  care pot schimba variabilele.
+  care pot schimba variabilele;
+- nu pliaza conversiile care ar putea schimba comportamentul la rulare
+  (de exemplu `intreg("abc")`, `intreg("2147483648")` sau
+  `real("1e999")`).
 
 ## Cum functioneaza in spate
 

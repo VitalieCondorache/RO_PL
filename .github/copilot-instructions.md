@@ -265,8 +265,16 @@ sh tests/coverage_test.sh
   applies algebraic identities for integer `0`/`1` literals (`x + 0`,
   `0 + x`, `x - 0`, `x * 1`, `1 * x`, `x / 1` -> `x`), empty-text
   concatenation identities (`x + ""`, `"" + x` -> `x`) and double
-  negation (`nu nu x` -> `x`) and unary minus folding (`-5`, `-2.5`,
-  `-(-x)` -> `x`). Local constant propagation runs per
+  negation (`nu nu x` -> `x`), unary minus folding (`-5`, `-2.5`,
+  `-(-x)` -> `x`), and safe constant conversion folding (`text`/`intreg`/
+  `real` on integer, real, text and logic literals, plus identity
+  conversions of constants). Real-to-text conversion uses the same
+  default `std::ostringstream` formatting and classic locale as codegen;
+  text-to-integer accepts `std::stoi`-compatible prefixes in range;
+  text-to-real accepts finite `strtod` prefixes; real-to-int uses
+  `std::trunc` only when the truncated value fits in `int`. Invalid
+  text, out-of-range values and non-finite reals stay unfolded so
+  runtime behavior is unchanged. Local constant propagation runs per
   instruction list: exact scalar-type literals (`intreg`, `real`,
   `text`, `logic`; declared type must match the literal type) are
   substituted into later pure expressions and updated through simple
@@ -439,11 +447,10 @@ never erase or invalidate these annotations when folding expressions.
   `pentru fiecare` requires a non-pointer array and its loop variable is
   a copy (modifying it does not change the array); runtime bounds/parse
   errors are unchecked, like raw indexing. The optimizer is intentionally
-  conservative: it does not fold conversions,
-  does not simplify `x * 0` or real literal `0.0`/`1.0` identities, does
-  not propagate constants through loops, calls or control-flow boundaries,
-  and keeps `if (true/false)` when the kept branch declares variables
-  directly.
+  conservative: it does not simplify `x * 0` or real literal
+  `0.0`/`1.0` identities, does not propagate constants through loops,
+  calls or control-flow boundaries, and keeps `if (true/false)` when the
+  kept branch declares variables directly.
 
 ## Workflow for every change
 

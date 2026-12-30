@@ -237,6 +237,8 @@ RO-PL/
   eliminare cod mort)
 - [x] optimizari AST avansate (identitati algebrice, dubla negatie,
   propagare constante locale)
+- [x] plierea conversiilor constante in optimizator (`intreg(3.9)`,
+  `text(42)`, `real(5)`)
 - [x] numere negative si minus unar (`-5`, `-x`, `-(a + b)`)
 - [x] audit de robustete: numere mari fara exceptii, limita de
   imbricare, BOM UTF-8, nume rezervate C++

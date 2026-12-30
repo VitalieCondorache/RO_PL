@@ -364,7 +364,8 @@ void verificaExpresiiDiverse() {
              "indexul este pliat");
     verifica(contine(cod, "dublu(3)"),
              "argumentul apelului de functie este pliat");
-    verifica(contine(cod, "std::to_string(3)"),
+    verifica(contine(cod, "std::cout << \"3\" << '\\n';") &&
+                 !contine(cod, "std::to_string(3)"),
              "expresia din conversie este pliata");
     verifica(contine(cod, "arata(5);"),
              "argumentul apelului ca instructiune este pliat");
@@ -560,6 +561,94 @@ void verificaPropagareSiguranta() {
 }
 
 
+void verificaPliereConversii() {
+    const std::string cod = optimizeazaSursa(
+        "incepe\n"
+        "    afiseaza(text(42));\n"
+        "    afiseaza(text(-7));\n"
+        "    afiseaza(text(adevarat));\n"
+        "    afiseaza(text(fals));\n"
+        "    afiseaza(text(1.5));\n"
+        "    afiseaza(text(2.0));\n"
+        "    afiseaza(text(1.23456789));\n"
+        "    afiseaza(intreg(3.9));\n"
+        "    afiseaza(intreg(-3.9));\n"
+        "    afiseaza(intreg(2147483647.9));\n"
+        "    afiseaza(intreg(3000000000.0));\n"
+        "    afiseaza(real(5));\n"
+        "    afiseaza(real(adevarat));\n"
+        "    afiseaza(real(fals));\n"
+        "    afiseaza(intreg(adevarat));\n"
+        "    afiseaza(intreg(fals));\n"
+        "    afiseaza(intreg(\"  42abc\"));\n"
+        "    afiseaza(intreg(\"\\t42\"));\n"
+        "    afiseaza(intreg(\"-7\"));\n"
+        "    afiseaza(intreg(\"2147483648\"));\n"
+        "    afiseaza(intreg(\"abc\"));\n"
+        "    afiseaza(real(\"2.5abc\"));\n"
+        "    afiseaza(real(\"1e999\"));\n"
+        "    afiseaza(real(\"inf\"));\n"
+        "    afiseaza(\"x\" + text(7));\n"
+        "    afiseaza(intreg(3.9) + 1);\n"
+        "    text s = \"Salut\";\n"
+        "    afiseaza(text(s));\n"
+        "    intreg n = 3;\n"
+        "    afiseaza(intreg(n));\n"
+        "    real r = 2.5;\n"
+        "    afiseaza(real(r));\n"
+        "    afiseaza(text(\"Salut\"));\n"
+        "    afiseaza(intreg(5));\n"
+        "    afiseaza(real(2.5));\n"
+        "sfarsit\n");
+    verifica(contine(cod, "std::cout << \"42\" << '\\n';") &&
+                 contine(cod, "std::cout << \"-7\" << '\\n';"),
+             "conversiile intreg la text sunt pliate");
+    verifica(contine(cod, "std::cout << \"adevarat\" << '\\n';") &&
+                 contine(cod, "std::cout << \"fals\" << '\\n';"),
+             "conversiile logic la text sunt pliate");
+    verifica(contine(cod, "std::cout << \"1.5\" << '\\n';") &&
+                 contine(cod, "std::cout << \"2\" << '\\n';") &&
+                 contine(cod, "std::cout << \"1.23457\" << '\\n';"),
+             "conversiile real la text folosesc formatarea implicita");
+    verifica(contine(cod, "std::cout << 3 << '\\n';") &&
+                 contine(cod, "std::cout << -3 << '\\n';") &&
+                 contine(cod, "std::cout << 2147483647 << '\\n';"),
+             "conversiile real la intreg sunt pliate");
+    verifica(contine(cod, "std::cout << 5.0 << '\\n';") &&
+                 contine(cod, "std::cout << 1.0 << '\\n';") &&
+                 contine(cod, "std::cout << 0.0 << '\\n';"),
+             "conversiile intreg si logic la real sunt pliate");
+    verifica(contine(cod, "std::cout << 1 << '\\n';") &&
+                 contine(cod, "std::cout << 0 << '\\n';"),
+             "conversiile logic la intreg sunt pliate");
+    verifica(contine(cod, "std::cout << 42 << '\\n';") &&
+                 contine(cod, "std::cout << -7 << '\\n';"),
+             "conversiile text la intreg sunt pliate");
+    verifica(contine(cod, "std::cout << 2.5 << '\\n';"),
+             "conversia text la real este pliata");
+    verifica(contine(cod, "std::cout << \"x7\" << '\\n';") &&
+                 contine(cod, "std::cout << 4 << '\\n';"),
+             "conversiile pliate se combina cu restul optimizarii");
+    verifica(contine(cod, "std::cout << \"Salut\" << '\\n';") &&
+                 contine(cod, "std::cout << 5 << '\\n';") &&
+                 contine(cod, "std::cout << 2.5 << '\\n';"),
+             "conversiile de acelasi tip sunt simplificate");
+    verifica(contine(
+                 cod,
+                 "std::cout << static_cast<int>(3000000000.0) << '\\n';"),
+             "conversia real la intreg in afara domeniului ramane");
+    verifica(contine(cod, "std::cout << std::stoi(\"2147483648\")") &&
+                 contine(cod, "std::cout << std::stoi(\"abc\")") &&
+                 contine(cod, "std::cout << std::stod(\"1e999\")") &&
+                 contine(cod, "std::cout << std::stod(\"inf\")"),
+             "conversiile cu text invalid sau depasire raman");
+    verifica(!contine(cod, "std::to_string(") &&
+                 !contine(cod, "std::stoi(\"  42abc\")") &&
+                 !contine(cod, "std::stoi(\"-7\")") &&
+                 !contine(cod, "std::stod(\"2.5abc\")"),
+             "conversiile valide nu mai apeleaza functiile din biblioteca");
+}
+
 } // namespace
 
 int main() {
@@ -576,6 +665,7 @@ int main() {
     verificaIdentitatiAlgebrice();
     verificaPropagareConstante();
     verificaPropagareSiguranta();
+    verificaPliereConversii();
 
     if (esecur != 0) {
         std::cerr << esecur << " verificari au esuat.\n";
