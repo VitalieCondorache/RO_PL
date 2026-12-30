@@ -12,6 +12,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Clang
+        run: |
+          if ! command -v clang >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y clang
+          fi
+          clang --version
+
       - name: Configure
         run: cmake -S . -B build
 
@@ -67,6 +75,7 @@ jobs:
           g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
             src/main.cpp src/lexer.cpp src/parser.cpp \
             src/semantic.cpp src/codegen.cpp src/optimizer.cpp \
+            src/llvm_codegen.cpp \
             -o build-direct/rompp
 
       - name: Verify real Windows .exe

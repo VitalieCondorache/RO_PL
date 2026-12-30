@@ -49,10 +49,10 @@ guidance and must be respected in every change.
   through `citez()` quoting. Never build shell commands from unquoted
   strings or spawn processes from other components.
 - **One-way dependencies.** `lexer` and `parser` must not include
-  semantic, optimizer or codegen headers; `semantic`, `optimizer` and
-  `codegen` depend only on `ast.hpp` and their own header; `codegen` must
-  never include `parser.hpp`, `semantic.hpp` or `optimizer.hpp`;
-  `main.cpp` is the only orchestrator.
+  semantic, optimizer or codegen headers; `semantic`, `optimizer`,
+  `codegen` and `llvm_codegen` depend only on `ast.hpp` and their own
+  header; `codegen` must never include `parser.hpp`, `semantic.hpp` or
+  `optimizer.hpp`; `main.cpp` is the only orchestrator.
 - **`OptimizatorAST` is stateless and runs after semantic.** Semantic runs
   before optimization, and codegen runs after it; the optimizer must keep
   mutable semantic annotations intact (template arguments, array method
@@ -62,17 +62,32 @@ guidance and must be respected in every change.
 - **`GeneratorCod` is stateless.** Every method of `GeneratorCod` must
   stay `const`; it has no data members. Pass everything needed (AST,
   origin lines) as parameters.
+- **`GeneratorCodLLVM` is stateless and experimental.** It emits textual
+  LLVM IR only for the scalar subset (`intreg`, `real`, `logic`,
+  functions with scalar parameters/return or `nimic`, assignments,
+  `afiseaza`, `daca`, `cat timp`, `pentru`, `opreste`, `continua`,
+  arithmetic/comparisons/logic and function calls); unsupported
+  constructs return friendly `RezultatLLVM::erori` and main prints them
+  through the single error channel. It never writes to streams or
+  executes processes. The default C++ backend stays unchanged and
+  `--backend=llvm` cannot be combined with `--windows`; LLVM debug line
+  mapping is not implemented yet.
 - **Driver contract is stable.** CLI supports `rompp <file.ro>` (creates
   `<file>.exe` next to the source by replacing its extension),
-  `rompp <file.ro> -o <exe>`, and the optional `--windows` flag in any
+  `rompp <file.ro> -o <exe>`, the optional `--backend=cpp` (default) or
+  `--backend=llvm` flag, and the optional `--windows` flag in any
   position after the source (uses `x86_64-w64-mingw32-g++` from `PATH`
   with `-static` to build a Windows `.exe`; missing MinGW-w64 produces a
-  clear error). Every failure exits with code 1; the temporary
-  `<exe>.rompp.cpp` is always removed; import expansion keeps the depth
+  clear error). `--backend=llvm` is experimental, invokes `clang
+  -Wno-override-module` on a temporary `<exe>.rompp.ll`, rejects
+  `--windows` and requires `clang` in `PATH` with a clear error if
+  missing. Every failure exits with code 1; temporary `.rompp.cpp` /
+  `.rompp.ll` files are always removed; import expansion keeps the depth
   limit of 20 and the line-origin mapping; diagnostics stages run in
-  order: lexer, parser, semantic. Driver tests simulate MinGW with a
-  fake `x86_64-w64-mingw32-g++` in `PATH` so CI does not require the
-  real cross compiler.
+  order: lexer, parser, semantic (and LLVM generation errors before
+  invoking `clang`). Driver tests simulate MinGW and a failing `clang`
+  with fake executables in `PATH`; CI installs Clang for the LLVM
+  backend tests.
 
 ### Language evolution invariants
 
@@ -261,6 +276,10 @@ sh tests/coverage_test.sh
   template deduction, inheritance validation, Levenshtein suggestions.
 - `src/codegen.{hpp,cpp}`: C++17 backend, `#line` mapping to `.ro`
   sources, struct ordering (bases and field dependencies first).
+- `src/llvm_codegen.{hpp,cpp}`: experimental textual LLVM IR backend
+  (`GeneratorCodLLVM`, stateless) for the scalar numeric/logic subset;
+  `RezultatLLVM` returns generated IR and diagnostics; requires an
+  external `clang` tool only from `main.cpp`.
 - `src/optimizer.{hpp,cpp}`: stateless AST optimizer (`OptimizatorAST`)
   run by `main` after semantic and before codegen: folds constant integer,
   real, text and logic expressions/comparisons, folds constant `daca` /
@@ -299,10 +318,11 @@ sh tests/coverage_test.sh
   `.exe` and `--windows` scenarios); `tests/differential_fuzz_test.sh`:
   builds both an optimized and a no-optimizer compiler, generates
   deterministic `.ro` programs with awk and a fixed LCG, and compares
-  their runtime output; `tests/windows_cross_test.sh`: real MinGW-w64
-  cross-compile check producing a Windows PE `.exe`, verifying the MZ/PE
-  header with `file`/`objdump`, and running it under Wine when Wine is
-  available.
+  their runtime output and also compares the C++ backend with the LLVM
+  backend on a generated scalar program; `tests/windows_cross_test.sh`:
+  real MinGW-w64 cross-compile check producing a Windows PE `.exe`,
+  verifying the MZ/PE header with `file`/`objdump`, and running it under
+  Wine when Wine is available.
 - `.github/workflows/ci.yml`: CMake build + ctest, coverage, sanitizers,
   `tests/full_test.sh`, `tests/differential_fuzz_test.sh`, and a
   `windows-cross` Ubuntu job with real MinGW-w64 and Wine that runs
@@ -459,11 +479,17 @@ never erase or invalidate these annotations when folding expressions.
   template body mismatches are validated by `g++` at instantiation;
   `pentru fiecare` requires a non-pointer array and its loop variable is
   a copy (modifying it does not change the array); runtime bounds/parse
-  errors are unchecked, like raw indexing. The optimizer is intentionally
-  conservative: it does not simplify `x * 0` or real literal
-  `0.0`/`1.0` identities, does not propagate constants through loops,
-  calls or control-flow boundaries, and keeps `if (true/false)` when the
-  kept branch declares variables directly.
+  errors are unchecked, like raw indexing. The experimental
+  `--backend=llvm` supports only scalar `intreg`/`real`/`logic`, scalar
+  functions, `daca`, `cat timp`, `pentru`, `opreste`, `continua`,
+  arithmetic/comparisons/logic and calls; text, arrays, structs/classes,
+  templates, pointers, `citeste`, type conversions and `pentru fiecare`
+  are rejected with diagnostics; LLVM output has no debug line mapping
+  yet and needs `clang`. The optimizer is intentionally conservative: it
+  does not simplify `x * 0` or real literal `0.0`/`1.0` identities, does
+  not propagate constants through loops, calls or control-flow
+  boundaries, and keeps `if (true/false)` when the kept branch declares
+  variables directly.
 
 ## Workflow for every change
 

@@ -18,10 +18,22 @@ cleanup() {
         "$director/syntax" \
         "$director/semantic" \
         "$director/ok" \
+        "$director/ok_cpp" \
         "$director/programul_meu.ro" \
         "$director/programul_meu.exe" \
         "$director/no-g++" \
         "$director/no-g++.rompp.cpp" \
+        "$director/no-clang" \
+        "$director/no-clang.rompp.ll" \
+        "$director/llvm.ro" \
+        "$director/llvm" \
+        "$director/llvm.rompp.ll" \
+        "$director/llvm_text.ro" \
+        "$director/llvm_text" \
+        "$director/llvm_text.rompp.ll" \
+        "$director/clang-fail" \
+        "$director/clang-fail.rompp.ll" \
+        "$director/clang_args.txt" \
         "$director/apo's-trophe" \
         "$director/apo's-trophe.rompp.cpp" \
         "$director/sugestie.ro" \
@@ -31,11 +43,13 @@ cleanup() {
         "$director/args.txt" \
         "$director/mingw_args.txt" \
         "$director/fakebin/g++" \
+        "$director/fakebin/clang" \
         "$director/fakebin/x86_64-w64-mingw32-g++" \
         "$director/out" \
         "$director/err"
     rm -rf \
         "$director/ok.dSYM" \
+        "$director/ok_cpp.dSYM" \
         "$director/programul_meu.exe.dSYM" \
         "$director/apo's-trophe.dSYM"
     rmdir "$director/fakebin"
@@ -182,5 +196,80 @@ test ! -e "$director/no-g++.rompp.cpp"
 
 "$rompp" "$director/ok.ro" -o "$director/apo's-trophe"
 test "$("$director/apo's-trophe")" = "7"
+
+"$rompp" "$director/ok.ro" --backend=cpp -o "$director/ok_cpp"
+test "$("$director/ok_cpp")" = "7"
+
+cat >"$director/llvm.ro" <<'EOF'
+incepe
+    functie intreg dublu(intreg x) {
+        returneaza x * 2;
+    }
+    intreg x = 5;
+    real r = 2.5;
+    logic ok = adevarat;
+    daca (x > 3) {
+        afiseaza(dublu(x));
+    } altfel {
+        afiseaza(0);
+    }
+    afiseaza(r + x);
+    afiseaza(ok);
+    cat timp (x < 7) {
+        afiseaza(x);
+        x = x + 1;
+    }
+    pentru (intreg i = 0; i < 3; i = i + 1) {
+        daca (i == 1) {
+            continua;
+        }
+        afiseaza(i);
+    }
+sfarsit
+EOF
+"$rompp" "$director/llvm.ro" --backend=llvm -o "$director/llvm"
+obtinut_llvm="$("$director/llvm")"
+asteptat_llvm="$(printf '10\n7.5\n1\n5\n6\n0\n2')"
+if [ "$obtinut_llvm" != "$asteptat_llvm" ]; then
+    echo "ESEC: output LLVM diferit: [$obtinut_llvm]"
+    exit 1
+fi
+test ! -e "$director/llvm.rompp.ll"
+
+cat >"$director/llvm_text.ro" <<'EOF'
+incepe
+    afiseaza("salut");
+sfarsit
+EOF
+verifica_esec "$rompp" "$director/llvm_text.ro" \
+    --backend=llvm -o "$director/llvm_text"
+grep -q 'nu suporta inca aceasta expresie' "$director/err"
+test ! -e "$director/llvm_text.rompp.ll"
+
+verifica_esec env PATH='' "$rompp" \
+    "$director/ok.ro" --backend=llvm -o "$director/no-clang"
+grep -q 'nu gasesc compilatorul clang' "$director/err"
+test ! -e "$director/no-clang.rompp.ll"
+
+verifica_esec "$rompp" "$director/ok.ro" --backend=llvm --windows
+grep -q 'backendul LLVM nu suporta optiunea --windows' "$director/err"
+
+cat >"$director/fakebin/clang" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" > "$FAKE_CLANG_ARGS"
+exit 1
+EOF
+chmod +x "$director/fakebin/clang"
+if PATH="$director/fakebin:$PATH" \
+    FAKE_CLANG_ARGS="$director/clang_args.txt" \
+    "$rompp" "$director/ok.ro" --backend=llvm \
+    -o "$director/clang-fail" >"$director/out" 2>"$director/err"; then
+    echo "ESEC: compilarea LLVM cu clang defect trebuia sa esueze"
+    exit 1
+fi
+grep -q 'compilarea LLVM a esuat' "$director/err"
+grep -q '^-Wno-override-module$' "$director/clang_args.txt"
+grep -q '\.rompp\.ll$' "$director/clang_args.txt"
+test ! -e "$director/clang-fail.rompp.ll"
 
 echo "Testele driverului au trecut."

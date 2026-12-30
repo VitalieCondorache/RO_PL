@@ -19,6 +19,7 @@ g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -O0 -g \
     "$project/src/semantic.cpp" \
     "$project/src/codegen.cpp" \
     "$project/src/optimizer.cpp" \
+    "$project/src/llvm_codegen.cpp" \
     -o "$director/rompp"
 
 if command -v clang++ >/dev/null 2>&1; then
@@ -30,6 +31,7 @@ if command -v clang++ >/dev/null 2>&1; then
         "$project/src/semantic.cpp" \
         "$project/src/codegen.cpp" \
         "$project/src/optimizer.cpp" \
+        "$project/src/llvm_codegen.cpp" \
         -o "$director/rompp-clang"
     sh "$project/tests/driver_test.sh" \
         "$director/rompp-clang" "$project/examples/salut.ro"

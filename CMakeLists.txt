@@ -9,6 +9,7 @@ add_executable(rompp
     src/semantic.cpp
     src/codegen.cpp
     src/optimizer.cpp
+    src/llvm_codegen.cpp
 )
 
 target_compile_features(rompp PRIVATE cxx_std_17)
@@ -379,6 +380,25 @@ target_compile_options(rompp_foreach_test PRIVATE
 )
 
 add_test(NAME for_each COMMAND rompp_foreach_test)
+
+add_executable(rompp_llvm_codegen_test
+    src/lexer.cpp
+    src/parser.cpp
+    src/semantic.cpp
+    src/optimizer.cpp
+    src/llvm_codegen.cpp
+    tests/llvm_codegen_test.cpp
+)
+
+target_compile_features(rompp_llvm_codegen_test PRIVATE cxx_std_17)
+
+target_compile_options(rompp_llvm_codegen_test PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+)
+
+add_test(NAME llvm_codegen COMMAND rompp_llvm_codegen_test)
 
 add_test(
     NAME integration

@@ -14,7 +14,7 @@ cleanup() {
 
 trap cleanup EXIT
 
-surse="$project/src/lexer.cpp $project/src/parser.cpp $project/src/semantic.cpp $project/src/codegen.cpp $project/src/optimizer.cpp"
+surse="$project/src/lexer.cpp $project/src/parser.cpp $project/src/semantic.cpp $project/src/codegen.cpp $project/src/optimizer.cpp $project/src/llvm_codegen.cpp"
 
 g++ -std=c++17 -O0 -I"$project/src" "$project/src/main.cpp" $surse \
     -o "$director/rompp_opt"
@@ -218,9 +218,79 @@ BEGIN {
     print "sfarsit"
 }' >"$director/flux.ro"
 
+awk '
+function urmator() {
+    seed = (seed * 1103 + 12345) % 32768
+    return seed
+}
+BEGIN {
+    seed = 97531
+    print "incepe"
+    print "    functie intreg dublu(intreg x) { returneaza x * 2; }"
+    print "    intreg suma = 0;"
+    for (i = 0; i < 25; i++) {
+        seed = urmator(); a = seed % 13 - 6
+        seed = urmator(); b = seed % 11 - 5
+        seed = urmator(); d = seed % 9 + 1
+        seed = urmator(); op = seed % 5
+        if (op == 0) opText = "+"
+        else if (op == 1) opText = "-"
+        else if (op == 2) opText = "*"
+        else if (op == 3) opText = "/"
+        else opText = "%"
+        if (opText == "/" || opText == "%")
+            expr = sprintf("(%d %s %d)", a, opText, d)
+        else
+            expr = sprintf("(%d %s %d)", a, opText, b)
+        printf "    intreg v%d = %s;\n", i, expr
+        printf "    afiseaza(v%d);\n", i
+        printf "    suma = suma + v%d;\n", i
+        seed = urmator()
+        r1 = sprintf("%d.%02d", seed % 41 - 20, seed % 100)
+        printf "    real w%d = %s * 1.5;\n", i, r1
+        printf "    afiseaza(w%d);\n", i
+    }
+    print "    daca (suma > 0) { afiseaza(dublu(suma)); } altfel { afiseaza(0); }"
+    print "    intreg k = 0;"
+    print "    cat timp (k < 3) { afiseaza(k); k = k + 1; }"
+    print "    pentru (intreg j = 0; j < 3; j = j + 1) {"
+    print "        daca (j == 1) { continua; }"
+    print "        afiseaza(j);"
+    print "    }"
+    print "sfarsit"
+}' >"$director/llvm.ro"
+
 ruleaza_caz intreg
 ruleaza_caz conversii
 ruleaza_caz real
 ruleaza_caz flux
+
+if ! "$director/rompp_opt" "$director/llvm.ro" \
+    -o "$director/llvm_cpp" >"$director/llvm_cpp.log" 2>&1; then
+    echo "ESEC: compilarea C++ pentru testul LLVM a esuat"
+    cat "$director/llvm_cpp.log"
+    exit 1
+fi
+if ! "$director/rompp_opt" "$director/llvm.ro" --backend=llvm \
+    -o "$director/llvm_ll" >"$director/llvm_ll.log" 2>&1; then
+    echo "ESEC: compilarea LLVM a esuat"
+    cat "$director/llvm_ll.log"
+    exit 1
+fi
+if ! "$director/llvm_cpp" >"$director/llvm_cpp.out" 2>&1; then
+    echo "ESEC: programul C++ pentru testul LLVM a esuat"
+    exit 1
+fi
+if ! "$director/llvm_ll" >"$director/llvm_ll.out" 2>&1; then
+    echo "ESEC: programul LLVM a esuat"
+    exit 1
+fi
+if ! cmp -s "$director/llvm_cpp.out" "$director/llvm_ll.out"; then
+    echo "ESEC: output diferit intre backendul C++ si backendul LLVM"
+    diff -u "$director/llvm_cpp.out" "$director/llvm_ll.out" |
+        head -40 || true
+    exit 1
+fi
+echo "llvm: OK"
 
 echo "Testul diferential optimizat vs fara optimizator a trecut."

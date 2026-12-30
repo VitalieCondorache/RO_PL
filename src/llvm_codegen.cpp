@@ -1,0 +1,902 @@
+#include "llvm_codegen.hpp"
+
+#include <cstddef>
+#include <locale>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace {
+
+enum class TipLLVM {
+    Intreg,
+    Real,
+    Logic,
+    Nimic
+};
+
+std::string tipText(const TipLLVM tip) {
+    if (tip == TipLLVM::Real) {
+        return "double";
+    }
+    if (tip == TipLLVM::Logic) {
+        return "i1";
+    }
+    if (tip == TipLLVM::Nimic) {
+        return "void";
+    }
+    return "i32";
+}
+
+std::string formateazaRealLLVM(const double valoare) {
+    std::ostringstream flux;
+    flux.imbue(std::locale::classic());
+    flux.precision(17);
+    flux << valoare;
+    std::string text = flux.str();
+    const std::size_t exponent = text.find_first_of("eE");
+    if (exponent != std::string::npos &&
+        text.find('.') == std::string::npos) {
+        text.insert(exponent, ".0");
+    } else if (text.find('.') == std::string::npos) {
+        text += ".0";
+    }
+    return text;
+}
+
+struct Valoare {
+    std::string nume;
+    TipLLVM tip = TipLLVM::Intreg;
+};
+
+struct Variabila {
+    std::string adresa;
+    TipLLVM tip = TipLLVM::Intreg;
+};
+
+struct Semnatura {
+    TipLLVM retur = TipLLVM::Nimic;
+    std::vector<TipLLVM> parametri;
+};
+
+struct Bucla {
+    std::string continua;
+    std::string opreste;
+};
+
+class GeneratorIntern {
+public:
+    RezultatLLVM genereaza(const Program& program);
+
+private:
+    void eroare(const Pozitie& pozitie, const std::string& mesaj);
+    bool tipScalar(const TipValoare& tip, TipLLVM& rezultat) const;
+    void pregatesteFunctie();
+    bool pregatesteFunctii(const Program& program);
+    std::string genereazaFunctie(const Functie& functie);
+    std::string genereazaMain(
+        const std::vector<std::unique_ptr<Instructiune>>& instructiuni);
+    void genereazaInstructiune(const Instructiune& instructiune);
+    void genereazaDaca(const Daca& daca);
+    void genereazaCatTimp(const CatTimp& catTimp);
+    void genereazaPentru(const Pentru& pentru);
+    Valoare genereazaExpresie(
+        const Expresie& expresie,
+        const Pozitie& pozitie);
+    Valoare genereazaBinara(
+        const ExpresieBinara& binara,
+        Valoare stanga,
+        Valoare dreapta,
+        const Pozitie& pozitie);
+    Valoare genereazaComparatie(
+        const ExpresieComparatie& comparatie,
+        Valoare stanga,
+        Valoare dreapta,
+        const Pozitie& pozitie);
+    Valoare genereazaLogica(
+        const ExpresieLogica& logica,
+        const Pozitie& pozitie);
+    Valoare genereazaApel(
+        const ExpresieApelFunctie& apel,
+        const Pozitie& pozitie);
+    bool converteste(
+        Valoare& valoare,
+        TipLLVM tinta,
+        const Pozitie& pozitie);
+    void emiteAfisare(const Valoare& valoare);
+    std::string nouRegistru();
+    std::string nouaAdresa();
+    std::string nouaEticheta();
+    std::string alocaTemporar(TipLLVM tip);
+    void emite(const std::string& linie);
+    void emiteEticheta(const std::string& eticheta);
+    void emiteSalt(const std::string& eticheta);
+    void intraInScop();
+    void iesiDinScop();
+    std::optional<Variabila> cautaVariabila(
+        const std::string& nume) const;
+
+    std::vector<EroareLLVM> erori_;
+    std::unordered_map<std::string, Semnatura> semnaturi_;
+    std::vector<std::unordered_map<std::string, Variabila>> scopuri_;
+    std::vector<Bucla> buclu_;
+    std::string allocas_;
+    std::string instructiuni_;
+    std::size_t contorRegistre_ = 0;
+    std::size_t contorAdrese_ = 0;
+    std::size_t contorEtichete_ = 0;
+    TipLLVM tipReturnCurent_ = TipLLVM::Intreg;
+    bool curentTerminat_ = false;
+};
+
+void GeneratorIntern::eroare(
+    const Pozitie& pozitie,
+    const std::string& mesaj) {
+    erori_.push_back(
+        EroareLLVM{mesaj, pozitie.linie, pozitie.coloana});
+}
+
+bool GeneratorIntern::tipScalar(
+    const TipValoare& tip,
+    TipLLVM& rezultat) const {
+    if (!tip.tipStructura.empty() || tip.esteTablou || tip.estePointer) {
+        return false;
+    }
+    if (tip.tip == TipData::Intreg) {
+        rezultat = TipLLVM::Intreg;
+        return true;
+    }
+    if (tip.tip == TipData::Real) {
+        rezultat = TipLLVM::Real;
+        return true;
+    }
+    if (tip.tip == TipData::Logic) {
+        rezultat = TipLLVM::Logic;
+        return true;
+    }
+    return false;
+}
+
+void GeneratorIntern::pregatesteFunctie() {
+    allocas_.clear();
+    instructiuni_.clear();
+    scopuri_.clear();
+    buclu_.clear();
+    contorRegistre_ = 0;
+    contorAdrese_ = 0;
+    contorEtichete_ = 0;
+    curentTerminat_ = false;
+    intraInScop();
+}
+
+bool GeneratorIntern::pregatesteFunctii(const Program& program) {
+    for (const auto& functie : program.functii) {
+        if (!functie->sabloane.empty()) {
+            eroare(functie->pozitie,
+                   "backendul LLVM nu suporta inca sabloane");
+            return false;
+        }
+        Semnatura semnatura;
+        if (functie->tipReturn.tip == TipData::Nimic) {
+            semnatura.retur = TipLLVM::Nimic;
+        } else if (!tipScalar(functie->tipReturn, semnatura.retur)) {
+            eroare(functie->pozitie,
+                   "backendul LLVM suporta numai tipuri intreg, real "
+                   "si logic");
+            return false;
+        }
+        for (const auto& parametru : functie->parametri) {
+            TipLLVM tipParametru;
+            if (!tipScalar(parametru.tip, tipParametru)) {
+                eroare(parametru.pozitie,
+                       "backendul LLVM suporta numai tipuri intreg, "
+                       "real si logic");
+                return false;
+            }
+            semnatura.parametri.push_back(tipParametru);
+        }
+        semnaturi_[functie->nume] = std::move(semnatura);
+    }
+    return true;
+}
+
+std::string GeneratorIntern::nouRegistru() {
+    return "%r" + std::to_string(contorRegistre_++); }
+
+std::string GeneratorIntern::nouaAdresa() {
+    return "%a" + std::to_string(contorAdrese_++); }
+
+std::string GeneratorIntern::nouaEticheta() {
+    return "L" + std::to_string(contorEtichete_++); }
+
+std::string GeneratorIntern::alocaTemporar(const TipLLVM tip) {
+    const std::string adresa = nouaAdresa();
+    allocas_ += "  " + adresa + " = alloca " + tipText(tip) + "\n";
+    return adresa;
+}
+
+void GeneratorIntern::emite(const std::string& linie) {
+    instructiuni_ += "  " + linie + "\n";
+}
+
+void GeneratorIntern::emiteEticheta(const std::string& eticheta) {
+    instructiuni_ += eticheta + ":\n";
+    curentTerminat_ = false;
+}
+
+void GeneratorIntern::emiteSalt(const std::string& eticheta) {
+    emite("br label %" + eticheta);
+    curentTerminat_ = true;
+}
+
+void GeneratorIntern::intraInScop() {
+    scopuri_.emplace_back();
+}
+
+void GeneratorIntern::iesiDinScop() {
+    scopuri_.pop_back();
+}
+
+std::optional<Variabila> GeneratorIntern::cautaVariabila(
+    const std::string& nume) const {
+    for (auto iter = scopuri_.rbegin(); iter != scopuri_.rend(); ++iter) {
+        const auto gasita = iter->find(nume);
+        if (gasita != iter->end()) {
+            return gasita->second;
+        }
+    }
+    return std::nullopt;
+}
+
+bool GeneratorIntern::converteste(
+    Valoare& valoare,
+    const TipLLVM tinta,
+    const Pozitie& pozitie) {
+    if (valoare.tip == tinta) {
+        return true;
+    }
+    if (tinta == TipLLVM::Real && valoare.tip == TipLLVM::Intreg) {
+        const std::string registru = nouRegistru();
+        emite(registru + " = sitofp i32 " + valoare.nume +
+              " to double");
+        valoare.nume = registru;
+        valoare.tip = TipLLVM::Real;
+        return true;
+    }
+    eroare(pozitie,
+           "backendul LLVM nu suporta inca aceasta conversie");
+    return false;
+}
+
+void GeneratorIntern::emiteAfisare(const Valoare& valoare) {
+    std::string argument = valoare.nume;
+    if (valoare.tip == TipLLVM::Logic) {
+        const std::string registru = nouRegistru();
+        emite(registru + " = zext i1 " + valoare.nume + " to i32");
+        argument = registru;
+    }
+    const std::string format =
+        valoare.tip == TipLLVM::Real
+            ? "@rompp_fmt_real"
+            : "@rompp_fmt_int";
+    const std::string adresaFormat = nouRegistru();
+    emite(adresaFormat + " = getelementptr inbounds i8, i8* " +
+          format + ", i64 0");
+    const std::string registru = nouRegistru();
+    const std::string tipArgument =
+        valoare.tip == TipLLVM::Real ? "double" : "i32";
+    emite(registru + " = call i32 (i8*, ...) @printf(i8* " +
+          adresaFormat + ", " + tipArgument + " " + argument + ")");
+}
+
+RezultatLLVM GeneratorIntern::genereaza(const Program& program) {
+    if (!program.structuri.empty()) {
+        eroare(program.structuri[0]->pozitie,
+               "backendul LLVM nu suporta inca structuri sau clase");
+        return RezultatLLVM{"", erori_};
+    }
+    if (!pregatesteFunctii(program)) {
+        return RezultatLLVM{"", erori_};
+    }
+    std::string cod =
+        "source_filename = \"rompp\"\n"
+        "@rompp_fmt_int = private unnamed_addr constant "
+        "[4 x i8] c\"%d\\0A\\00\"\n"
+        "@rompp_fmt_real = private unnamed_addr constant "
+        "[4 x i8] c\"%g\\0A\\00\"\n"
+        "declare i32 @printf(i8*, ...)\n\n";
+    for (const auto& functie : program.functii) {
+        cod += genereazaFunctie(*functie);
+        if (!erori_.empty()) {
+            return RezultatLLVM{"", erori_};
+        }
+    }
+    cod += genereazaMain(program.instructiuni);
+    if (!erori_.empty()) {
+        return RezultatLLVM{"", erori_};
+    }
+    return RezultatLLVM{std::move(cod), {}};
+}
+
+std::string GeneratorIntern::genereazaFunctie(
+    const Functie& functie) {
+    const Semnatura& semnatura = semnaturi_.at(functie.nume);
+    pregatesteFunctie();
+    tipReturnCurent_ = semnatura.retur;
+    std::string antet =
+        "define " + tipText(semnatura.retur) + " @rompp_fn_" +
+        functie.nume + "(";
+    for (std::size_t index = 0;
+         index < functie.parametri.size();
+         ++index) {
+        if (index != 0) {
+            antet += ", ";
+        }
+        antet += tipText(semnatura.parametri[index]) +
+                 " %arg" + std::to_string(index);
+    }
+    antet += ") {\n";
+    for (std::size_t index = 0;
+         index < functie.parametri.size();
+         ++index) {
+        const TipLLVM tip = semnatura.parametri[index];
+        const std::string adresa = alocaTemporar(tip);
+        emite("store " + tipText(tip) + " %arg" +
+              std::to_string(index) + ", " + tipText(tip) + "* " +
+              adresa);
+        scopuri_.back()[functie.parametri[index].nume] =
+            Variabila{adresa, tip};
+    }
+    for (const auto& instructiune : functie.corp) {
+        if (!erori_.empty()) {
+            break;
+        }
+        genereazaInstructiune(*instructiune);
+    }
+    if (!curentTerminat_) {
+        if (semnatura.retur == TipLLVM::Nimic) {
+            emite("ret void");
+        } else {
+            emite("unreachable");
+        }
+    }
+    return antet + allocas_ + instructiuni_ + "}\n\n";
+}
+
+std::string GeneratorIntern::genereazaMain(
+    const std::vector<std::unique_ptr<Instructiune>>& instructiuni) {
+    pregatesteFunctie();
+    tipReturnCurent_ = TipLLVM::Intreg;
+    for (const auto& instructiune : instructiuni) {
+        if (!erori_.empty()) {
+            break;
+        }
+        genereazaInstructiune(*instructiune);
+    }
+    if (!curentTerminat_) {
+        emite("ret i32 0");
+    }
+    return "define i32 @main() {\n" + allocas_ + instructiuni_ + "}\n"; }
+
+void GeneratorIntern::genereazaInstructiune(
+    const Instructiune& instructiune) {
+    if (const auto* declarare =
+            dynamic_cast<const Declarare*>(&instructiune)) {
+        TipLLVM tip;
+        if (!tipScalar(declarare->tip, tip)) {
+            eroare(declarare->pozitie,
+                   "backendul LLVM suporta numai variabile intreg, "
+                   "real sau logic");
+            return;
+        }
+        Valoare valoare =
+            genereazaExpresie(*declarare->valoare, declarare->pozitie);
+        if (!converteste(valoare, tip, declarare->pozitie)) {
+            return;
+        }
+        const std::string adresa = alocaTemporar(tip);
+        emite("store " + tipText(tip) + " " + valoare.nume + ", " +
+              tipText(tip) + "* " + adresa);
+        scopuri_.back()[declarare->nume] = Variabila{adresa, tip};
+        return;
+    }
+    if (const auto* atribuire =
+            dynamic_cast<const Atribuire*>(&instructiune)) {
+        const auto* destinatie =
+            dynamic_cast<const ExpresieVariabila*>(
+                atribuire->destinatie.get());
+        if (destinatie == nullptr) {
+            eroare(atribuire->pozitie,
+                   "backendul LLVM suporta atribuiri numai catre "
+                   "variabile simple");
+            return;
+        }
+        const auto variabila = cautaVariabila(destinatie->nume);
+        if (!variabila.has_value()) {
+            eroare(atribuire->pozitie,
+                   "variabila nu este declarata");
+            return;
+        }
+        Valoare valoare =
+            genereazaExpresie(*atribuire->valoare, atribuire->pozitie);
+        if (!converteste(valoare, variabila->tip, atribuire->pozitie)) {
+            return;
+        }
+        emite("store " + tipText(variabila->tip) + " " +
+              valoare.nume + ", " + tipText(variabila->tip) + "* " +
+              variabila->adresa);
+        return;
+    }
+    if (const auto* afisare =
+            dynamic_cast<const Afisare*>(&instructiune)) {
+        const Valoare valoare =
+            genereazaExpresie(*afisare->expresie, afisare->pozitie);
+        if (valoare.tip == TipLLVM::Nimic) {
+            eroare(afisare->pozitie,
+                   "nu se poate afisa o functie nimic");
+            return;
+        }
+        emiteAfisare(valoare);
+        return;
+    }
+    if (const auto* apel =
+            dynamic_cast<const ApelFunctieInstr*>(&instructiune)) {
+        genereazaExpresie(*apel->expresie, apel->pozitie);
+        return;
+    }
+    if (const auto* returneaza =
+            dynamic_cast<const Returneaza*>(&instructiune)) {
+        Valoare valoare =
+            genereazaExpresie(*returneaza->expresie,
+                              returneaza->pozitie);
+        if (!converteste(valoare, tipReturnCurent_,
+                         returneaza->pozitie)) {
+            return;
+        }
+        emite("ret " + tipText(tipReturnCurent_) + " " +
+              valoare.nume);
+        curentTerminat_ = true;
+        return;
+    }
+    if (const auto* daca = dynamic_cast<const Daca*>(&instructiune)) {
+        genereazaDaca(*daca);
+        return;
+    }
+    if (const auto* catTimp =
+            dynamic_cast<const CatTimp*>(&instructiune)) {
+        genereazaCatTimp(*catTimp);
+        return;
+    }
+    if (const auto* pentru =
+            dynamic_cast<const Pentru*>(&instructiune)) {
+        genereazaPentru(*pentru);
+        return;
+    }
+    if (const auto* opreste =
+            dynamic_cast<const Opreste*>(&instructiune)) {
+        if (buclu_.empty()) {
+            eroare(opreste->pozitie,
+                   "opreste nu este in interiorul unei bucle");
+            return;
+        }
+        emiteSalt(buclu_.back().opreste);
+        return;
+    }
+    if (const auto* continua =
+            dynamic_cast<const Continua*>(&instructiune)) {
+        if (buclu_.empty()) {
+            eroare(continua->pozitie,
+                   "continua nu este in interiorul unei bucle");
+            return;
+        }
+        emiteSalt(buclu_.back().continua);
+        return;
+    }
+    if (const auto* citeste =
+            dynamic_cast<const Citeste*>(&instructiune)) {
+        eroare(citeste->pozitie,
+               "backendul LLVM nu suporta inca instructiunea citeste");
+        return;
+    }
+    if (const auto* pentruFiecare =
+            dynamic_cast<const PentruFiecare*>(&instructiune)) {
+        eroare(pentruFiecare->pozitie,
+               "backendul LLVM nu suporta inca bucla pentru fiecare");
+        return;
+    }
+}
+
+void GeneratorIntern::genereazaDaca(const Daca& daca) {
+    const Valoare conditie =
+        genereazaExpresie(*daca.conditie, daca.pozitie);
+    const std::string etAtunci = nouaEticheta();
+    const std::string etAltfel = nouaEticheta();
+    const std::string etSfarsit = nouaEticheta();
+    if (daca.areAltFel) {
+        emite("br i1 " + conditie.nume + ", label %" + etAtunci +
+              ", label %" + etAltfel);
+    } else {
+        emite("br i1 " + conditie.nume + ", label %" + etAtunci +
+              ", label %" + etSfarsit);
+    }
+    emiteEticheta(etAtunci);
+    intraInScop();
+    for (const auto& instructiune : daca.atunci) {
+        genereazaInstructiune(*instructiune);
+    }
+    iesiDinScop();
+    if (!curentTerminat_) {
+        emiteSalt(etSfarsit);
+    }
+    if (daca.areAltFel) {
+        emiteEticheta(etAltfel);
+        intraInScop();
+        for (const auto& instructiune : daca.altfel) {
+            genereazaInstructiune(*instructiune);
+        }
+        iesiDinScop();
+        if (!curentTerminat_) {
+            emiteSalt(etSfarsit);
+        }
+    }
+    emiteEticheta(etSfarsit);
+}
+
+void GeneratorIntern::genereazaCatTimp(const CatTimp& catTimp) {
+    const std::string etConditie = nouaEticheta();
+    const std::string etCorp = nouaEticheta();
+    const std::string etSfarsit = nouaEticheta();
+    emiteSalt(etConditie);
+    emiteEticheta(etConditie);
+    const Valoare conditie =
+        genereazaExpresie(*catTimp.conditie, catTimp.pozitie);
+    emite("br i1 " + conditie.nume + ", label %" + etCorp +
+          ", label %" + etSfarsit);
+    emiteEticheta(etCorp);
+    intraInScop();
+    buclu_.push_back(Bucla{etConditie, etSfarsit});
+    for (const auto& instructiune : catTimp.corp) {
+        genereazaInstructiune(*instructiune);
+    }
+    buclu_.pop_back();
+    iesiDinScop();
+    if (!curentTerminat_) {
+        emiteSalt(etConditie);
+    }
+    emiteEticheta(etSfarsit);
+}
+
+void GeneratorIntern::genereazaPentru(const Pentru& pentru) {
+    intraInScop();
+    genereazaInstructiune(*pentru.initializare);
+    const std::string etConditie = nouaEticheta();
+    const std::string etCorp = nouaEticheta();
+    const std::string etPas = nouaEticheta();
+    const std::string etSfarsit = nouaEticheta();
+    emiteSalt(etConditie);
+    emiteEticheta(etConditie);
+    const Valoare conditie =
+        genereazaExpresie(*pentru.conditie, pentru.pozitie);
+    emite("br i1 " + conditie.nume + ", label %" + etCorp +
+          ", label %" + etSfarsit);
+    emiteEticheta(etCorp);
+    intraInScop();
+    buclu_.push_back(Bucla{etPas, etSfarsit});
+    for (const auto& instructiune : pentru.corp) {
+        genereazaInstructiune(*instructiune);
+    }
+    buclu_.pop_back();
+    iesiDinScop();
+    if (!curentTerminat_) {
+        emiteSalt(etPas);
+    }
+    emiteEticheta(etPas);
+    genereazaInstructiune(*pentru.pas);
+    if (!curentTerminat_) {
+        emiteSalt(etConditie);
+    }
+    emiteEticheta(etSfarsit);
+    iesiDinScop();
+}
+
+Valoare GeneratorIntern::genereazaExpresie(
+    const Expresie& expresie,
+    const Pozitie& pozitie) {
+    if (const auto* numar =
+            dynamic_cast<const ExpresieNumar*>(&expresie)) {
+        return Valoare{
+            std::to_string(numar->valoare), TipLLVM::Intreg};
+    }
+    if (const auto* real =
+            dynamic_cast<const ExpresieNumarReal*>(&expresie)) {
+        return Valoare{
+            formateazaRealLLVM(real->valoare), TipLLVM::Real};
+    }
+    if (const auto* logic =
+            dynamic_cast<const ExpresieLogic*>(&expresie)) {
+        return Valoare{
+            logic->valoare ? "true" : "false", TipLLVM::Logic};
+    }
+    if (const auto* variabila =
+            dynamic_cast<const ExpresieVariabila*>(&expresie)) {
+        const auto gasita = cautaVariabila(variabila->nume);
+        if (!gasita.has_value()) {
+            eroare(variabila->pozitie,
+                   "variabila nu este declarata");
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru + " = load " + tipText(gasita->tip) + ", " +
+              tipText(gasita->tip) + "* " + gasita->adresa);
+        return Valoare{registru, gasita->tip};
+    }
+    if (const auto* binara =
+            dynamic_cast<const ExpresieBinara*>(&expresie)) {
+        Valoare stanga =
+            genereazaExpresie(*binara->stanga, pozitie);
+        Valoare dreapta =
+            genereazaExpresie(*binara->dreapta, pozitie);
+        return genereazaBinara(
+            *binara, std::move(stanga), std::move(dreapta), pozitie);
+    }
+    if (const auto* comparatie =
+            dynamic_cast<const ExpresieComparatie*>(&expresie)) {
+        Valoare stanga =
+            genereazaExpresie(*comparatie->stanga, pozitie);
+        Valoare dreapta =
+            genereazaExpresie(*comparatie->dreapta, pozitie);
+        return genereazaComparatie(
+            *comparatie, std::move(stanga), std::move(dreapta), pozitie);
+    }
+    if (const auto* logica =
+            dynamic_cast<const ExpresieLogica*>(&expresie)) {
+        return genereazaLogica(*logica, pozitie);
+    }
+    if (const auto* negare =
+            dynamic_cast<const ExpresieNegare*>(&expresie)) {
+        const Valoare valoare =
+            genereazaExpresie(*negare->expresie, pozitie);
+        const std::string registru = nouRegistru();
+        emite(registru + " = xor i1 " + valoare.nume + ", true");
+        return Valoare{registru, TipLLVM::Logic};
+    }
+    if (const auto* minus =
+            dynamic_cast<const ExpresieMinus*>(&expresie)) {
+        const Valoare valoare =
+            genereazaExpresie(*minus->expresie, pozitie);
+        const std::string registru = nouRegistru();
+        if (valoare.tip == TipLLVM::Intreg) {
+            emite(registru + " = sub i32 0, " + valoare.nume);
+            return Valoare{registru, TipLLVM::Intreg};
+        }
+        if (valoare.tip == TipLLVM::Real) {
+            emite(registru + " = fneg double " + valoare.nume);
+            return Valoare{registru, TipLLVM::Real};
+        }
+        eroare(pozitie, "minusul unar necesita o valoare numerica");
+        return Valoare{};
+    }
+    if (const auto* apel =
+            dynamic_cast<const ExpresieApelFunctie*>(&expresie)) {
+        return genereazaApel(*apel, pozitie);
+    }
+    eroare(pozitie,
+           "backendul LLVM nu suporta inca aceasta expresie");
+    return Valoare{};
+}
+
+Valoare GeneratorIntern::genereazaBinara(
+    const ExpresieBinara& binara,
+    Valoare stanga,
+    Valoare dreapta,
+    const Pozitie& pozitie) {
+    if (stanga.tip == TipLLVM::Real || dreapta.tip == TipLLVM::Real) {
+        if (!converteste(stanga, TipLLVM::Real, pozitie) ||
+            !converteste(dreapta, TipLLVM::Real, pozitie)) {
+            return Valoare{};
+        }
+        std::string operatie;
+        if (binara.operatie == '+') {
+            operatie = "fadd";
+        } else if (binara.operatie == '-') {
+            operatie = "fsub";
+        } else if (binara.operatie == '*') {
+            operatie = "fmul";
+        } else if (binara.operatie == '/') {
+            operatie = "fdiv";
+        } else {
+            eroare(pozitie,
+                   "operatorul nu este suportat pentru valori reale");
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru + " = " + operatie + " double " + stanga.nume +
+              ", " + dreapta.nume);
+        return Valoare{registru, TipLLVM::Real};
+    }
+    if (stanga.tip != TipLLVM::Intreg || dreapta.tip != TipLLVM::Intreg) {
+        eroare(pozitie,
+               "operatiile numerice necesita valori numerice");
+        return Valoare{};
+    }
+    std::string operatie;
+    if (binara.operatie == '+') {
+        operatie = "add";
+    } else if (binara.operatie == '-') {
+        operatie = "sub";
+    } else if (binara.operatie == '*') {
+        operatie = "mul";
+    } else if (binara.operatie == '/') {
+        operatie = "sdiv";
+    } else if (binara.operatie == '%') {
+        operatie = "srem";
+    } else {
+        eroare(pozitie, "operatorul binar nu este suportat");
+        return Valoare{};
+    }
+    const std::string registru = nouRegistru();
+    emite(registru + " = " + operatie + " i32 " + stanga.nume + ", " +
+          dreapta.nume);
+    return Valoare{registru, TipLLVM::Intreg};
+}
+
+Valoare GeneratorIntern::genereazaComparatie(
+    const ExpresieComparatie& comparatie,
+    Valoare stanga,
+    Valoare dreapta,
+    const Pozitie& pozitie) {
+    if (stanga.tip == TipLLVM::Logic && dreapta.tip == TipLLVM::Logic) {
+        std::string operatie;
+        if (comparatie.operatie == "==") {
+            operatie = "eq";
+        } else if (comparatie.operatie == "!=") {
+            operatie = "ne";
+        } else {
+            eroare(pozitie,
+                   "comparatia logic este suportata numai cu == si !=");
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru + " = icmp " + operatie + " i1 " +
+              stanga.nume + ", " + dreapta.nume);
+        return Valoare{registru, TipLLVM::Logic};
+    }
+    if (stanga.tip == TipLLVM::Real || dreapta.tip == TipLLVM::Real) {
+        if (!converteste(stanga, TipLLVM::Real, pozitie) ||
+            !converteste(dreapta, TipLLVM::Real, pozitie)) {
+            return Valoare{};
+        }
+        std::string operatie;
+        if (comparatie.operatie == "==") {
+            operatie = "oeq";
+        } else if (comparatie.operatie == "!=") {
+            operatie = "une";
+        } else if (comparatie.operatie == "<") {
+            operatie = "olt";
+        } else if (comparatie.operatie == "<=") {
+            operatie = "ole";
+        } else if (comparatie.operatie == ">") {
+            operatie = "ogt";
+        } else if (comparatie.operatie == ">=") {
+            operatie = "oge";
+        } else {
+            eroare(pozitie, "operatorul de comparatie nu este suportat");
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru + " = fcmp " + operatie + " double " +
+              stanga.nume + ", " + dreapta.nume);
+        return Valoare{registru, TipLLVM::Logic};
+    }
+    if (stanga.tip != TipLLVM::Intreg || dreapta.tip != TipLLVM::Intreg) {
+        eroare(pozitie,
+               "comparatiile necesita valori numerice sau logice");
+        return Valoare{};
+    }
+    std::string operatie;
+    if (comparatie.operatie == "==") {
+        operatie = "eq";
+    } else if (comparatie.operatie == "!=") {
+        operatie = "ne";
+    } else if (comparatie.operatie == "<") {
+        operatie = "slt";
+    } else if (comparatie.operatie == "<=") {
+        operatie = "sle";
+    } else if (comparatie.operatie == ">") {
+        operatie = "sgt";
+    } else if (comparatie.operatie == ">=") {
+        operatie = "sge";
+    } else {
+        eroare(pozitie, "operatorul de comparatie nu este suportat");
+        return Valoare{};
+    }
+    const std::string registru = nouRegistru();
+    emite(registru + " = icmp " + operatie + " i32 " +
+          stanga.nume + ", " + dreapta.nume);
+    return Valoare{registru, TipLLVM::Logic};
+}
+
+Valoare GeneratorIntern::genereazaLogica(
+    const ExpresieLogica& logica,
+    const Pozitie& pozitie) {
+    const Valoare stanga =
+        genereazaExpresie(*logica.stanga, pozitie);
+    const std::string adresa = alocaTemporar(TipLLVM::Logic);
+    emite("store i1 " + stanga.nume + ", i1* " + adresa);
+    const std::string etDreapta = nouaEticheta();
+    const std::string etSfarsit = nouaEticheta();
+    if (logica.operatie == "si") {
+        emite("br i1 " + stanga.nume + ", label %" + etDreapta +
+              ", label %" + etSfarsit);
+    } else {
+        emite("br i1 " + stanga.nume + ", label %" + etSfarsit +
+              ", label %" + etDreapta);
+    }
+    emiteEticheta(etDreapta);
+    const Valoare dreapta =
+        genereazaExpresie(*logica.dreapta, pozitie);
+    emite("store i1 " + dreapta.nume + ", i1* " + adresa);
+    emiteSalt(etSfarsit);
+    emiteEticheta(etSfarsit);
+    const std::string registru = nouRegistru();
+    emite(registru + " = load i1, i1* " + adresa);
+    return Valoare{registru, TipLLVM::Logic};
+}
+
+Valoare GeneratorIntern::genereazaApel(
+    const ExpresieApelFunctie& apel,
+    const Pozitie& pozitie) {
+    const auto gasita = semnaturi_.find(apel.nume);
+    if (gasita == semnaturi_.end()) {
+        eroare(pozitie, "functia nu este declarata");
+        return Valoare{};
+    }
+    const Semnatura& semnatura = gasita->second;
+    if (apel.argumente.size() != semnatura.parametri.size()) {
+        eroare(pozitie,
+               "numarul de argumente nu este suportat");
+        return Valoare{};
+    }
+    std::string argumente;
+    for (std::size_t index = 0;
+         index < apel.argumente.size();
+         ++index) {
+        Valoare argument =
+            genereazaExpresie(*apel.argumente[index], pozitie);
+        if (!converteste(
+                argument, semnatura.parametri[index], pozitie)) {
+            return Valoare{};
+        }
+        if (index != 0) {
+            argumente += ", ";
+        }
+        argumente += tipText(semnatura.parametri[index]) + " " +
+                     argument.nume;
+    }
+    if (semnatura.retur == TipLLVM::Nimic) {
+        emite("call void @rompp_fn_" + apel.nume + "(" +
+              argumente + ")");
+        return Valoare{"", TipLLVM::Nimic};
+    }
+    const std::string registru = nouRegistru();
+    emite(registru + " = call " + tipText(semnatura.retur) +
+          " @rompp_fn_" + apel.nume + "(" + argumente + ")");
+    return Valoare{registru, semnatura.retur};
+}
+
+} // namespace
+
+RezultatLLVM GeneratorCodLLVM::genereaza(
+    const Program& program) const {
+    GeneratorIntern generator;
+    return generator.genereaza(program);
+}
+
+
+
+
+
+

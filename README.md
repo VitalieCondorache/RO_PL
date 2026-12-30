@@ -1254,6 +1254,8 @@ Cateva cuvinte importante, pe scurt:
   exemplu `myprogram.ro` devine `myprogram.exe`);
 - face fisiere `.exe` pentru Windows cu optiunea `--windows` (daca este
   instalat MinGW-w64);
+- folosi backendul LLVM experimental cu `--backend=llvm` pentru programe
+  simple cu numere, logica, functii si bucle (necesita `clang`);
 - folosi pointeri;
 - importa alte fisiere;
 - folosi comentarii;
@@ -1275,7 +1277,10 @@ Cateva cuvinte importante, pe scurt:
   `intreg(...)` / `real(...)`: daca introduci un text care nu este
   numar, programul generat se poate opri cu eroare;
 - sa foloseasca drept nume cuvinte rezervate din C++ (de exemplu `int`,
-  `class`, `return`, `std` sau `main`).
+  `class`, `return`, `std` sau `main`);
+- backendul LLVM experimental nu suporta inca texte, tablouri, structuri,
+  clase, sabloane, pointeri, `citeste`, conversii de tip sau `pentru
+  fiecare`.
 
 ## Ce optimizeaza rompp
 
@@ -1306,6 +1311,20 @@ Ce nu face:
 - nu pliaza conversiile care ar putea schimba comportamentul la rulare
   (de exemplu `intreg("abc")`, `intreg("2147483648")` sau
   `real("1e999")`).
+
+## Backendul LLVM experimental
+
+Pe langa backendul C++ implicit, `rompp` poate genera cod LLVM IR textual:
+
+```bash
+./build-direct/rompp program.ro --backend=llvm
+```
+
+Pentru asta trebuie sa ai instalat `clang`. Backendul LLVM este inca
+experimental si suporta numai variabile `intreg`, `real` si `logic`,
+functii, `daca`, `cat timp`, `pentru`, `opreste` si `continua`. Pentru
+texte, tablouri, structuri, clase, sabloane, pointeri, `citeste`,
+conversii de tip sau `pentru fiecare`, foloseste backendul C++ implicit.
 
 ## Cum functioneaza in spate
 

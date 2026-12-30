@@ -11,7 +11,7 @@ cleanup() {
 
 trap cleanup EXIT
 
-surse="$project/src/lexer.cpp $project/src/parser.cpp $project/src/semantic.cpp $project/src/codegen.cpp $project/src/optimizer.cpp"
+surse="$project/src/lexer.cpp $project/src/parser.cpp $project/src/semantic.cpp $project/src/codegen.cpp $project/src/optimizer.cpp $project/src/llvm_codegen.cpp"
 
 compileaza() {
     nume="$1"
@@ -43,6 +43,7 @@ compileaza advanced_templates_test $surse "$project/tests/advanced_templates_tes
 compileaza optimizer_test $surse "$project/tests/optimizer_test.cpp"
 compileaza unary_minus_test $surse "$project/tests/unary_minus_test.cpp"
 compileaza foreach_test $surse "$project/tests/foreach_test.cpp"
+compileaza llvm_codegen_test $surse "$project/tests/llvm_codegen_test.cpp"
 compileaza rompp "$project/src/main.cpp" $surse
 
 "$director/lexer_test"
@@ -65,6 +66,7 @@ compileaza rompp "$project/src/main.cpp" $surse
 "$director/optimizer_test"
 "$director/unary_minus_test"
 "$director/foreach_test"
+"$director/llvm_codegen_test"
 
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"

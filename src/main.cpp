@@ -1,5 +1,6 @@
 #include "codegen.hpp"
 #include "lexer.hpp"
+#include "llvm_codegen.hpp"
 #include "optimizer.hpp"
 #include "parser.hpp"
 #include "semantic.hpp"
@@ -284,6 +285,18 @@ void afiseazaEroriSemantice(
     }
 }
 
+void afiseazaEroriLLVM(
+    const SursaExtinsa& sursa,
+    const std::vector<EroareLLVM>& erori) {
+    const std::vector<std::string> linii =
+        imparteLinii(sursa.text);
+    for (const auto& eroare : erori) {
+        afiseazaEroare(
+            sursa, linii, eroare.mesaj,
+            eroare.linie, eroare.coloana);
+    }
+}
+
 std::string citez(const std::string& text) {
     std::string rezultat = "'";
     for (const char caracter : text) {
@@ -312,7 +325,8 @@ void afiseazaUtilizare() {
     std::cerr << "Utilizare: rompp fisier.ro\n"
               << "           rompp fisier.ro --windows\n"
               << "           rompp fisier.ro -o executabil\n"
-              << "           rompp fisier.ro --windows -o executabil.exe\n";
+              << "           rompp fisier.ro --windows -o executabil.exe\n"
+              << "           rompp fisier.ro --backend=llvm\n";
 }
 
 std::optional<std::string> cautaInPath(const std::string& nume) {
@@ -350,11 +364,16 @@ int main(int argc, char* argv[]) {
 
     const std::string fisierSursa = argv[1];
     bool optiuneWindows = false;
+    bool optiuneLLVM = false;
     std::optional<std::string> iesireExplicita;
     for (int index = 2; index < argc; ++index) {
         const std::string argument = argv[index];
         if (argument == "--windows") {
             optiuneWindows = true;
+        } else if (argument == "--backend=llvm") {
+            optiuneLLVM = true;
+        } else if (argument == "--backend=cpp") {
+            optiuneLLVM = false;
         } else if (argument == "-o") {
             if (index + 1 >= argc || iesireExplicita.has_value()) {
                 afiseazaUtilizare();
@@ -365,6 +384,12 @@ int main(int argc, char* argv[]) {
             afiseazaUtilizare();
             return 1;
         }
+    }
+    if (optiuneLLVM && optiuneWindows) {
+        std::cerr << fisierSursa
+                  << ": eroare: backendul LLVM nu suporta optiunea "
+                     "--windows\n";
+        return 1;
     }
 
     std::string fisierExecutabil;
@@ -445,34 +470,61 @@ int main(int argc, char* argv[]) {
             OrigineLinie{origine.fisier, origine.linie});
     }
 
-    GeneratorCod generator;
-    const std::string codCpp =
-        generator.genereaza(program, originiCod);
+    std::string codGenerat;
+    std::string extensieTemporar;
+    std::string comanda;
+    if (optiuneLLVM) {
+        GeneratorCodLLVM generatorLLVM;
+        const RezultatLLVM rezultatLLVM =
+            generatorLLVM.genereaza(program);
+        if (!rezultatLLVM.erori.empty()) {
+            afiseazaEroriLLVM(sursaExpandata, rezultatLLVM.erori);
+            return 1;
+        }
+        const auto clang = cautaInPath("clang");
+        if (!clang.has_value()) {
+            std::cerr << fisierSursa
+                      << ": eroare: nu gasesc compilatorul clang "
+                         "pentru backendul LLVM\n";
+            return 1;
+        }
+        codGenerat = rezultatLLVM.cod;
+        extensieTemporar = ".rompp.ll";
+        comanda = citez(*clang) + " -Wno-override-module ";
+    } else {
+        GeneratorCod generator;
+        codGenerat = generator.genereaza(program, originiCod);
+        extensieTemporar = ".rompp.cpp";
+        if (optiuneWindows) {
+            comanda = citez(compilatorWindows) +
+                      " -std=c++17 -g -static ";
+        } else {
+            comanda = "g++ -std=c++17 -g ";
+        }
+    }
     const std::filesystem::path fisierTemporar =
         std::filesystem::path(fisierExecutabil).string() +
-        ".rompp.cpp";
+        extensieTemporar;
 
-    if (!scrieFisier(fisierTemporar, codCpp)) {
+    if (!scrieFisier(fisierTemporar, codGenerat)) {
         std::cerr << fisierSursa
                   << ": eroare: nu pot crea fisierul temporar\n";
         return 1;
     }
 
-    std::string comanda;
-    if (optiuneWindows) {
-        comanda = citez(compilatorWindows) +
-                  " -std=c++17 -g -static ";
-    } else {
-        comanda = "g++ -std=c++17 -g ";
-    }
     comanda += citez(fisierTemporar.string()) +
                " -o " + citez(fisierExecutabil);
     const int rezultat = std::system(comanda.c_str());
     std::filesystem::remove(fisierTemporar);
 
     if (rezultat != 0) {
-        std::cerr << fisierSursa
-                  << ": eroare: compilarea C++ a esuat\n";
+        if (optiuneLLVM) {
+            std::cerr << fisierSursa
+                      << ": eroare: compilarea LLVM a esuat\n";
+        } else {
+            std::cerr << fisierSursa
+                      << ": eroare: compilarea C++ a esuat\n";
+        }
         return 1;
     }
 

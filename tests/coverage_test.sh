@@ -30,6 +30,7 @@ compileaza_obiect parser parser
 compileaza_obiect semantic semantic
 compileaza_obiect codegen codegen
 compileaza_obiect optimizer optimizer
+compileaza_obiect llvm_codegen llvm_codegen
 compileaza_obiect main main
 
 compileaza_test_obiect lexer_test lexer_test
@@ -52,6 +53,7 @@ compileaza_test_obiect advanced_templates_test advanced_templates_test
 compileaza_test_obiect optimizer_test optimizer_test
 compileaza_test_obiect unary_minus_test unary_minus_test
 compileaza_test_obiect foreach_test foreach_test
+compileaza_test_obiect llvm_codegen_test llvm_codegen_test
 
 g++ --coverage \
     "$director/lexer.o" "$director/lexer_test.o" \
@@ -147,9 +149,15 @@ g++ --coverage \
     "$director/optimizer.o" "$director/foreach_test.o" \
     -o "$director/foreach_test"
 g++ --coverage \
+    "$director/lexer.o" "$director/parser.o" \
+    "$director/semantic.o" "$director/optimizer.o" \
+    "$director/llvm_codegen.o" "$director/llvm_codegen_test.o" \
+    -o "$director/llvm_codegen_test"
+g++ --coverage \
     "$director/main.o" "$director/lexer.o" \
     "$director/parser.o" "$director/semantic.o" \
     "$director/codegen.o" "$director/optimizer.o" \
+    "$director/llvm_codegen.o" \
     -o "$director/rompp"
 
 "$director/lexer_test"
@@ -172,6 +180,7 @@ g++ --coverage \
 "$director/optimizer_test"
 "$director/unary_minus_test"
 "$director/foreach_test"
+"$director/llvm_codegen_test"
 sh "$project/tests/driver_test.sh" \
     "$director/rompp" "$project/examples/salut.ro"
 
@@ -406,6 +415,7 @@ verifica_acoperire parser
 verifica_acoperire semantic
 verifica_acoperire codegen
 verifica_acoperire optimizer
+verifica_acoperire llvm_codegen
 verifica_acoperire main
 
 echo "Acoperirea de linii este 100% pentru tot codul sursa."
