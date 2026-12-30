@@ -312,6 +312,9 @@ incepe
     afiseaza(*p);
     *p = "Bob";
     afiseaza(mesaj);
+    afiseaza(p[0]);
+    p[0] = "Vlad";
+    afiseaza(mesaj);
     comparaText("abc", "abd");
     afiseaza(realLaText(-0.0));
 sfarsit
@@ -325,7 +328,7 @@ if ! cmp -s "$director/text_cpp.out" "$director/text_ll.out"; then
     cat "$director/text_cpp.out" "$director/text_ll.out"
     exit 1
 fi
-asteptat_text="$(printf 'Salut lume\nSalut\n42\n2.5\nadevarat\n123\n2.75\nSalut\nBob\n0\n1\n1\n1\n0\n0\n-0')"
+asteptat_text="$(printf 'Salut lume\nSalut\n42\n2.5\nadevarat\n123\n2.75\nSalut\nBob\nBob\nVlad\n0\n1\n1\n1\n0\n0\n-0')"
 if [ "$(cat "$director/text_ll.out")" != "$asteptat_text" ]; then
     echo "ESEC: output text LLVM neasteptat"
     cat "$director/text_ll.out"

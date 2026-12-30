@@ -191,6 +191,9 @@ std::string sursaValida() {
         "    afiseaza(*ptext);\n"
         "    *ptext = \"Bob\";\n"
         "    afiseaza(mesaj);\n"
+        "    afiseaza(ptext[0]);\n"
+        "    ptext[0] = \"Ana\";\n"
+        "    afiseaza(mesaj);\n"
         "    afiseaza(\"a\\nb\\tc\\\"d\\\\e\");\n"
         "    intreg* p = &x;\n"
         "    real* pr = &r;\n"
@@ -198,6 +201,10 @@ std::string sursaValida() {
         "    afiseaza(*p);\n"
         "    *p = *p + 1;\n"
         "    afiseaza(x);\n"
+        "    afiseaza(p[0]);\n"
+        "    p[0] = p[0] + 1;\n"
+        "    intreg* p0 = &p[0];\n"
+        "    afiseaza(*p0);\n"
         "    afiseaza(creste(&x));\n"
         "    afiseaza(p == &x);\n"
         "    afiseaza(p != &x);\n"
@@ -277,7 +284,9 @@ void verificaGenereazaValid() {
                  contine(cod, "alloca i1*") &&
                  contine(cod, "alloca i8**") &&
                  contine(cod, "icmp eq i32*") &&
-                 contine(cod, "icmp ne i32*"),
+                 contine(cod, "icmp ne i32*") &&
+                 contine(cod, "getelementptr i32, i32* ") &&
+                 contine(cod, "getelementptr i8*, i8** "),
              "pointerii scalari sunt generati");
     verifica(contine(cod, "store i8*") &&
                  contine(cod, "load i8*") &&
@@ -523,6 +532,25 @@ void verificaEroriSursa() {
     verifica(contineEroare(eroareConversieText,
                            "conversia nu este suportata"),
              "conversia unui pointer la text este respinsa");
+
+    const auto eroareIndexareBaza = genereazaSimplu(
+        "incepe\n"
+        "    intreg x = 1;\n"
+        "    afiseaza(x[0]);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareIndexareBaza,
+                           "indexarea LLVM suporta numai pointeri scalari"),
+             "indexarea unei valori care nu este pointer este respinsa");
+
+    const auto eroareIndexareIndex = genereazaSimplu(
+        "incepe\n"
+        "    intreg x = 1;\n"
+        "    intreg* p = &x;\n"
+        "    afiseaza(p[adevarat]);\n"
+        "sfarsit\n");
+    verifica(contineEroare(eroareIndexareIndex,
+                           "indexul in backendul LLVM trebuie sa fie intreg"),
+             "indexul care nu este intreg este respins");
 
     Program declarareNimic;
     TipValoare tipNimic;

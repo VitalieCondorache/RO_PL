@@ -835,6 +835,19 @@ Valoare GeneratorIntern::genereazaExpresie(
               tipText(pointer.tip) + " " + pointer.nume);
         return Valoare{registru, tip};
     }
+    if (const auto* indexare =
+            dynamic_cast<const ExpresieIndexare*>(&expresie)) {
+        const auto adresaRezultat =
+            genereazaAdresa(*indexare, pozitie);
+        if (!adresaRezultat.has_value()) {
+            return Valoare{};
+        }
+        const std::string registru = nouRegistru();
+        emite(registru + " = load " + tipText(adresaRezultat->tip) +
+              ", " + tipText(adresaRezultat->tip) + "* " +
+              adresaRezultat->nume);
+        return Valoare{registru, adresaRezultat->tip};
+    }
     if (const auto* binara =
             dynamic_cast<const ExpresieBinara*>(&expresie)) {
         Valoare stanga =
@@ -1238,6 +1251,29 @@ std::optional<Adresa> GeneratorIntern::genereazaAdresa(
             return std::nullopt;
         }
         return Adresa{pointer.nume, tipPointeaza(pointer.tip)};
+    }
+    if (const auto* indexare =
+            dynamic_cast<const ExpresieIndexare*>(&expresie)) {
+        const Valoare baza =
+            genereazaExpresie(*indexare->baza, pozitie);
+        if (!estePointerLLVM(baza.tip)) {
+            eroare(pozitie,
+                   "indexarea LLVM suporta numai pointeri scalari");
+            return std::nullopt;
+        }
+        const Valoare index =
+            genereazaExpresie(*indexare->index, pozitie);
+        if (index.tip != TipLLVM::Intreg) {
+            eroare(pozitie,
+                   "indexul in backendul LLVM trebuie sa fie intreg");
+            return std::nullopt;
+        }
+        const TipLLVM element = tipPointeaza(baza.tip);
+        const std::string registru = nouRegistru();
+        emite(registru + " = getelementptr " + tipText(element) +
+              ", " + tipText(baza.tip) + " " + baza.nume +
+              ", i32 " + index.nume);
+        return Adresa{registru, element};
     }
     eroare(pozitie, "expresia nu are o adresa suportata");
     return std::nullopt;

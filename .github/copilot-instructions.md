@@ -70,9 +70,10 @@ guidance and must be respected in every change.
   literals/concatenation/comparisons/printing, function calls, scalar
   conversions between `intreg`/`real`/`logic`/`text`, and pointers to
   scalar values including `text` (`&x`, `*p`, `*p = ...`, pointer
-  parameters/returns and `==`/`!=` pointer comparisons; printing
-  pointers, `&p` and pointer indexing are rejected); unsupported
-  constructs return friendly `RezultatLLVM::erori` and main prints them
+  parameters/returns, pointer indexing `p[i]` / `p[i] = ...` / `&p[i]`
+  and `==`/`!=` pointer comparisons; printing pointers and `&p` are
+  rejected); unsupported constructs return friendly
+  `RezultatLLVM::erori` and main prints them
   through the single error channel. It never writes to streams or
   executes processes. Text operations call a small embedded C++17
   standard-library runtime (`sursaRuntimeLLVM()`) compiled together with
@@ -500,9 +501,9 @@ never erase or invalidate these annotations when folding expressions.
   `intreg`/`real`/`logic`/`text`, text literals/concatenation/
   comparisons/printing, `citeste` for `intreg`/`real`/`text` and
   pointers to scalar values including `text` (`&`, `*`, assignment
-  through pointer, pointer parameters/returns and `==`/`!=`); arrays,
-  structs/classes, templates, pointers to arrays/structs,
-  pointer-to-pointer addresses, pointer printing, pointer indexing and
+  through pointer, pointer parameters/returns, pointer indexing and
+  `==`/`!=`); arrays, structs/classes, templates, pointers to
+  arrays/structs, pointer-to-pointer addresses, pointer printing and
   `pentru fiecare` are rejected with diagnostics; LLVM output has no
   debug line mapping yet and needs `clang++`. The optimizer is
   intentionally conservative: it

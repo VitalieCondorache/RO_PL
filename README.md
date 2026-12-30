@@ -1281,8 +1281,7 @@ Cateva cuvinte importante, pe scurt:
   `class`, `return`, `std` sau `main`);
 - backendul LLVM experimental nu suporta inca tablouri, structuri,
   clase, sabloane, pointeri catre tablouri sau structuri, adresa unui
-  pointer, afisarea pointerilor, indexarea pointerilor sau `pentru
-  fiecare`.
+  pointer, afisarea pointerilor sau `pentru fiecare`.
 
 ## Ce optimizeaza rompp
 
@@ -1328,10 +1327,10 @@ functii, `daca`, `cat timp`, `pentru`, `opreste`, `continua`, conversii
 intre `intreg`, `real`, `logic` si `text`, `citeste` pentru `intreg`,
 `real` si `text`, operatii cu texte (literale, concatenare cu `+`,
 comparatii, afisare) si pointeri catre valori simple (`&x`, `*p`,
-`*p = ...`, `p == &x`, inclusiv pointeri catre `text`). Pentru tablouri,
-structuri, clase, sabloane, pointeri catre tablouri sau structuri,
-adresa unui pointer, afisarea pointerilor, indexarea pointerilor sau
-`pentru fiecare`, foloseste backendul C++ implicit.
+`*p = ...`, `p == &x`, indexare `p[i]`, inclusiv pointeri catre `text`).
+Pentru tablouri, structuri, clase, sabloane, pointeri catre tablouri sau
+structuri, adresa unui pointer, afisarea pointerilor sau `pentru
+fiecare`, foloseste backendul C++ implicit.
 
 Backendul LLVM foloseste un mic runtime C++ standard pentru operatiile cu
 texte, scris automat intr-un fisier temporar alaturi de codul LLVM si
