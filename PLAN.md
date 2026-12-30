@@ -248,6 +248,7 @@ RO-PL/
 - [x] test complet end-to-end (`tests/full_test.sh`)
 - [x] CI: test complet + verificare reala `.exe` Windows cu MinGW-w64
 - [x] job de sanitizatoare in CI
+- [x] test diferential optimizat vs fara optimizator in CI
 
 ## Gramatica initiala
 

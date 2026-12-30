@@ -30,6 +30,9 @@ jobs:
       - name: Run full compiler test suite
         run: sh tests/full_test.sh
 
+      - name: Run differential fuzz test
+        run: sh tests/differential_fuzz_test.sh
+
   windows-cross:
     runs-on: ubuntu-latest
 
